@@ -64,7 +64,7 @@ export default function Cart() {
             <div>
               <h1>Your cart</h1>
               <p>
-                {count} item{count === 1 ? '' : 's'}, packed by our Main Market store.
+                {count} item{count === 1 ? '' : 's'}, packed by our Katra Bazar store.
               </p>
             </div>
           </div>

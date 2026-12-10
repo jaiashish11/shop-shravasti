@@ -65,9 +65,13 @@ export default function Footer() {
 
         <div className="footer-col footer-col--contact">
           <h3>Visit or call us</h3>
-          <p>{store.address}</p>
           <p>
-            <a href={`tel:${store.phone.replace(/\s/g, '')}`}>
+            <a href={store.mapsUrl} target="_blank" rel="noreferrer">
+              <Icon name="pin" size={15} /> {store.address}
+            </a>
+          </p>
+          <p>
+            <a href={`tel:${store.phoneHref}`}>
               <Icon name="phone" size={15} /> {store.phone}
             </a>
           </p>
@@ -76,8 +80,23 @@ export default function Footer() {
               <Icon name="mail" size={15} /> {store.email}
             </a>
           </p>
+          <p>
+            <a href={store.whatsappUrl} target="_blank" rel="noreferrer">
+              <Icon name="whatsapp" size={15} /> WhatsApp us
+            </a>
+          </p>
           <p className="muted">
             <Icon name="clock" size={15} /> {store.hours}
+          </p>
+          <p>
+            <a
+              className="footer-directions"
+              href={store.mapsUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Get directions <Icon name="arrow" size={13} />
+            </a>
           </p>
         </div>
       </div>

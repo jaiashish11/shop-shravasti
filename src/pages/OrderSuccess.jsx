@@ -4,7 +4,7 @@ import Icon from '../components/Icons';
 import OrderTimeline from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney, landmarkText } from '../lib/format';
 import { findOrder } from '../lib/orders';
 
 export default function OrderSuccess() {
@@ -40,7 +40,7 @@ export default function OrderSuccess() {
         <p className="eyebrow">Order confirmed</p>
         <h1>Thank you, {order.customer.name.split(' ')[0]}!</h1>
         <p className="success-hero__lede">
-          Your order is with our Main Market store. We&rsquo;ll call you on{' '}
+          Your order is with our Katra Bazar store. We&rsquo;ll call you on{' '}
           <strong>{order.customer.phone}</strong> before the rider arrives.
         </p>
 
@@ -105,7 +105,7 @@ export default function OrderSuccess() {
               {order.address.line1}
               {order.address.line2 ? `, ${order.address.line2}` : ''}
             </span>
-            {order.address.landmark && <span>Near {order.address.landmark}</span>}
+            {order.address.landmark && <span>{landmarkText(order.address.landmark)}</span>}
             <span>
               {order.address.area}, {order.address.city} — {order.address.pincode}
             </span>

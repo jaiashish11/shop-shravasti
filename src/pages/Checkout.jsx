@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { isValidPhone } from '../lib/format';
 import { formatMoney } from '../lib/format';
+import { notifyStoreOfNewOrder } from '../lib/notify';
 import { createOrder } from '../lib/orders';
 
 const emptyForm = {
@@ -19,7 +20,7 @@ const emptyForm = {
   line2: '',
   landmark: '',
   area: store.areas[0],
-  pincode: '271801',
+  pincode: '271805',
 };
 
 export default function Checkout() {
@@ -139,6 +140,9 @@ export default function Checkout() {
 
       clear();
       notify(`Order ${order.id} placed successfully.`);
+      void notifyStoreOfNewOrder(order).catch(() => {
+        /* the order is already saved locally */
+      });
       navigate(`/order-success/${order.id}`, { replace: true });
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
@@ -355,7 +359,7 @@ export default function Checkout() {
                       type="text"
                       value={form.pincode}
                       onChange={update('pincode')}
-                      placeholder="271801"
+                      placeholder="271805"
                       inputMode="numeric"
                       maxLength={6}
                       autoComplete="postal-code"

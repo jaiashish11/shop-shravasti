@@ -16,7 +16,7 @@ const blankAddress = {
   line2: '',
   landmark: '',
   area: store.areas[0],
-  pincode: '271801',
+  pincode: '271805',
 };
 
 export default function Account() {

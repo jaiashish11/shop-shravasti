@@ -8,6 +8,7 @@ import AdminDashboard from './admin/AdminDashboard';
 import AdminOrderDetail from './admin/AdminOrderDetail';
 import AdminOrders from './admin/AdminOrders';
 import AdminProducts from './admin/AdminProducts';
+import AdminSeller from './admin/AdminSeller';
 
 export default function AdminApp() {
   const [authed, setAuthed] = useState(() => isAdminAuthed());
@@ -20,6 +21,7 @@ export default function AdminApp() {
     <AdminLayout onLogout={() => setAuthed(false)}>
       <Routes>
         <Route index element={<AdminDashboard />} />
+        <Route path="seller" element={<AdminSeller />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="orders/:id" element={<AdminOrderDetail />} />
         <Route path="products" element={<AdminProducts />} />

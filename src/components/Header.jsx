@@ -60,8 +60,18 @@ export default function Header() {
             <Icon name="leaf" size={14} /> Free delivery above ₹
             {store.freeDeliveryAbove}
           </p>
-          <p>
-            <Icon name="phone" size={14} /> {store.phone}
+          <p className="announcement__contact">
+            <a href={`tel:${store.phoneHref}`}>
+              <Icon name="phone" size={14} /> {store.phone}
+            </a>
+            <a
+              className="announcement__wa"
+              href={store.whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="whatsapp" size={14} /> WhatsApp
+            </a>
           </p>
         </div>
       </div>
@@ -114,6 +124,16 @@ export default function Header() {
           </form>
 
           <nav className="header-actions" aria-label="Account and cart">
+            <a
+              href={store.whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="header-action header-action--wa"
+              aria-label={`Chat with us on WhatsApp at ${store.phone}`}
+            >
+              <Icon name="whatsapp" size={20} />
+              <span className="header-action__text">WhatsApp</span>
+            </a>
             <Link to="/track" className="header-action header-action--track">
               <Icon name="truck" size={20} />
               <span>Track</span>

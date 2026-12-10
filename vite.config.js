@@ -6,6 +6,15 @@ export default defineConfig({
   server: {
     port: 5173,
     open: false,
+    // OneDrive can lock large public images while syncing; watching them
+    // crashes the dev server on Windows. They are copied on build anyway.
+    watch: {
+      ignored: [
+        '**/public/buddhaimage.jpg',
+        '**/public/buddhaimage.png',
+        '**/public/imagesbud.jpg',
+      ],
+    },
   },
   build: {
     outDir: 'dist',

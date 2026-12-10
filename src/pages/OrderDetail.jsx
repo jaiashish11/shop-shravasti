@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney, landmarkText } from '../lib/format';
 import { CANCELLABLE, cancelOrder, findOrder } from '../lib/orders';
 
 export default function OrderDetail() {
@@ -156,7 +156,7 @@ export default function OrderDetail() {
                 {order.address.line1}
                 {order.address.line2 ? `, ${order.address.line2}` : ''}
               </span>
-              {order.address.landmark && <span>Near {order.address.landmark}</span>}
+              {order.address.landmark && <span>{landmarkText(order.address.landmark)}</span>}
               <span>
                 {order.address.area}, {order.address.city} — {order.address.pincode}
               </span>
@@ -173,14 +173,14 @@ export default function OrderDetail() {
             <h2>Need help?</h2>
             <p className="muted small">
               Quote order <strong>{order.id}</strong> when you call. Our team is at the
-              Main Market store from 7 AM to 10 PM.
+              Katra Bazar store from 7 AM to 10 PM.
             </p>
             <div className="panel__actions">
-              <a href="tel:+919876543210" className="btn btn--outline btn--sm">
+              <a href="tel:+917895678378" className="btn btn--outline btn--sm">
                 <Icon name="phone" size={15} /> Call store
               </a>
               <a
-                href={`https://wa.me/919876543210?text=${encodeURIComponent(
+                href={`https://wa.me/917895678378?text=${encodeURIComponent(
                   `Hello Shop Shravasti, I need help with order ${order.id}.`,
                 )}`}
                 target="_blank"

@@ -91,9 +91,17 @@ export default function ProductDetail() {
             '--tile-accent': category?.accent,
           }}
         >
-          <span className="product-detail__emoji" aria-hidden="true">
-            {product.emoji}
-          </span>
+          {product.image ? (
+            <img
+              className="product-detail__image"
+              src={product.image}
+              alt={product.name}
+            />
+          ) : (
+            <span className="product-detail__emoji" aria-hidden="true">
+              {product.emoji}
+            </span>
+          )}
           <span className="product-detail__arch" aria-hidden="true" />
           <span className="product-detail__category">
             {category?.emoji} {category?.name}
@@ -115,6 +123,7 @@ export default function ProductDetail() {
               ★ {product.rating} <span>({product.reviews} reviews)</span>
             </span>
             <span className="muted">{product.unit}</span>
+            {product.colour && <span className="muted">{product.colour}</span>}
             {product.traveller && <span className="traveller-tag">Traveller favourite</span>}
           </div>
 
@@ -255,7 +264,7 @@ export default function ProductDetail() {
             <h2>About this product</h2>
             <p>{product.desc}</p>
             <ul className="tick-list">
-              <li>Sold and delivered by Shop Shravasti, Main Market Road.</li>
+              <li>Sold and delivered by Shop Shravasti, Katra Bazar, Shravasti.</li>
               <li>{product.unit} · MRP inclusive of all taxes.</li>
               <li>Store pickup available during {store.hours}.</li>
             </ul>

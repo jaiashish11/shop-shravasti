@@ -6,7 +6,14 @@ import OrderTimeline from '../../components/OrderTimeline';
 import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../context/ToastContext';
 import { store, DELIVERY_PARTNERS } from '../../data/store';
-import { formatDate, formatMoney, makeId } from '../../lib/format';
+import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
+import {
+  buildTrackingMessage,
+  emailCustomerTracking,
+  mailtoLink,
+  smsLink,
+  whatsappLink,
+} from '../../lib/notify';
 import {
   CANCELLABLE,
   cancelOrder,
@@ -61,6 +68,7 @@ function OrderAdminView({ order, onChanged }) {
   const [reason, setReason] = useState('');
   const [dispatchOpen, setDispatchOpen] = useState(order.status === 'Packed');
   const [trackingEdit, setTrackingEdit] = useState(false);
+  const [emailSending, setEmailSending] = useState(false);
   const [tracking, setTracking] = useState({
     partner: order.tracking?.partner || DELIVERY_PARTNERS[0],
     trackingId: order.tracking?.trackingId || '',
@@ -70,22 +78,18 @@ function OrderAdminView({ order, onChanged }) {
   });
 
   const itemCount = order.items.reduce((sum, item) => sum + item.qty, 0);
-  const trackUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/track?order=${order.id}`
-      : `/track?order=${order.id}`;
 
-  const shareMessage = order.tracking
-    ? `Namaste ${order.customer.name}, your Shop Shravasti order ${order.id} is ${order.status.toLowerCase()}. Partner: ${order.tracking.partner || 'store rider'}. Tracking ID: ${order.tracking.trackingId || '—'}. Expected by: ${order.tracking.eta || '—'}. Amount: ${formatMoney(order.totals.total)} (${order.payment}). Track live: ${trackUrl}`
-    : `Namaste ${order.customer.name}, your Shop Shravasti order ${order.id} has been accepted and is being packed. We will share rider details shortly.`;
+  const shareMessage = buildTrackingMessage(order);
 
-  const advance = (status, options = {}) => {
+  const advance = (status, options = {}, silent = false) => {
     try {
-      updateOrderStatus(order.id, status, options);
-      notify(`Order ${order.id} moved to “${status}”.`);
+      const updated = updateOrderStatus(order.id, status, options);
+      if (!silent) notify(`Order ${order.id} moved to “${status}”.`);
       onChanged();
+      return updated;
     } catch (err) {
       notify(err.message, 'error');
+      return null;
     }
   };
 
@@ -103,16 +107,34 @@ function OrderAdminView({ order, onChanged }) {
       notify('Add an expected delivery time.', 'error');
       return;
     }
-    advance('Out for delivery', {
-      tracking: {
-        partner: tracking.partner.trim(),
-        trackingId: tracking.trackingId.trim(),
-        eta: tracking.eta.trim(),
-        riderPhone: tracking.riderPhone.trim(),
-        note: tracking.note.trim(),
+    const updated = advance(
+      'Out for delivery',
+      {
+        tracking: {
+          partner: tracking.partner.trim(),
+          trackingId: tracking.trackingId.trim(),
+          eta: tracking.eta.trim(),
+          riderPhone: tracking.riderPhone.trim(),
+          note: tracking.note.trim(),
+        },
+        note: `Out for delivery with ${tracking.partner.trim()}. Tracking ID ${tracking.trackingId.trim()}. Expected by ${tracking.eta.trim()}.`,
       },
-      note: `Out for delivery with ${tracking.partner.trim()}. Tracking ID ${tracking.trackingId.trim()}. Expected by ${tracking.eta.trim()}.`,
-    });
+      true,
+    );
+    if (!updated) return;
+    notify(`Order ${updated.id} dispatched.`);
+    if (updated.customer.email) {
+      void emailCustomerTracking(updated, 'tracking').then((result) => {
+        notify(
+          result.ok
+            ? `Tracking details emailed to ${updated.customer.email}.`
+            : `Tracking saved, but email could not be sent: ${result.message}`,
+          result.ok ? 'success' : 'error',
+        );
+      });
+    } else {
+      notify('Customer has no email — share tracking by WhatsApp or SMS.');
+    }
   };
 
   const updateTracking = (event) => {
@@ -142,10 +164,20 @@ function OrderAdminView({ order, onChanged }) {
       return;
     }
     try {
-      cancelOrder(order.id, reason.trim(), 'Admin');
+      const cancelled = cancelOrder(order.id, reason.trim(), 'Admin');
       setCancelOpen(false);
       notify(`Order ${order.id} cancelled.`);
       onChanged();
+      if (cancelled.customer?.email) {
+        void emailCustomerTracking(cancelled, 'cancelled').then((result) => {
+          notify(
+            result.ok
+              ? `Cancellation emailed to ${cancelled.customer.email}.`
+              : `Cancelled, but the email failed: ${result.message}`,
+            result.ok ? 'success' : 'error',
+          );
+        });
+      }
     } catch (err) {
       notify(err.message, 'error');
     }
@@ -160,12 +192,21 @@ function OrderAdminView({ order, onChanged }) {
     }
   };
 
-  const waLink = `https://wa.me/91${order.customer.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(shareMessage)}`;
-  const mailLink = order.customer.email
-    ? `mailto:${order.customer.email}?subject=${encodeURIComponent(
-        `Shop Shravasti order ${order.id} — tracking update`,
-      )}&body=${encodeURIComponent(shareMessage)}`
-    : '';
+  const sendTrackingEmail = async () => {
+    setEmailSending(true);
+    const result = await emailCustomerTracking(order, 'tracking');
+    setEmailSending(false);
+    notify(
+      result.ok
+        ? `Tracking email sent to ${order.customer.email}.`
+        : result.message || 'Could not send the tracking email.',
+      result.ok ? 'success' : 'error',
+    );
+  };
+
+  const waLink = whatsappLink(order, shareMessage);
+  const smsHref = smsLink(order, shareMessage);
+  const mailLink = mailtoLink(order, undefined, shareMessage);
 
   return (
     <div className="admin-page">
@@ -227,7 +268,9 @@ function OrderAdminView({ order, onChanged }) {
                 <address className="address-display address-display--compact">
                   <span>{order.address.line1}</span>
                   {order.address.line2 && <span>{order.address.line2}</span>}
-                  {order.address.landmark && <span>Near {order.address.landmark}</span>}
+                  {order.address.landmark && (
+                    <span>{landmarkText(order.address.landmark)}</span>
+                  )}
                   <span>
                     {order.address.area}, {order.address.city} — {order.address.pincode}
                   </span>
@@ -447,7 +490,7 @@ function OrderAdminView({ order, onChanged }) {
                             riderPhone: event.target.value,
                           }))
                         }
-                        placeholder="98765 43210"
+                        placeholder="78956 78378"
                       />
                     </label>
                     <label className="field field--compact">
@@ -665,24 +708,45 @@ function OrderAdminView({ order, onChanged }) {
                   <small>{order.customer.phone}</small>
                 </span>
               </a>
-              {mailLink ? (
-                <a href={mailLink} className="share-btn">
+              <a href={smsHref} className="share-btn">
+                <Icon name="phone" size={18} />
+                <span>
+                  <strong>SMS message</strong>
+                  <small>{order.customer.phone}</small>
+                </span>
+              </a>
+              {order.customer.email ? (
+                <button
+                  type="button"
+                  className="share-btn"
+                  onClick={sendTrackingEmail}
+                  disabled={emailSending}
+                >
                   <Icon name="mail" size={18} />
                   <span>
-                    <strong>Email</strong>
+                    <strong>{emailSending ? 'Sending email…' : 'Email tracking'}</strong>
                     <small>{order.customer.email}</small>
                   </span>
-                </a>
+                </button>
               ) : (
                 <span className="share-btn share-btn--disabled">
                   <Icon name="mail" size={18} />
                   <span>
-                    <strong>Email</strong>
+                    <strong>Email tracking</strong>
                     <small>Not provided</small>
                   </span>
                 </span>
               )}
             </div>
+            {mailLink && (
+              <a
+                href={mailLink}
+                className="btn btn--ghost btn--block btn--sm"
+                style={{ marginBottom: 8 }}
+              >
+                <Icon name="mail" size={14} /> Open in email app
+              </a>
+            )}
             <button type="button" className="btn btn--outline btn--block btn--sm" onClick={copyTracking}>
               <Icon name="edit" size={14} /> Copy tracking message
             </button>

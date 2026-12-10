@@ -3,7 +3,10 @@ import Icon from '../../components/Icons';
 import { useProducts } from '../../context/ProductsContext';
 import { useToast } from '../../context/ToastContext';
 import { categories, getCategory } from '../../data/categories';
+import { seedProducts } from '../../data/products';
 import { discountPercent, formatMoney, makeId } from '../../lib/format';
+
+const builtInIds = new Set(seedProducts.map((product) => product.id));
 
 const slugify = (value) =>
   String(value || '')
@@ -41,7 +44,16 @@ export default function AdminProducts() {
   const outCount = products.filter((p) => p.stock <= 0).length;
 
   const handleDelete = (product) => {
-    if (!window.confirm(`Remove “${product.name}” from the catalogue?`)) return;
+    const builtIn = builtInIds.has(product.id);
+    if (
+      !window.confirm(
+        builtIn
+          ? `Remove the built-in product “${product.name}” from the catalogue? It will stay deleted after a refresh. Use “Reset seed” to restore all built-ins.`
+          : `Remove “${product.name}” from the catalogue?`,
+      )
+    ) {
+      return;
+    }
     removeProduct(product.id);
     notify(`${product.name} removed from the catalogue.`);
   };
@@ -79,7 +91,9 @@ export default function AdminProducts() {
                 product: {
                   name: '',
                   category: 'grocery',
+                  colour: '',
                   emoji: '🛍️',
+                  image: '',
                   unit: '',
                   price: '',
                   mrp: '',
@@ -168,6 +182,9 @@ export default function AdminProducts() {
                           <div>
                             <strong>{product.name}</strong>
                             <small className="muted">
+                              {builtInIds.has(product.id) && (
+                                <span className="tag">Built-in</span>
+                              )}{' '}
                               {product.unit} · <span className="mono">{product.id}</span>
                             </small>
                           </div>
@@ -239,7 +256,8 @@ export default function AdminProducts() {
 
         <p className="fineprint">
           Catalogue edits are saved to this browser&rsquo;s local storage and reflected
-          on the storefront immediately.
+          on the storefront immediately. Built-in products can be deleted permanently;
+          &ldquo;Reset seed&rdquo; brings the full default catalogue back.
         </p>
       </div>
 
@@ -304,6 +322,8 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
       id,
       name: form.name.trim(),
       unit: form.unit.trim(),
+      colour: String(form.colour || '').trim(),
+      image: String(form.image || '').trim(),
       emoji: form.emoji.trim(),
       price,
       mrp,
@@ -395,6 +415,27 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
               step="0.1"
               value={form.rating}
               onChange={update('rating')}
+            />
+          </label>
+        </div>
+
+        <div className="form-row">
+          <label className="field">
+            <span>Colour / finish</span>
+            <input
+              type="text"
+              value={form.colour || ''}
+              onChange={update('colour')}
+              placeholder="e.g. Maroon, gold, natural wood"
+            />
+          </label>
+          <label className="field">
+            <span>Product image URL</span>
+            <input
+              type="url"
+              value={form.image || ''}
+              onChange={update('image')}
+              placeholder="https://…"
             />
           </label>
         </div>

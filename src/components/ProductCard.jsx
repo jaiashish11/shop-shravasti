@@ -31,9 +31,18 @@ export default function ProductCard({ product, compact = false }) {
         style={tintStyle}
         aria-label={`View ${product.name}`}
       >
-        <span className="product-card__emoji" aria-hidden="true">
-          {product.emoji}
-        </span>
+        {product.image ? (
+          <img
+            className="product-card__image"
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+          />
+        ) : (
+          <span className="product-card__emoji" aria-hidden="true">
+            {product.emoji}
+          </span>
+        )}
         <span className="product-card__arch" aria-hidden="true" />
         {off > 0 && <span className="badge badge--discount">{off}% off</span>}
         {label && !off && <span className="badge badge--soft">{label}</span>}
@@ -43,7 +52,10 @@ export default function ProductCard({ product, compact = false }) {
       </Link>
 
       <div className="product-card__body">
-        <p className="product-card__unit">{product.unit}</p>
+        <p className="product-card__unit">
+          {product.unit}
+          {product.colour ? ` · ${product.colour}` : ''}
+        </p>
         <h3 className="product-card__title">
           <Link to={`/product/${product.id}`}>{product.name}</Link>
         </h3>

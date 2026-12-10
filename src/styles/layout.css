@@ -37,6 +37,37 @@
   color: var(--gold-200);
 }
 
+.announcement__contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.announcement__contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  transition: color 0.16s ease;
+}
+
+.announcement__contact a:hover {
+  color: var(--gold-400);
+}
+
+.announcement__wa {
+  padding: 3px 10px;
+  border: 1px solid rgba(201, 154, 63, 0.55);
+  border-radius: var(--radius-pill);
+  color: var(--gold-200) !important;
+  font-weight: 700;
+}
+
+.announcement__wa:hover {
+  background: rgba(201, 154, 63, 0.16);
+  color: var(--cream-50) !important;
+}
+
 .header-main {
   background: rgba(253, 250, 243, 0.97);
   backdrop-filter: blur(10px);
@@ -220,6 +251,50 @@
 
 .header-action--track {
   color: var(--wine-700);
+}
+
+.header-action--wa {
+  color: #128c4a;
+}
+
+.header-action--wa:hover {
+  background: rgba(18, 140, 74, 0.1);
+  color: #0d6b38;
+}
+
+.whatsapp-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 22px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 18px 12px 14px;
+  border-radius: var(--radius-pill);
+  background: #128c4a;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 14px 30px rgba(18, 140, 74, 0.35);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.whatsapp-fab:hover {
+  transform: translateY(-2px);
+  background: #0f7a40;
+}
+
+@media (max-width: 560px) {
+  .whatsapp-fab {
+    right: 14px;
+    bottom: 16px;
+    padding: 13px;
+  }
+
+  .whatsapp-fab span {
+    display: none;
+  }
 }
 
 .header-action__text {
@@ -408,6 +483,20 @@
 .footer-col--contact p {
   margin-bottom: 9px;
   line-height: 1.6;
+}
+
+.footer-col a.footer-directions {
+  margin-top: 4px;
+  padding: 6px 13px;
+  border: 1px solid rgba(201, 154, 63, 0.45);
+  border-radius: var(--radius-pill);
+  color: var(--gold-200);
+  font-weight: 600;
+}
+
+.footer-col a.footer-directions:hover {
+  background: rgba(201, 154, 63, 0.12);
+  color: var(--cream-50);
 }
 
 .footer-bottom {

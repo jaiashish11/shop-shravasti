@@ -65,7 +65,7 @@ export default function Login() {
             name="identifier"
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
-            placeholder="98765 43210 or you@example.com"
+            placeholder="78956 78378 or you@example.com"
             autoComplete="username"
             required
           />

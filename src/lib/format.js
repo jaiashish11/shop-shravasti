@@ -9,6 +9,14 @@ export const formatMoney = (value) => inr.format(Number(value) || 0);
 export const formatNumber = (value) =>
   new Intl.NumberFormat('en-IN').format(Number(value) || 0);
 
+export const landmarkText = (value) => {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  return /^(near|opposite|behind|beside|next to|in front of|adjacent to)\b/i.test(text)
+    ? text
+    : `Near ${text}`;
+};
+
 export const discountPercent = (price, mrp) => {
   if (!mrp || mrp <= price) return 0;
   return Math.round(((mrp - price) / mrp) * 100);

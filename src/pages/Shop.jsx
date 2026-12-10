@@ -183,7 +183,7 @@ export default function Shop() {
             <Icon name="leaf" size={18} />
             <p>
               Can&rsquo;t find something? Call us on{' '}
-              <a href="tel:+919876543210">+91 98765 43210</a> and we&rsquo;ll try to
+              <a href="tel:+917895678378">+91 78956 78378</a> and we&rsquo;ll try to
               source it locally.
             </p>
           </div>

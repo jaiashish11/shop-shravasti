@@ -102,7 +102,7 @@ export default function Signup() {
             name="identifier"
             value={form.identifier}
             onChange={update('identifier')}
-            placeholder="98765 43210 or you@example.com"
+            placeholder="78956 78378 or you@example.com"
             autoComplete="username"
             required
           />

@@ -1,0 +1,944 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import Icon from '../../components/Icons';
+import StatusChip from '../../components/StatusChip';
+import { useProducts } from '../../context/ProductsContext';
+import { useToast } from '../../context/ToastContext';
+import { categories, getCategory } from '../../data/categories';
+import { DELIVERY_PARTNERS } from '../../data/store';
+import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
+import {
+  buildTrackingMessage,
+  emailCustomerTracking,
+  mailtoLink,
+  readNotificationLog,
+  smsLink,
+  whatsappLink,
+} from '../../lib/notify';
+import {
+  CANCELLABLE,
+  cancelOrder,
+  readOrders,
+  updateOrderStatus,
+} from '../../lib/orders';
+
+const emptyForm = {
+  name: '',
+  category: 'grocery',
+  colour: '',
+  desc: '',
+  price: '',
+  mrp: '',
+  stock: 10,
+  unit: '',
+  sizes: '',
+  emoji: '🛍️',
+  image: '',
+  rating: 4.5,
+  popular: false,
+  traveller: false,
+  new: true,
+  badge: '',
+};
+
+const slugify = (value) =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 28);
+
+const suggestEta = () =>
+  new Date(Date.now() + 20 * 60000).toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+const statusFilters = ['All', 'Placed', 'In progress', 'Delivered', 'Cancelled'];
+
+const matchesFilter = (order, filter) => {
+  if (filter === 'All') return true;
+  if (filter === 'In progress') {
+    return ['Accepted', 'Packed', 'Out for delivery'].includes(order.status);
+  }
+  return order.status === filter;
+};
+
+export default function AdminSeller() {
+  const { products, addProduct } = useProducts();
+  const { notify } = useToast();
+  const [tab, setTab] = useState('list');
+  const [tick, setTick] = useState(0);
+  const [emailingId, setEmailingId] = useState('');
+
+  const orders = useMemo(() => readOrders(), [tick]);
+  const notificationLog = useMemo(() => readNotificationLog(), [tick]);
+  const sellerListings = products.filter((product) => product.sellerListed);
+
+  const refresh = () => setTick((value) => value + 1);
+
+  const advance = (order, status, note) => {
+    try {
+      const updated = updateOrderStatus(order.id, status, { note, by: 'Seller panel' });
+      notify(`Order ${order.id} moved to “${status}”.`);
+      refresh();
+      return updated;
+    } catch (error) {
+      notify(error.message, 'error');
+      return null;
+    }
+  };
+
+  const dispatch = (order, tracking) => {
+    try {
+      const updated = updateOrderStatus(order.id, 'Out for delivery', {
+        tracking,
+        by: 'Seller panel',
+        note: `Out for delivery with ${tracking.partner}. Tracking ID ${tracking.trackingId}. Expected by ${tracking.eta}.`,
+      });
+      notify(`Order ${order.id} dispatched.`);
+      refresh();
+
+      if (updated.customer.email) {
+        void emailCustomerTracking(updated, 'tracking').then((result) => {
+          notify(
+            result.ok
+              ? `Tracking details emailed to ${updated.customer.email}.`
+              : `Tracking saved, but email failed: ${result.message}`,
+            result.ok ? 'success' : 'error',
+          );
+          refresh();
+        });
+      } else {
+        notify('Customer has no email — share tracking by WhatsApp or SMS.');
+      }
+    } catch (error) {
+      notify(error.message, 'error');
+    }
+  };
+
+  const cancel = (order) => {
+    const reason = window.prompt(
+      `Why are you cancelling order ${order.id}? The customer will see this reason.`,
+      'Out of stock at the store',
+    );
+    if (!reason || !reason.trim()) return;
+    try {
+      const cancelled = cancelOrder(order.id, reason.trim(), 'Seller panel');
+      notify(`Order ${order.id} cancelled.`);
+      refresh();
+      if (cancelled.customer?.email) {
+        void emailCustomerTracking(cancelled, 'cancelled').then((result) => {
+          notify(
+            result.ok
+              ? `Cancellation emailed to ${cancelled.customer.email}.`
+              : `Cancelled, but the email failed: ${result.message}`,
+            result.ok ? 'success' : 'error',
+          );
+          refresh();
+        });
+      }
+    } catch (error) {
+      notify(error.message, 'error');
+    }
+  };
+
+  const emailTracking = async (order) => {
+    setEmailingId(order.id);
+    const result = await emailCustomerTracking(order, 'tracking');
+    setEmailingId('');
+    notify(
+      result.ok
+        ? `Tracking email sent to ${order.customer.email}.`
+        : result.message || 'Could not send the tracking email.',
+      result.ok ? 'success' : 'error',
+    );
+    refresh();
+  };
+
+  return (
+    <div className="admin-page seller-page">
+      <div className="admin-page__top">
+        <div>
+          <p className="muted">
+            List new products, manage stock and run every order from one seller
+            workspace.
+          </p>
+        </div>
+        <div className="seller-tabs" role="tablist" aria-label="Seller panel sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'list'}
+            className={`seller-tab${tab === 'list' ? ' is-active' : ''}`}
+            onClick={() => setTab('list')}
+          >
+            <Icon name="plus" size={15} /> List a product
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'orders'}
+            className={`seller-tab${tab === 'orders' ? ' is-active' : ''}`}
+            onClick={() => setTab('orders')}
+          >
+            <Icon name="package" size={15} /> Orders
+            {orders.length > 0 && <span className="seller-tab__count">{orders.length}</span>}
+          </button>
+        </div>
+      </div>
+
+      {tab === 'list' ? (
+        <ListProduct
+          products={products}
+          sellerListings={sellerListings}
+          addProduct={addProduct}
+          notify={notify}
+        />
+      ) : (
+        <OrdersPanel
+          orders={orders}
+          notificationLog={notificationLog}
+          emailingId={emailingId}
+          onAdvance={advance}
+          onDispatch={dispatch}
+          onCancel={cancel}
+          onEmail={emailTracking}
+        />
+      )}
+    </div>
+  );
+}
+
+function ListProduct({ products, sellerListings, addProduct, notify }) {
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState('');
+  const [created, setCreated] = useState(null);
+
+  const update = (key) => (event) => {
+    const value =
+      event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const submit = (event) => {
+    event.preventDefault();
+    setError('');
+    setCreated(null);
+
+    if (form.name.trim().length < 2) return setError('Product name is required.');
+    if (!form.unit.trim()) return setError('Add a pack size or unit (for example 500 g).');
+    if (form.desc.trim().length < 10) {
+      return setError('Write a description of at least 10 characters.');
+    }
+
+    const price = Number(form.price);
+    const mrp = Number(form.mrp) || price;
+    const stock = Number(form.stock);
+    if (!Number.isFinite(price) || price <= 0) return setError('Enter a valid selling price.');
+    if (!Number.isFinite(mrp) || mrp < price) {
+      return setError('MRP must be greater than or equal to the selling price.');
+    }
+    if (!Number.isFinite(stock) || stock < 0) return setError('Stock cannot be negative.');
+
+    const id = `${form.category.slice(0, 2)}-${slugify(form.name) || makeId('', 6).toLowerCase()}`;
+    if (products.some((product) => product.id === id)) {
+      return setError('A product with a very similar name already exists. Change the name slightly.');
+    }
+
+    const product = {
+      id,
+      name: form.name.trim(),
+      category: form.category,
+      colour: form.colour.trim(),
+      desc: form.desc.trim(),
+      emoji: form.emoji.trim() || '🛍️',
+      image: form.image.trim(),
+      unit: form.unit.trim(),
+      price,
+      mrp,
+      stock,
+      rating: Number(form.rating) || 4.5,
+      reviews: 0,
+      sizes: String(form.sizes || '')
+        .split(',')
+        .map((size) => size.trim())
+        .filter(Boolean),
+      popular: Boolean(form.popular),
+      traveller: Boolean(form.traveller),
+      new: Boolean(form.new),
+      badge: form.badge.trim(),
+      sellerListed: true,
+      listedAt: new Date().toISOString(),
+    };
+
+    try {
+      addProduct(product);
+      setCreated(product);
+      setForm(emptyForm);
+      notify(`${product.name} is now live on the storefront.`);
+    } catch (err) {
+      setError(err.message || 'Could not list this product.');
+    }
+  };
+
+  const preview = {
+    ...form,
+    price: Number(form.price) || 0,
+    mrp: Number(form.mrp) || Number(form.price) || 0,
+    stock: Number(form.stock) || 0,
+  };
+
+  return (
+    <div className="seller-list-layout">
+      <form className="admin-panel seller-form" onSubmit={submit}>
+        <div className="admin-panel__head">
+          <div>
+            <h2>List a new product</h2>
+            <p className="muted small">
+              Everything customers need to see before they add it to their cart.
+            </p>
+          </div>
+        </div>
+
+        {error && (
+          <div className="form-alert" role="alert">
+            <Icon name="alert" size={16} /> {error}
+          </div>
+        )}
+
+        {created && (
+          <div className="form-alert form-alert--success" role="status">
+            <Icon name="check" size={16} />
+            <span>
+              <strong>{created.name}</strong> is live.{' '}
+              <Link to={`/product/${created.id}`} className="text-link">
+                View on storefront
+              </Link>
+            </span>
+          </div>
+        )}
+
+        <div className="form-row">
+          <label className="field">
+            <span>Product name *</span>
+            <input
+              type="text"
+              value={form.name}
+              onChange={update('name')}
+              placeholder="e.g. Hand-painted Buddha wall hanging"
+              required
+            />
+          </label>
+          <label className="field">
+            <span>Category *</span>
+            <select value={form.category} onChange={update('category')}>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="form-row">
+          <label className="field">
+            <span>Colour / finish</span>
+            <input
+              type="text"
+              value={form.colour}
+              onChange={update('colour')}
+              placeholder="e.g. Maroon, gold, natural wood"
+            />
+          </label>
+          <label className="field">
+            <span>Offer badge (optional)</span>
+            <input
+              type="text"
+              value={form.badge}
+              onChange={update('badge')}
+              placeholder="e.g. Handmade, Limited stock"
+            />
+          </label>
+        </div>
+
+        <label className="field">
+          <span>Description *</span>
+          <textarea
+            rows={4}
+            value={form.desc}
+            onChange={update('desc')}
+            placeholder="Tell customers about the material, size, care and story of this product."
+            required
+          />
+        </label>
+
+        <div className="form-row form-row--three">
+          <label className="field">
+            <span>Selling price (₹) *</span>
+            <input type="number" min="1" value={form.price} onChange={update('price')} required />
+          </label>
+          <label className="field">
+            <span>MRP (₹)</span>
+            <input type="number" min="1" value={form.mrp} onChange={update('mrp')} />
+          </label>
+          <label className="field">
+            <span>Stock *</span>
+            <input type="number" min="0" value={form.stock} onChange={update('stock')} required />
+          </label>
+        </div>
+
+        <div className="form-row">
+          <label className="field">
+            <span>Pack size / unit *</span>
+            <input
+              type="text"
+              value={form.unit}
+              onChange={update('unit')}
+              placeholder="e.g. 1 piece, 500 g, 1 litre"
+              required
+            />
+          </label>
+          <label className="field">
+            <span>Sizes / variants (optional)</span>
+            <input
+              type="text"
+              value={form.sizes}
+              onChange={update('sizes')}
+              placeholder="S, M, L, XL"
+            />
+          </label>
+        </div>
+
+        <div className="form-row form-row--three">
+          <label className="field">
+            <span>Emoji tile</span>
+            <input type="text" value={form.emoji} onChange={update('emoji')} maxLength={4} />
+          </label>
+          <label className="field field--wide">
+            <span>Product image URL (optional)</span>
+            <input
+              type="url"
+              value={form.image}
+              onChange={update('image')}
+              placeholder="https://example.com/product.jpg"
+            />
+          </label>
+          <label className="field">
+            <span>Rating</span>
+            <input
+              type="number"
+              min="0"
+              max="5"
+              step="0.1"
+              value={form.rating}
+              onChange={update('rating')}
+            />
+          </label>
+        </div>
+
+        <div className="check-row-group">
+          <label className="check-row">
+            <input type="checkbox" checked={form.popular} onChange={update('popular')} />
+            <span>Bestseller</span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={form.traveller} onChange={update('traveller')} />
+            <span>Traveller favourite</span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={form.new} onChange={update('new')} />
+            <span>New arrival</span>
+          </label>
+        </div>
+
+        <div className="modal__actions">
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              setForm(emptyForm);
+              setError('');
+              setCreated(null);
+            }}
+          >
+            Clear form
+          </button>
+          <button type="submit" className="btn btn--primary">
+            <Icon name="plus" size={16} /> Publish product
+          </button>
+        </div>
+      </form>
+
+      <aside className="seller-side">
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <h2>Live preview</h2>
+            <span className="muted small">Storefront tile</span>
+          </div>
+          <div className="seller-preview">
+            <div className="seller-preview__media">
+              {preview.image ? (
+                <img src={preview.image} alt="" />
+              ) : (
+                <span aria-hidden="true">{preview.emoji || '🛍️'}</span>
+              )}
+            </div>
+            <div className="seller-preview__body">
+              <small>{getCategory(preview.category)?.name}</small>
+              <strong>{preview.name || 'Your product name'}</strong>
+              <p>{preview.colour || 'Colour / finish appears here'}</p>
+              <div>
+                <span>{formatMoney(preview.price)}</span>
+                {preview.mrp > preview.price && <s>{formatMoney(preview.mrp)}</s>}
+              </div>
+              <span className="tag">{preview.unit || 'Pack size'}</span>
+            </div>
+          </div>
+          <p className="fineprint">
+            Products are saved in this browser&rsquo;s local catalogue and appear on the
+            storefront immediately.
+          </p>
+        </section>
+
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <h2>Your listings</h2>
+            <span className="muted small">{sellerListings.length} added here</span>
+          </div>
+          {sellerListings.length === 0 ? (
+            <p className="muted small">
+              New products you publish from this panel will appear here.
+            </p>
+          ) : (
+            <ul className="seller-listings">
+              {sellerListings.slice(0, 8).map((product) => (
+                <li key={product.id}>
+                  <span className="seller-listings__emoji" aria-hidden="true">
+                    {product.emoji}
+                  </span>
+                  <div>
+                    <Link to={`/product/${product.id}`}>{product.name}</Link>
+                    <small>
+                      {formatMoney(product.price)} · {product.stock} in stock
+                    </small>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link to="/admin/products" className="btn btn--ghost btn--block btn--sm">
+            Manage full catalogue <Icon name="arrow" size={14} />
+          </Link>
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+function OrdersPanel({
+  orders,
+  notificationLog,
+  emailingId,
+  onAdvance,
+  onDispatch,
+  onCancel,
+  onEmail,
+}) {
+  const [filter, setFilter] = useState('All');
+  const visible = orders.filter((order) => matchesFilter(order, filter));
+  const counts = {
+    new: orders.filter((order) => order.status === 'Placed').length,
+    progress: orders.filter((order) =>
+      ['Accepted', 'Packed', 'Out for delivery'].includes(order.status),
+    ).length,
+    delivered: orders.filter((order) => order.status === 'Delivered').length,
+    cancelled: orders.filter((order) => order.status === 'Cancelled').length,
+  };
+
+  return (
+    <div className="seller-orders">
+      <div className="seller-mini-stats">
+        <div>
+          <span>New orders</span>
+          <strong>{counts.new}</strong>
+        </div>
+        <div>
+          <span>In progress</span>
+          <strong>{counts.progress}</strong>
+        </div>
+        <div>
+          <span>Delivered</span>
+          <strong>{counts.delivered}</strong>
+        </div>
+        <div>
+          <span>Cancelled</span>
+          <strong>{counts.cancelled}</strong>
+        </div>
+      </div>
+
+      <div className="admin-panel">
+        <div className="table-toolbar">
+          <div className="seller-filter-row">
+            {statusFilters.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={`seller-filter${filter === option ? ' is-active' : ''}`}
+                onClick={() => setFilter(option)}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+          <span className="muted small">
+            {visible.length} of {orders.length} orders
+          </span>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="admin-empty">
+            <span aria-hidden="true">🧾</span>
+            <h3>No orders in this view</h3>
+            <p>New customer orders will appear here automatically.</p>
+          </div>
+        ) : (
+          <div className="seller-order-list">
+            {visible.map((order) => (
+              <SellerOrderCard
+                key={`${order.id}-${order.updatedAt}`}
+                order={order}
+                emailing={emailingId === order.id}
+                onAdvance={onAdvance}
+                onDispatch={onDispatch}
+                onCancel={onCancel}
+                onEmail={onEmail}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <section className="admin-panel">
+        <div className="admin-panel__head">
+          <div>
+            <h2>Email alerts</h2>
+            <p className="muted small">
+              New orders go to jaiashish11@gmail.com. On the very first email,
+              FormSubmit sends a one-time activation link to that inbox — click
+              it once and every later alert arrives automatically. Customer
+              updates are sent through the same form with the customer in CC;
+              use <strong>Mail app</strong> or WhatsApp for a guaranteed send.
+            </p>
+          </div>
+        </div>
+        {notificationLog.length === 0 ? (
+          <p className="muted small">No email attempts recorded yet.</p>
+        ) : (
+          <ul className="seller-notifications">
+            {notificationLog.slice(0, 10).map((entry) => (
+              <li key={entry.id}>
+                <span className={`tag ${entry.status === 'sent' ? 'tag--green' : ''}`}>
+                  {entry.status}
+                </span>
+                <div>
+                  <strong>{entry.type.replace(/-/g, ' ')}</strong>
+                  <small>
+                    {entry.orderId} → {entry.to} · {formatDate(entry.at)}
+                  </small>
+                  {entry.detail && <small>{entry.detail}</small>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function SellerOrderCard({ order, emailing, onAdvance, onDispatch, onCancel, onEmail }) {
+  const [dispatchOpen, setDispatchOpen] = useState(false);
+  const [tracking, setTracking] = useState({
+    partner: order.tracking?.partner || DELIVERY_PARTNERS[0],
+    trackingId: order.tracking?.trackingId || '',
+    eta: order.tracking?.eta || suggestEta(),
+    riderPhone: order.tracking?.riderPhone || '',
+    note: order.tracking?.note || '',
+  });
+  const message = buildTrackingMessage(order);
+  const itemCount = order.items.reduce((sum, item) => sum + item.qty, 0);
+
+  const submitDispatch = (event) => {
+    event.preventDefault();
+    if (!tracking.trackingId.trim()) return;
+    onDispatch(order, {
+      partner: tracking.partner.trim(),
+      trackingId: tracking.trackingId.trim(),
+      eta: tracking.eta.trim(),
+      riderPhone: tracking.riderPhone.trim(),
+      note: tracking.note.trim(),
+    });
+    setDispatchOpen(false);
+  };
+
+  return (
+    <article className="seller-order">
+      <header className="seller-order__head">
+        <div>
+          <Link to={`/admin/orders/${order.id}`} className="mono seller-order__id">
+            {order.id}
+          </Link>
+          <span className="muted small">
+            {formatDate(order.createdAt)} · {itemCount} items · {order.payment}
+          </span>
+        </div>
+        <div className="seller-order__head-right">
+          <StatusChip status={order.status} />
+          <strong>{formatMoney(order.totals.total)}</strong>
+        </div>
+      </header>
+
+      <div className="seller-order__grid">
+        <div>
+          <span className="admin-label">Customer</span>
+          <strong>{order.customer.name}</strong>
+          <p>
+            <a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a>
+          </p>
+          <p className="muted small">{order.customer.email || 'No email provided'}</p>
+          {order.userId ? (
+            <span className="tag tag--green">Registered</span>
+          ) : (
+            <span className="tag">Guest</span>
+          )}
+        </div>
+        <div>
+          <span className="admin-label">Delivery address</span>
+          <address className="address-display address-display--compact">
+            <span>{order.address.line1}</span>
+            {order.address.line2 && <span>{order.address.line2}</span>}
+            {order.address.landmark && <span>{landmarkText(order.address.landmark)}</span>}
+            <span>
+              {order.address.area}, {order.address.city} — {order.address.pincode}
+            </span>
+          </address>
+        </div>
+        <div>
+          <span className="admin-label">Items</span>
+          <ul className="seller-order__items">
+            {order.items.map((item) => (
+              <li key={`${item.id}-${item.size}`}>
+                <span aria-hidden="true">{item.emoji}</span>
+                <span>
+                  {item.name}
+                  {item.size ? ` · ${item.size}` : ''}
+                  {item.colour ? ` · ${item.colour}` : ''}
+                  <strong> × {item.qty}</strong>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <span className="admin-label">Tracking</span>
+          {order.tracking ? (
+            <div className="seller-order__tracking">
+              <p>
+                <strong>{order.tracking.partner || 'Store rider'}</strong>
+              </p>
+              <p className="mono">{order.tracking.trackingId || '—'}</p>
+              <p className="muted small">Expected by {order.tracking.eta || '—'}</p>
+              {order.tracking.riderPhone && (
+                <p className="muted small">Rider: {order.tracking.riderPhone}</p>
+              )}
+            </div>
+          ) : (
+            <p className="muted small">Not dispatched yet.</p>
+          )}
+          {order.orderNote && (
+            <p className="seller-order__note">
+              <strong>Note:</strong> {order.orderNote}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {dispatchOpen && (
+        <form className="dispatch-form seller-dispatch" onSubmit={submitDispatch}>
+          <h3>Dispatch this order</h3>
+          <div className="form-row form-row--three">
+            <label className="field field--compact">
+              <span>Partner</span>
+              <select
+                value={tracking.partner}
+                onChange={(event) =>
+                  setTracking((current) => ({ ...current, partner: event.target.value }))
+                }
+              >
+                {DELIVERY_PARTNERS.map((partner) => (
+                  <option key={partner}>{partner}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field field--compact">
+              <span>Tracking ID</span>
+              <input
+                type="text"
+                value={tracking.trackingId}
+                onChange={(event) =>
+                  setTracking((current) => ({ ...current, trackingId: event.target.value }))
+                }
+                placeholder="e.g. TRK8F2K91"
+                required
+              />
+            </label>
+            <label className="field field--compact">
+              <span>Expected by</span>
+              <input
+                type="text"
+                value={tracking.eta}
+                onChange={(event) =>
+                  setTracking((current) => ({ ...current, eta: event.target.value }))
+                }
+                placeholder="e.g. 7:45 PM"
+              />
+            </label>
+          </div>
+          <div className="form-row">
+            <label className="field field--compact">
+              <span>Rider phone</span>
+              <input
+                type="tel"
+                value={tracking.riderPhone}
+                onChange={(event) =>
+                  setTracking((current) => ({ ...current, riderPhone: event.target.value }))
+                }
+                placeholder="Rider contact"
+              />
+            </label>
+            <label className="field field--compact">
+              <span>Note for customer</span>
+              <input
+                type="text"
+                value={tracking.note}
+                onChange={(event) =>
+                  setTracking((current) => ({ ...current, note: event.target.value }))
+                }
+                placeholder="Rider is 5 minutes away"
+              />
+            </label>
+          </div>
+          <div className="form-row form-row--buttons">
+            <button type="submit" className="btn btn--primary btn--sm">
+              <Icon name="truck" size={15} /> Start delivery &amp; email tracking
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => setDispatchOpen(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      <footer className="seller-order__actions">
+        <div className="seller-order__primary">
+          {order.status === 'Placed' && (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() =>
+                onAdvance(order, 'Accepted', 'Store accepted your order and started packing.')
+              }
+            >
+              <Icon name="check" size={15} /> Accept order
+            </button>
+          )}
+          {order.status === 'Accepted' && (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() =>
+                onAdvance(order, 'Packed', 'Your order is packed and waiting for a rider.')
+              }
+            >
+              <Icon name="package" size={15} /> Mark packed
+            </button>
+          )}
+          {order.status === 'Packed' && (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => setDispatchOpen((value) => !value)}
+            >
+              <Icon name="truck" size={15} /> Dispatch
+            </button>
+          )}
+          {order.status === 'Out for delivery' && (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() =>
+                onAdvance(order, 'Delivered', 'Order delivered. Thank you for shopping local!')
+              }
+            >
+              <Icon name="check" size={15} /> Mark delivered
+            </button>
+          )}
+          {CANCELLABLE.includes(order.status) && (
+            <button
+              type="button"
+              className="btn btn--danger-ghost btn--sm"
+              onClick={() => onCancel(order)}
+            >
+              <Icon name="close" size={15} /> Cancel
+            </button>
+          )}
+          <Link to={`/admin/orders/${order.id}`} className="btn btn--ghost btn--sm">
+            Full order &amp; invoice <Icon name="arrow" size={14} />
+          </Link>
+        </div>
+        <div className="seller-order__share">
+          <a
+            href={whatsappLink(order, message)}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn--ghost btn--xs"
+            aria-label={`WhatsApp tracking to ${order.customer.name}`}
+          >
+            <Icon name="whatsapp" size={14} /> WhatsApp
+          </a>
+          <a
+            href={smsLink(order, message)}
+            className="btn btn--ghost btn--xs"
+            aria-label={`SMS tracking to ${order.customer.name}`}
+          >
+            <Icon name="phone" size={14} /> SMS
+          </a>
+          <button
+            type="button"
+            className="btn btn--ghost btn--xs"
+            onClick={() => onEmail(order)}
+            disabled={!order.customer.email || emailing}
+          >
+            <Icon name="mail" size={14} /> {emailing ? 'Sending…' : 'Auto-email'}
+          </button>
+          {order.customer.email && (
+            <a
+              href={mailtoLink(order, undefined, message)}
+              className="btn btn--ghost btn--xs"
+              aria-label={`Open mail app to email ${order.customer.name}`}
+            >
+              <Icon name="arrow" size={14} /> Mail app
+            </a>
+          )}
+        </div>
+      </footer>
+    </article>
+  );
+}

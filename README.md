@@ -29,6 +29,10 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
 - Cash on Delivery or UPI on delivery.
 - Order history, order detail, one-click reorder and public tracking.
 - **Track order** with just the order ID and checkout phone number — no login.
+- Buddhist hero image from Shravasti, plus a **WhatsApp button** in the top bar,
+  header and as a floating action button.
+- **Visit the store** section and footer with the real Katra Bazar address and a
+  Google Maps "Get directions" link.
 - Responsive layout for phones, tablets and desktop.
 
 ### Admin panel (`/admin`)
@@ -40,9 +44,19 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
   export and one-click accept.
 - **Order detail:** customer and delivery info, items, bill, timeline,
   accept → packed → dispatch, rider/tracking entry, mark delivered, cancel with
-  a customer-visible reason, print invoice, WhatsApp/email/copy tracking.
+  a customer-visible reason, print invoice, WhatsApp/SMS/email/copy tracking.
+- **Seller panel:** a dedicated two-tab workspace.
+  - *List a product* — name, category, colour/finish, description, selling
+    price, MRP, stock, unit, sizes, emoji tile, image URL, rating, offer badge
+    and Bestseller / Traveller / New flags, with a live storefront preview.
+  - *Orders* — every order with customer, phone, email (registered or guest),
+    delivery address, colour/size items, totals, tracking and a note. Accept,
+    mark packed, dispatch with rider details, mark delivered or cancel, plus
+    WhatsApp, SMS and email sharing. An email-alert log records every attempt.
 - **Products:** add, edit and delete products, adjust stock, filter by category
-  or stock level and reset the seed catalogue.
+  or stock level and reset the seed catalogue. Built-in seed products can be
+  deleted permanently — deleted seed IDs are remembered so they do not return
+  on reload (the **Reset seed** button restores them).
 - **Customers:** registered accounts, guest order count, spend and last order.
 
 ### Order lifecycle
@@ -55,6 +69,34 @@ Placed → Accepted → Packed → Out for delivery → Delivered
 When the store dispatches an order it records the delivery partner, tracking
 ID, expected time and rider phone. Those details appear instantly on the
 customer's tracking page and in their order timeline.
+
+### Order and tracking notifications
+
+- Placing an order automatically sends a **new-order alert to
+  `jaiashish11@gmail.com`** with the customer, phone, email, address, items,
+  total and a tracking link.
+- Dispatching (or cancelling) an order automatically emails the customer's
+  registered address with the tracking/rider/cancellation details.
+- Every attempt is written to the **Email alerts** log in the Seller panel.
+- WhatsApp and SMS buttons open a pre-written message to the customer's number,
+  so the seller can always deliver tracking from their own phone.
+- Delivery uses [FormSubmit](https://formsubmit.co) keylessly by default.
+  **The first email to a new address triggers a one-time confirmation message
+  from FormSubmit** — open it and confirm, and later notifications arrive
+  automatically. No account or API key is needed. Cold sends can take up to a
+  minute; the Seller panel log records the outcome.
+- For fully branded transactional email, set these environment variables at
+  build time and the app switches to EmailJS automatically:
+
+  ```bash
+  VITE_EMAILJS_SERVICE_ID=service_xxx
+  VITE_EMAILJS_TEMPLATE_ID=template_xxx
+  VITE_EMAILJS_PUBLIC_KEY=xxxxxxxx
+  ```
+
+- Real SMS delivery needs a gateway (MSG91, Twilio, Fast2SMS). The current SMS
+  button opens the phone's own SMS composer, which works on mobile without any
+  provider account.
 
 ---
 
@@ -94,9 +136,11 @@ zero server cost:
 | `ss_users_v1`     | Customer accounts (passwords as salted hashes)   |
 | `ss_session_v1`   | Signed-in customer session                       |
 | `ss_products_v2`  | Catalogue (seeded, then editable in admin)       |
+| `ss_deleted_products_v1` | Seed product IDs deleted by the admin     |
 | `ss_cart_v1`      | Shopping cart                                    |
 | `ss_coupon_v1`    | Applied coupon                                   |
 | `ss_orders_v1`    | Orders, statuses, tracking and timelines         |
+| `ss_notifications_v1` | Log of store/customer email attempts         |
 | `sessionStorage`  | Admin session (8-hour expiry)                    |
 
 **Important:** because storage is per-browser and per-device, an order placed
@@ -104,6 +148,8 @@ on a customer's phone is not visible in the admin panel on the store's computer.
 For a production multi-device store, move products, users and orders to
 Firebase Firestore / Authentication or another backend. Order creation,
 customer auth and admin actions are already isolated in `src/lib/`.
+Notification sending is in `src/lib/notify.js`, so a server-side mail/SMS
+integration can replace the browser calls without touching the UI.
 
 ---
 
@@ -155,15 +201,16 @@ The live site is served at **https://shop-shravasti.web.app**.
 ```
 shop-shravasti/
 ├─ public/
-│  └─ favicon.svg
+│  ├─ favicon.svg
+│  └─ buddhaimage.jpg
 ├─ src/
 │  ├─ components/           shared UI (header, footer, cards, timeline…)
 │  │  └─ admin/             AdminLayout, AdminLogin
 │  ├─ context/              Auth, Products, Cart, Toast providers
 │  ├─ data/                 categories, store info, seed products
-│  ├─ lib/                  storage, auth, admin, orders, pricing, format
+│  ├─ lib/                  storage, auth, admin, orders, pricing, format, notify
 │  ├─ pages/                storefront pages
-│  │  └─ admin/             Dashboard, Orders, OrderDetail, Products, Customers
+│  │  └─ admin/             Dashboard, Seller, Orders, OrderDetail, Products, Customers
 │  ├─ styles/               base, layout, shop, admin CSS
 │  ├─ App.jsx               route map
 │  └─ main.jsx              providers + style imports
@@ -177,8 +224,12 @@ shop-shravasti/
 
 ## Notes
 
-- Store phone, email and address in `src/data/store.js` and the footer are
-  placeholders — replace them with the real details before launch.
+- Store contact details live in `src/data/store.js`:
+  phone **+91 78956 78378**, WhatsApp **+91 78956 78378**, email
+  **jaiashish11@gmail.com** and address **Jaiswal Vastralaya, Jaiswal General
+  Store, Katra Bazar, Shravasti 271805, Uttar Pradesh, India**.
+- The hero photo is `public/buddhaimage.jpg`; replace it with another image
+  (roughly square works best) if needed.
 - Payments are collected on delivery; no payment gateway is connected.
 - Testimonials and ratings are seeded sample content.
 - To clear all local demo data, run `localStorage.clear()` in the browser

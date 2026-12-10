@@ -338,6 +338,52 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="visit-band">
+        <div className="container">
+          <div className="visit-band__inner">
+            <div className="visit-band__copy">
+              <p className="eyebrow">Come say namaste</p>
+              <h2>Visit our store in Katra Bazar</h2>
+              <p>
+                Jaiswal Vastralaya, Jaiswal General Store, Katra Bazar, Shravasti
+                271805 — right
+                in the heart of town. Call, message or drop by; we are happy to help you
+                pick the perfect souvenir.
+              </p>
+              <div className="visit-band__meta">
+                <span>
+                  <Icon name="clock" size={15} /> {store.hours}
+                </span>
+                <span>
+                  <Icon name="mail" size={15} /> {store.email}
+                </span>
+              </div>
+            </div>
+            <div className="visit-band__actions">
+              <a
+                href={store.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn--primary"
+              >
+                <Icon name="pin" size={16} /> Get directions
+              </a>
+              <a href={`tel:${store.phoneHref}`} className="btn btn--outline">
+                <Icon name="phone" size={16} /> Call store
+              </a>
+              <a
+                href={store.whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn--outline"
+              >
+                <Icon name="whatsapp" size={16} /> WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="cta-band">
         <div className="container cta-band__inner">
           <div>

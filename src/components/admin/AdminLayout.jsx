@@ -6,6 +6,7 @@ import { adminLogout } from '../../lib/admin';
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: 'chart', end: true },
+  { to: '/admin/seller', label: 'Seller panel', icon: 'sparkle' },
   { to: '/admin/orders', label: 'Orders', icon: 'package' },
   { to: '/admin/products', label: 'Products', icon: 'grid' },
   { to: '/admin/customers', label: 'Customers', icon: 'users' },
@@ -13,6 +14,7 @@ const navItems = [
 
 const titles = {
   '/admin': ['Store overview', 'A live pulse of Shop Shravasti'],
+  '/admin/seller': ['Seller panel', 'List products and run every order'],
   '/admin/orders': ['Orders', 'Accept, dispatch and track every delivery'],
   '/admin/products': ['Products', 'Prices, stock and the store catalogue'],
   '/admin/customers': ['Customers', 'Accounts created on this store device'],

@@ -62,6 +62,7 @@ export function createOrder({
       name: item.name,
       emoji: item.emoji,
       unit: item.unit,
+      colour: item.colour || '',
       size: item.size || '',
       price: item.price,
       mrp: item.mrp,
