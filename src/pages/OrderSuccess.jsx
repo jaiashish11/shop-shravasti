@@ -1,0 +1,186 @@
+import { Link, useParams } from 'react-router-dom';
+import EmptyState from '../components/EmptyState';
+import Icon from '../components/Icons';
+import OrderTimeline from '../components/OrderTimeline';
+import StatusChip from '../components/StatusChip';
+import { useAuth } from '../context/AuthContext';
+import { formatDate, formatMoney } from '../lib/format';
+import { findOrder } from '../lib/orders';
+
+export default function OrderSuccess() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const order = findOrder(id);
+
+  if (!order) {
+    return (
+      <div className="container section">
+        <EmptyState
+          icon="search"
+          title="Order not found on this device"
+          text="If you placed the order on another device, use the public tracking page with your order ID and phone number."
+          actionLabel="Track an order"
+          actionTo="/track"
+        />
+      </div>
+    );
+  }
+
+  const eta = new Date(new Date(order.createdAt).getTime() + 15 * 60000).toLocaleTimeString(
+    'en-IN',
+    { hour: 'numeric', minute: '2-digit', hour12: true },
+  );
+
+  return (
+    <div className="container success-page section">
+      <div className="success-hero">
+        <span className="success-hero__tick" aria-hidden="true">
+          <Icon name="check" size={30} />
+        </span>
+        <p className="eyebrow">Order confirmed</p>
+        <h1>Thank you, {order.customer.name.split(' ')[0]}!</h1>
+        <p className="success-hero__lede">
+          Your order is with our Main Market store. We&rsquo;ll call you on{' '}
+          <strong>{order.customer.phone}</strong> before the rider arrives.
+        </p>
+
+        <div className="success-meta">
+          <div>
+            <span>Order ID</span>
+            <strong className="mono">{order.id}</strong>
+          </div>
+          <div>
+            <span>Expected by</span>
+            <strong>{eta}</strong>
+          </div>
+          <div>
+            <span>Payment</span>
+            <strong>{order.payment}</strong>
+          </div>
+          <div>
+            <span>Total</span>
+            <strong>{formatMoney(order.totals.total)}</strong>
+          </div>
+        </div>
+
+        <div className="success-actions">
+          <Link to={`/track?order=${order.id}`} className="btn btn--primary btn--lg">
+            Track this order <Icon name="arrow" size={17} />
+          </Link>
+          {user && (
+            <Link to={`/orders/${order.id}`} className="btn btn--ghost btn--lg">
+              View order details
+            </Link>
+          )}
+          <button
+            type="button"
+            className="btn btn--ghost btn--lg"
+            onClick={() => window.print()}
+          >
+            <Icon name="print" size={17} /> Print receipt
+          </button>
+        </div>
+      </div>
+
+      <div className="success-grid">
+        <section className="panel">
+          <div className="panel__head">
+            <h2>Order progress</h2>
+            <StatusChip status={order.status} />
+          </div>
+          <OrderTimeline order={order} />
+          <p className="muted small">
+            Placed on {formatDate(order.createdAt)}. Keep your order ID handy — you can
+            track it any time with your phone number.
+          </p>
+        </section>
+
+        <section className="panel">
+          <div className="panel__head">
+            <h2>Delivering to</h2>
+          </div>
+          <address className="address-display">
+            <strong>{order.address.name}</strong>
+            <span>
+              {order.address.line1}
+              {order.address.line2 ? `, ${order.address.line2}` : ''}
+            </span>
+            {order.address.landmark && <span>Near {order.address.landmark}</span>}
+            <span>
+              {order.address.area}, {order.address.city} — {order.address.pincode}
+            </span>
+            <span className="muted">{order.customer.phone}</span>
+          </address>
+          {order.orderNote && (
+            <p className="order-note">
+              <strong>Note:</strong> {order.orderNote}
+            </p>
+          )}
+        </section>
+
+        <section className="panel panel--full">
+          <div className="panel__head">
+            <h2>Items in this order</h2>
+            <span className="muted small">
+              {order.items.reduce((sum, item) => sum + item.qty, 0)} items
+            </span>
+          </div>
+          <ul className="receipt-items">
+            {order.items.map((item) => (
+              <li key={`${item.id}-${item.size}`}>
+                <span className="receipt-items__emoji" aria-hidden="true">
+                  {item.emoji}
+                </span>
+                <span>
+                  {item.name}
+                  {item.size ? <small>Size {item.size}</small> : <small>{item.unit}</small>}
+                </span>
+                <span className="muted">× {item.qty}</span>
+                <strong>{formatMoney(item.price * item.qty)}</strong>
+              </li>
+            ))}
+          </ul>
+          <dl className="receipt-totals">
+            <div>
+              <dt>Subtotal</dt>
+              <dd>{formatMoney(order.totals.subtotal)}</dd>
+            </div>
+            {order.totals.couponDiscount > 0 && (
+              <div>
+                <dt>Coupon discount</dt>
+                <dd>− {formatMoney(order.totals.couponDiscount)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Delivery</dt>
+              <dd>
+                {order.totals.deliveryFee === 0
+                  ? 'FREE'
+                  : formatMoney(order.totals.deliveryFee)}
+              </dd>
+            </div>
+            <div className="receipt-totals__grand">
+              <dt>Total</dt>
+              <dd>{formatMoney(order.totals.total)}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      {!user && (
+        <div className="success-signup">
+          <div>
+            <strong>Want to save this address for next time?</strong>
+            <p>
+              Create an account with {order.customer.phone} to reorder faster and keep
+              all your Shravasti orders together.
+            </p>
+          </div>
+          <Link to="/signup" className="btn btn--outline">
+            Create an account
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,110 @@
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  getSessionUser,
+  login as loginUser,
+  signup as signupUser,
+  logout as logoutUser,
+  updateUser,
+  addAddress as addUserAddress,
+  removeAddress as removeUserAddress,
+  changePassword as changeUserPassword,
+} from '../lib/auth';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => getSessionUser());
+
+  const signup = useCallback(async (payload) => {
+    const nextUser = await signupUser(payload);
+    setUser(nextUser);
+    return nextUser;
+  }, []);
+
+  const login = useCallback(async (payload) => {
+    const nextUser = await loginUser(payload);
+    setUser(nextUser);
+    return nextUser;
+  }, []);
+
+  const logout = useCallback(() => {
+    logoutUser();
+    setUser(null);
+  }, []);
+
+  const refresh = useCallback(() => {
+    setUser(getSessionUser());
+  }, []);
+
+  const updateProfile = useCallback(
+    (patch) => {
+      if (!user) throw new Error('Please log in.');
+      const nextUser = updateUser(user.id, patch);
+      setUser(nextUser);
+      return nextUser;
+    },
+    [user],
+  );
+
+  const addAddress = useCallback(
+    (address) => {
+      if (!user) throw new Error('Please log in.');
+      const nextUser = addUserAddress(user.id, address);
+      setUser(nextUser);
+      return nextUser;
+    },
+    [user],
+  );
+
+  const removeAddress = useCallback(
+    (addressId) => {
+      if (!user) throw new Error('Please log in.');
+      const nextUser = removeUserAddress(user.id, addressId);
+      setUser(nextUser);
+      return nextUser;
+    },
+    [user],
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword, nextPassword) => {
+      if (!user) throw new Error('Please log in.');
+      await changeUserPassword(user.id, currentPassword, nextPassword);
+    },
+    [user],
+  );
+
+  const value = useMemo(
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      signup,
+      login,
+      logout,
+      refresh,
+      updateProfile,
+      addAddress,
+      removeAddress,
+      changePassword,
+    }),
+    [
+      user,
+      signup,
+      login,
+      logout,
+      refresh,
+      updateProfile,
+      addAddress,
+      removeAddress,
+      changePassword,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  return context;
+}

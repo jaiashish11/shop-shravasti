@@ -1,0 +1,163 @@
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
+import { categories } from '../data/categories';
+import { store } from '../data/store';
+import { initials } from '../lib/format';
+import BrandMark from './BrandMark';
+import Icon from './Icons';
+
+const AREA_KEY = 'ss_area';
+
+export default function Header() {
+  const { user } = useAuth();
+  const { count } = useCart();
+  const { notify } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [query, setQuery] = useState('');
+  const [area, setArea] = useState(() => {
+    try {
+      return localStorage.getItem(AREA_KEY) || store.areas[0];
+    } catch {
+      return store.areas[0];
+    }
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setQuery(params.get('q') || '');
+  }, [location.search]);
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
+  };
+
+  const changeArea = (event) => {
+    const next = event.target.value;
+    setArea(next);
+    try {
+      localStorage.setItem(AREA_KEY, next);
+    } catch {
+      /* no-op */
+    }
+    notify(`Now delivering to ${next}`);
+  };
+
+  return (
+    <header className="site-header">
+      <div className="announcement">
+        <div className="container announcement__inner">
+          <p>
+            <Icon name="clock" size={14} /> Delivered in {store.deliveryPromise} across
+            Shravasti
+          </p>
+          <p className="announcement__mid">
+            <Icon name="leaf" size={14} /> Free delivery above ₹
+            {store.freeDeliveryAbove}
+          </p>
+          <p>
+            <Icon name="phone" size={14} /> {store.phone}
+          </p>
+        </div>
+      </div>
+
+      <div className="header-main">
+        <div className="container header-main__inner">
+          <Link to="/" className="brand" aria-label="Shop Shravasti home">
+            <BrandMark size={46} />
+            <span className="brand__copy">
+              <span className="brand__name">Shop Shravasti</span>
+              <span className="brand__hindi">{store.hindiName}</span>
+            </span>
+          </Link>
+
+          <label className="location">
+            <span className="location__icon" aria-hidden="true">
+              <Icon name="pin" size={18} />
+            </span>
+            <span className="location__copy">
+              <span className="location__label">Deliver to</span>
+              <select
+                value={area}
+                onChange={changeArea}
+                aria-label="Choose delivery area"
+                className="location__select"
+              >
+                {store.areas.map((option) => (
+                  <option key={option} value={option}>
+                    {option}, Shravasti
+                  </option>
+                ))}
+              </select>
+            </span>
+            <Icon name="chevron" size={14} className="location__chevron" />
+          </label>
+
+          <form className="search" role="search" onSubmit={submitSearch}>
+            <Icon name="search" size={19} className="search__icon" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search atta, saree, toys, souvenirs…"
+              aria-label="Search products"
+              className="search__input"
+            />
+            <button type="submit" className="search__submit" aria-label="Search">
+              <Icon name="arrow" size={18} />
+            </button>
+          </form>
+
+          <nav className="header-actions" aria-label="Account and cart">
+            <Link to="/track" className="header-action header-action--track">
+              <Icon name="truck" size={20} />
+              <span>Track</span>
+            </Link>
+            {user ? (
+              <Link to="/account" className="header-action">
+                <span className="avatar avatar--sm">{initials(user.name)}</span>
+                <span className="header-action__text">{user.name.split(' ')[0]}</span>
+              </Link>
+            ) : (
+              <Link to="/login" className="header-action">
+                <Icon name="user" size={20} />
+                <span>Login</span>
+              </Link>
+            )}
+            <Link to="/cart" className="cart-button" aria-label={`Cart with ${count} items`}>
+              <Icon name="cart" size={21} />
+              <span>Cart</span>
+              {count > 0 && <span className="cart-button__count">{count}</span>}
+            </Link>
+          </nav>
+        </div>
+      </div>
+
+      <nav className="category-nav" aria-label="Product categories">
+        <div className="container category-nav__inner">
+          <NavLink to="/shop" end className="category-nav__link">
+            <span aria-hidden="true">🧺</span> All products
+          </NavLink>
+          {categories.map((category) => (
+            <NavLink
+              key={category.id}
+              to={`/shop?category=${category.id}`}
+              className={({ isActive }) =>
+                `category-nav__link${
+                  isActive && location.search.includes(category.id) ? ' is-active' : ''
+                }`
+              }
+            >
+              <span aria-hidden="true">{category.emoji}</span> {category.name}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </header>
+  );
+}
