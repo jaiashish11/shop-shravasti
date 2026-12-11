@@ -15,12 +15,15 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
 
 ### Customer storefront
 
-- Modern cream / wine / gold theme with a traditional Shravasti touch
-  (Fraunces + Plus Jakarta Sans + Tiro Devanagari Hindi).
-- 64 seeded products across 9 categories: grocery, snacks, dairy, beauty,
-  home care, clothing, toys, pooja and Shravasti souvenirs.
+- Premium **“Midnight Bazaar” dark theme** — deep charcoal, warm gold accents and
+  subtle mandala-style patterns (Fraunces + Plus Jakarta Sans + Tiro
+  Devanagari Hindi).
+- 68 seeded products across 10 categories: grocery, snacks, dairy, beauty,
+  home care, clothing, toys, pooja, Shravasti souvenirs and **Real Estate**.
 - Search, category filters, discounts, traveller favourites and sorting.
 - Product detail pages with size selection, stock and offers.
+- **Real Estate** listings for homes, plots, shops and farmland in Shravasti and
+  nearby, with a WhatsApp enquiry / call-the-store flow instead of a cart.
 - Cart with quantity steppers, coupon codes (`WELCOME20`, `LOCAL50`) and a
   live bill (subtotal, delivery fee, savings).
 - **Sign up / log in** with a 10-digit mobile number *or* email + password.
@@ -47,8 +50,10 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
   a customer-visible reason, print invoice, WhatsApp/SMS/email/copy tracking.
 - **Seller panel:** a dedicated two-tab workspace.
   - *List a product* — name, category, colour/finish, description, selling
-    price, MRP, stock, unit, sizes, emoji tile, image URL, rating, offer badge
-    and Bestseller / Traveller / New flags, with a live storefront preview.
+    price, MRP, stock, unit, sizes, emoji tile, **real photo upload** (or image
+    URL), rating, offer badge and Bestseller / Traveller / New flags, with a
+    live storefront preview. Uploaded photos are resized and compressed in the
+    browser before being saved to the catalogue.
   - *Orders* — every order with customer, phone, email (registered or guest),
     delivery address, colour/size items, totals, tracking and a note. Accept,
     mark packed, dispatch with rider details, mark delivered or cancel, plus
@@ -234,3 +239,13 @@ shop-shravasti/
 - Testimonials and ratings are seeded sample content.
 - To clear all local demo data, run `localStorage.clear()` in the browser
   console on the site (this also removes the catalogue and accounts).
+- Product photos uploaded in the Seller/Products forms are resized to at most
+  1000 px and compressed to roughly 140 KB (JPEG) before being stored as a data
+  URL in `ss_products_v2`. Because `localStorage` is limited to a few MB per
+  browser, keep uploaded photos product-sized and avoid uploading dozens of
+  large photos in one browser.
+- The dark theme reuses the original design tokens, with final refinements in
+  `src/styles/dark.css` and the image pipeline in `src/lib/image.js` +
+  `src/components/ImageField.jsx`.
+- Seeded Real Estate listings live at the end of `src/data/products.js` and can
+  be edited or removed from the admin panel like any other product.

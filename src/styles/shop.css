@@ -1,5 +1,5 @@
-/* =========================================================
-   Storefront — home, catalogue, cart, checkout & account
+﻿/* =========================================================
+   Storefront â€” home, catalogue, cart, checkout & account
    ========================================================= */
 
 /* ---------- Generic sections ---------- */
@@ -952,7 +952,7 @@
 }
 
 .cta-band::after {
-  content: 'श्रावस्ती';
+  content: 'à¤¶à¥à¤°à¤¾à¤µà¤¸à¥à¤¤à¥€';
   position: absolute;
   right: 4%;
   top: 50%;
@@ -1474,7 +1474,7 @@
 }
 
 .tick-list li::before {
-  content: '✓';
+  content: 'âœ“';
   position: absolute;
   left: 0;
   top: 0;
@@ -1955,7 +1955,7 @@
 
 .address-option.is-selected {
   border-color: var(--wine-700);
-  background: var(--cream-50);
+  background: var(--paper);
   box-shadow: 0 0 0 1px var(--wine-700) inset;
 }
 
@@ -1981,7 +1981,7 @@
   width: 100%;
   align-items: center;
   border-style: dashed;
-  background: var(--cream-50);
+  background: var(--paper);
   text-align: left;
 }
 
@@ -2014,7 +2014,7 @@
   padding: 18px;
   border: 1px dashed var(--cream-300);
   border-radius: 12px;
-  background: var(--cream-50);
+  background: var(--paper);
 }
 
 .delivery-window {
@@ -2091,7 +2091,7 @@
 
 .payment-option.is-selected {
   border-color: var(--wine-700);
-  background: var(--cream-50);
+  background: var(--paper);
 }
 
 .payment-option input {
@@ -2293,7 +2293,7 @@
   padding: 13px 14px;
   border: 1px solid var(--cream-200);
   border-radius: 11px;
-  background: var(--cream-50);
+  background: var(--paper);
 }
 
 .address-book__tag {
@@ -2461,7 +2461,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 14px 18px;
-  background: var(--cream-50);
+  background: var(--paper);
   border-bottom: 1px solid var(--cream-200);
 }
 

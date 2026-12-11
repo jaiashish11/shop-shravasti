@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Icon from '../../components/Icons';
+import ImageField from '../../components/ImageField';
 import { useProducts } from '../../context/ProductsContext';
 import { useToast } from '../../context/ToastContext';
 import { categories, getCategory } from '../../data/categories';
@@ -177,7 +178,11 @@ export default function AdminProducts() {
                       <td>
                         <div className="product-cell">
                           <span className="product-cell__emoji" aria-hidden="true">
-                            {product.emoji}
+                            {product.image ? (
+                              <img src={product.image} alt="" />
+                            ) : (
+                              product.emoji
+                            )}
                           </span>
                           <div>
                             <strong>{product.name}</strong>
@@ -430,15 +435,21 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
             />
           </label>
           <label className="field">
-            <span>Product image URL</span>
+            <span>Offer badge</span>
             <input
-              type="url"
-              value={form.image || ''}
-              onChange={update('image')}
-              placeholder="https://…"
+              type="text"
+              value={form.badge || ''}
+              onChange={update('badge')}
+              placeholder="e.g. Handmade, Verified listing"
             />
           </label>
         </div>
+
+        <ImageField
+          value={form.image || ''}
+          onChange={(value) => setForm((current) => ({ ...current, image: value }))}
+          hint="Upload the real product photo. It is resized and stored in this browser so it appears instantly on the storefront."
+        />
 
         <label className="field">
           <span>Description</span>

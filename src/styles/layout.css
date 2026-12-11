@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    Header, navigation, footer & page shells
    ========================================================= */
 
@@ -372,7 +372,7 @@
 
 .category-nav__link:hover {
   color: var(--wine-700);
-  background: var(--cream-50);
+  background: var(--paper);
 }
 
 .category-nav__link.is-active {
@@ -625,7 +625,7 @@
   display: grid;
   grid-template-columns: 0.92fr 1.08fr;
   min-height: 100vh;
-  background: var(--cream-50);
+  background: var(--paper);
 }
 
 .auth-aside {

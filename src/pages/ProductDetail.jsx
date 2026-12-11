@@ -52,6 +52,10 @@ export default function ProductDetail() {
   const off = discountPercent(product.price, product.mrp);
   const inCart = size ? qtyFor(product.id, size) : qtyFor(product.id);
   const outOfStock = product.stock <= 0;
+  const isProperty = product.category === 'realestate';
+  const propertyEnquiry = `${store.whatsappUrl}?text=${encodeURIComponent(
+    `Namaste! I am interested in "${product.name}" (${product.unit}${product.colour ? `, ${product.colour}` : ''}) listed on Shop Shravasti. Please share more details and a site-visit slot.`,
+  )}`;
 
   const handleAdd = () => {
     if (!size && product.sizes?.length) {
@@ -109,9 +113,11 @@ export default function ProductDetail() {
           {off > 0 && <span className="badge badge--discount">{off}% off</span>}
           <div className="product-detail__media-note">
             <Icon name="leaf" size={15} />
-            {product.category === 'souvenirs'
-              ? 'Handpicked & packed for travel'
-              : 'Stocked fresh in Shravasti'}
+            {isProperty
+              ? 'Verified listing · visit by appointment'
+              : product.category === 'souvenirs'
+                ? 'Handpicked & packed for travel'
+                : 'Stocked fresh in Shravasti'}
           </div>
         </div>
 
@@ -138,7 +144,11 @@ export default function ProductDetail() {
               </>
             )}
           </div>
-          <p className="fineprint">Inclusive of all taxes · Delivery calculated at checkout</p>
+          <p className="fineprint">
+            {isProperty
+              ? 'Price negotiable · registry & mutation support · site visit by appointment'
+              : 'Inclusive of all taxes · Delivery calculated at checkout'}
+          </p>
 
           <p className="product-detail__desc">{product.desc}</p>
 
@@ -161,22 +171,38 @@ export default function ProductDetail() {
             </fieldset>
           )}
 
-          <div className="product-detail__stock">
-            {outOfStock ? (
-              <span className="stock-note stock-note--out">Out of stock</span>
-            ) : product.stock <= 5 ? (
-              <span className="stock-note stock-note--low">
-                Hurry — only {product.stock} left in store
-              </span>
-            ) : (
-              <span className="stock-note stock-note--in">
-                <Icon name="check" size={14} /> In stock, ready to pack
-              </span>
-            )}
-          </div>
+          {!isProperty && (
+            <div className="product-detail__stock">
+              {outOfStock ? (
+                <span className="stock-note stock-note--out">Out of stock</span>
+              ) : product.stock <= 5 ? (
+                <span className="stock-note stock-note--low">
+                  Hurry — only {product.stock} left in store
+                </span>
+              ) : (
+                <span className="stock-note stock-note--in">
+                  <Icon name="check" size={14} /> In stock, ready to pack
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="product-detail__actions">
-            {inCart > 0 ? (
+            {isProperty ? (
+              <>
+                <a
+                  className="btn btn--primary btn--lg"
+                  href={propertyEnquiry}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Icon name="whatsapp" size={18} /> Enquire on WhatsApp
+                </a>
+                <a className="btn btn--ghost btn--lg" href={`tel:${store.phoneHref}`}>
+                  <Icon name="phone" size={16} /> Call the store
+                </a>
+              </>
+            ) : inCart > 0 ? (
               <div className="in-cart-row">
                 <QuantityStepper
                   value={inCart}
@@ -220,27 +246,55 @@ export default function ProductDetail() {
           </div>
 
           <div className="product-detail__assurances">
-            <div>
-              <Icon name="clock" size={20} />
-              <span>
-                <strong>{store.deliveryPromise} delivery</strong>
-                <small>In and around Shravasti</small>
-              </span>
-            </div>
-            <div>
-              <Icon name="shield" size={20} />
-              <span>
-                <strong>Cash on delivery</strong>
-                <small>Or pay by UPI</small>
-              </span>
-            </div>
-            <div>
-              <Icon name="package" size={20} />
-              <span>
-                <strong>Easy replacement</strong>
-                <small>7 days on clothes &amp; toys</small>
-              </span>
-            </div>
+            {isProperty ? (
+              <>
+                <div>
+                  <Icon name="shield" size={20} />
+                  <span>
+                    <strong>Clear title</strong>
+                    <small>Documents verified</small>
+                  </span>
+                </div>
+                <div>
+                  <Icon name="pin" size={20} />
+                  <span>
+                    <strong>Site visit</strong>
+                    <small>By appointment</small>
+                  </span>
+                </div>
+                <div>
+                  <Icon name="home" size={20} />
+                  <span>
+                    <strong>Registry support</strong>
+                    <small>End-to-end help</small>
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <Icon name="clock" size={20} />
+                  <span>
+                    <strong>{store.deliveryPromise} delivery</strong>
+                    <small>In and around Shravasti</small>
+                  </span>
+                </div>
+                <div>
+                  <Icon name="shield" size={20} />
+                  <span>
+                    <strong>Cash on delivery</strong>
+                    <small>Or pay by UPI</small>
+                  </span>
+                </div>
+                <div>
+                  <Icon name="package" size={20} />
+                  <span>
+                    <strong>Easy replacement</strong>
+                    <small>7 days on clothes &amp; toys</small>
+                  </span>
+                </div>
+              </>
+            )}
           </div>
 
           {product.category === 'souvenirs' && (
@@ -261,22 +315,22 @@ export default function ProductDetail() {
       <section className="container section">
         <div className="info-grid">
           <article className="info-card">
-            <h2>About this product</h2>
+            <h2>About this property</h2>
             <p>{product.desc}</p>
             <ul className="tick-list">
-              <li>Sold and delivered by Shop Shravasti, Katra Bazar, Shravasti.</li>
-              <li>{product.unit} · MRP inclusive of all taxes.</li>
-              <li>Store pickup available during {store.hours}.</li>
+              <li>Listed by Shop Shravasti, Katra Bazar, Shravasti.</li>
+              <li>{product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
+              <li>Site visits available during {store.hours}.</li>
             </ul>
           </article>
           <article className="info-card">
-            <h2>Delivery &amp; care</h2>
+            <h2>Buying &amp; paperwork</h2>
             <ul className="tick-list">
-              <li>Delivered in about {store.deliveryPromise} within town limits.</li>
-              <li>Free delivery on orders above ₹{store.freeDeliveryAbove}.</li>
-              <li>Unopened grocery items can be returned at the door.</li>
-              <li>Clothes &amp; toys: 7-day replacement with the bill.</li>
-              <li>Souvenirs: contact us within 24 hours for damage in transit.</li>
+              <li>Clear title and revenue records checked before listing.</li>
+              <li>Registry, mutation and khata transfer support available.</li>
+              <li>Token amount and payment schedule discussed on enquiry.</li>
+              <li>Local advocate coordination can be arranged on request.</li>
+              <li>Call or WhatsApp us to book a site visit.</li>
             </ul>
           </article>
         </div>

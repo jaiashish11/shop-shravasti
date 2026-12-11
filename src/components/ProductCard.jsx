@@ -12,6 +12,7 @@ export default function ProductCard({ product, compact = false }) {
   const qty = qtyFor(product.id);
   const off = discountPercent(product.price, product.mrp);
   const requiresSize = Boolean(product.sizes?.length);
+  const isProperty = product.category === 'realestate';
 
   const tintStyle = useMemo(
     () => ({
@@ -46,7 +47,7 @@ export default function ProductCard({ product, compact = false }) {
         <span className="product-card__arch" aria-hidden="true" />
         {off > 0 && <span className="badge badge--discount">{off}% off</span>}
         {label && !off && <span className="badge badge--soft">{label}</span>}
-        {product.stock <= 5 && product.stock > 0 && (
+        {!isProperty && product.stock <= 5 && product.stock > 0 && (
           <span className="badge badge--low">Only {product.stock} left</span>
         )}
       </Link>
@@ -76,7 +77,11 @@ export default function ProductCard({ product, compact = false }) {
             )}
           </div>
 
-          {product.stock <= 0 ? (
+          {isProperty ? (
+            <Link className="btn btn--outline btn--sm" to={`/product/${product.id}`}>
+              View property
+            </Link>
+          ) : product.stock <= 0 ? (
             <span className="btn btn--disabled btn--sm">Out of stock</span>
           ) : qty > 0 ? (
             <QuantityStepper

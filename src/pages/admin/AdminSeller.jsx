@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
+import ImageField from '../../components/ImageField';
 import StatusChip from '../../components/StatusChip';
 import { useProducts } from '../../context/ProductsContext';
 import { useToast } from '../../context/ToastContext';
@@ -412,19 +413,10 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
           </label>
         </div>
 
-        <div className="form-row form-row--three">
+        <div className="form-row">
           <label className="field">
             <span>Emoji tile</span>
             <input type="text" value={form.emoji} onChange={update('emoji')} maxLength={4} />
-          </label>
-          <label className="field field--wide">
-            <span>Product image URL (optional)</span>
-            <input
-              type="url"
-              value={form.image}
-              onChange={update('image')}
-              placeholder="https://example.com/product.jpg"
-            />
           </label>
           <label className="field">
             <span>Rating</span>
@@ -438,6 +430,12 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
             />
           </label>
         </div>
+
+        <ImageField
+          value={form.image}
+          onChange={(value) => setForm((current) => ({ ...current, image: value }))}
+          hint="Upload a real photo from your phone or computer — it is compressed automatically. You can also paste a hosted image link."
+        />
 
         <div className="check-row-group">
           <label className="check-row">
@@ -517,7 +515,11 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
               {sellerListings.slice(0, 8).map((product) => (
                 <li key={product.id}>
                   <span className="seller-listings__emoji" aria-hidden="true">
-                    {product.emoji}
+                    {product.image ? (
+                      <img src={product.image} alt="" />
+                    ) : (
+                      product.emoji
+                    )}
                   </span>
                   <div>
                     <Link to={`/product/${product.id}`}>{product.name}</Link>

@@ -80,6 +80,15 @@ export const categories = [
     tint: '#efe4d0',
     accent: '#6b1522',
   },
+  {
+    id: 'realestate',
+    name: 'Real Estate',
+    hindi: 'रियल एस्टेट',
+    emoji: '🏡',
+    blurb: 'Homes, land & shops in Shravasti & nearby',
+    tint: '#dde8e4',
+    accent: '#2f5d4f',
+  },
 ];
 
 export const getCategory = (id) => categories.find((c) => c.id === id);
@@ -91,4 +100,5 @@ export const featuredCategoryIds = [
   'toys',
   'souvenirs',
   'pooja',
+  'realestate',
 ];
