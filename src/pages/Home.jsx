@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import CategoryIcon from '../components/CategoryIcon';
 import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
@@ -64,7 +65,8 @@ export default function Home() {
             </h1>
             <p className="hero__lede">
               Groceries, clothes, toys and sacred souvenirs from the land of the
-              Buddha — handpicked locally, delivered in {store.deliveryPromise}.
+              Buddha — plus hotel stays and property listings. Handpicked locally,
+              delivered in {store.deliveryPromise}.
             </p>
 
             <div className="hero__actions">
@@ -163,9 +165,7 @@ export default function Home() {
                 className="category-card"
                 style={{ '--cat-tint': category.tint, '--cat-accent': category.accent }}
               >
-                <span className="category-card__emoji" aria-hidden="true">
-                  {category.emoji}
-                </span>
+                <CategoryIcon category={category} className="category-card__photo" />
                 <span className="category-card__hindi">{category.hindi}</span>
                 <strong>{category.name}</strong>
                 <span className="category-card__blurb">{category.blurb}</span>

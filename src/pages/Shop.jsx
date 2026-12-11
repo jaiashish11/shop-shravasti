@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
+import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
 import { useProducts } from '../context/ProductsContext';
@@ -150,7 +151,7 @@ export default function Shop() {
                       className={categoryId === item.id ? 'is-active' : ''}
                       onClick={() => updateParam('category', item.id)}
                     >
-                      <span aria-hidden="true">{item.emoji}</span> {item.name}
+                      <CategoryIcon category={item} className="filter-list__icon" /> {item.name}
                       <small>{count}</small>
                     </button>
                   </li>

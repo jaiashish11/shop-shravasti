@@ -1,8 +1,9 @@
 # Shop Shravasti — श्रावस्ती की अपनी दुकान
 
 A hyperlocal quick-commerce storefront for Shravasti, Uttar Pradesh — everyday
-groceries, clothes, toys, pooja essentials and souvenirs for travellers, with a
-full store admin panel and live order tracking.
+groceries, clothes, toys, pooja essentials and souvenirs for travellers, plus
+hotel & travel bookings and real-estate listings, with a full store admin panel
+and live order tracking.
 
 Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
 
@@ -15,15 +16,21 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
 
 ### Customer storefront
 
-- Premium **“Midnight Bazaar” dark theme** — deep charcoal, warm gold accents and
-  subtle mandala-style patterns (Fraunces + Plus Jakarta Sans + Tiro
-  Devanagari Hindi).
-- 68 seeded products across 10 categories: grocery, snacks, dairy, beauty,
-  home care, clothing, toys, pooja, Shravasti souvenirs and **Real Estate**.
+- Bright **Flipkart-inspired theme** — signature blue header, white product
+  cards, light-grey page background, yellow highlights, orange add-to-cart
+  buttons and green discount / rating accents (Fraunces + Plus Jakarta Sans +
+  Tiro Devanagari Hindi).
+- 72 seeded products across 11 categories: grocery, snacks, dairy, beauty,
+  home care, clothing, toys, pooja, Shravasti souvenirs, **Real Estate** and
+  **Hotel & Travel Booking**.
+- Real photographs for every category tile, header menu and filter list, sourced
+  from CC-licensed Openverse images (credits in `public/categories/CREDITS.md`).
 - Search, category filters, discounts, traveller favourites and sorting.
 - Product detail pages with size selection, stock and offers.
 - **Real Estate** listings for homes, plots, shops and farmland in Shravasti and
   nearby, with a WhatsApp enquiry / call-the-store flow instead of a cart.
+- **Hotel & Travel Booking** for hotels, dharamshalas, taxis and guided tours,
+  with a book-on-WhatsApp / call-the-store flow instead of a cart.
 - Cart with quantity steppers, coupon codes (`WELCOME20`, `LOCAL50`) and a
   live bill (subtotal, delivery fee, savings).
 - **Sign up / log in** with a 10-digit mobile number *or* email + password.
@@ -206,6 +213,7 @@ The live site is served at **https://shop-shravasti.web.app**.
 ```
 shop-shravasti/
 ├─ public/
+│  ├─ categories/           real category photos + CREDITS.md
 │  ├─ favicon.svg
 │  └─ buddhaimage.jpg
 ├─ src/
@@ -216,7 +224,7 @@ shop-shravasti/
 │  ├─ lib/                  storage, auth, admin, orders, pricing, format, notify
 │  ├─ pages/                storefront pages
 │  │  └─ admin/             Dashboard, Seller, Orders, OrderDetail, Products, Customers
-│  ├─ styles/               base, layout, shop, admin CSS
+│  ├─ styles/               base, layout, shop, admin + flipkart theme CSS
 │  ├─ App.jsx               route map
 │  └─ main.jsx              providers + style imports
 ├─ firebase.json
@@ -244,8 +252,10 @@ shop-shravasti/
   URL in `ss_products_v2`. Because `localStorage` is limited to a few MB per
   browser, keep uploaded photos product-sized and avoid uploading dozens of
   large photos in one browser.
-- The dark theme reuses the original design tokens, with final refinements in
-  `src/styles/dark.css` and the image pipeline in `src/lib/image.js` +
+- The Flipkart-inspired theme is applied through the design tokens plus
+  `src/styles/flipkart.css` (loaded last), with real category photos in
+  `public/categories/` and the image pipeline in `src/lib/image.js` +
   `src/components/ImageField.jsx`.
-- Seeded Real Estate listings live at the end of `src/data/products.js` and can
-  be edited or removed from the admin panel like any other product.
+- Seeded Real Estate and Hotel & Travel listings live at the end of
+  `src/data/products.js` and can be edited or removed from the admin panel like
+  any other product.

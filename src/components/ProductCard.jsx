@@ -13,6 +13,8 @@ export default function ProductCard({ product, compact = false }) {
   const off = discountPercent(product.price, product.mrp);
   const requiresSize = Boolean(product.sizes?.length);
   const isProperty = product.category === 'realestate';
+  const isHotel = product.category === 'hotel';
+  const isEnquiry = isProperty || isHotel;
 
   const tintStyle = useMemo(
     () => ({
@@ -47,7 +49,7 @@ export default function ProductCard({ product, compact = false }) {
         <span className="product-card__arch" aria-hidden="true" />
         {off > 0 && <span className="badge badge--discount">{off}% off</span>}
         {label && !off && <span className="badge badge--soft">{label}</span>}
-        {!isProperty && product.stock <= 5 && product.stock > 0 && (
+        {!isEnquiry && product.stock <= 5 && product.stock > 0 && (
           <span className="badge badge--low">Only {product.stock} left</span>
         )}
       </Link>
@@ -77,9 +79,9 @@ export default function ProductCard({ product, compact = false }) {
             )}
           </div>
 
-          {isProperty ? (
+          {isEnquiry ? (
             <Link className="btn btn--outline btn--sm" to={`/product/${product.id}`}>
-              View property
+              {isHotel ? 'View & book' : 'View property'}
             </Link>
           ) : product.stock <= 0 ? (
             <span className="btn btn--disabled btn--sm">Out of stock</span>

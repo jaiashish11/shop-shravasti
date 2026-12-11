@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
+import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
 import QuantityStepper from '../components/QuantityStepper';
@@ -53,8 +54,12 @@ export default function ProductDetail() {
   const inCart = size ? qtyFor(product.id, size) : qtyFor(product.id);
   const outOfStock = product.stock <= 0;
   const isProperty = product.category === 'realestate';
-  const propertyEnquiry = `${store.whatsappUrl}?text=${encodeURIComponent(
-    `Namaste! I am interested in "${product.name}" (${product.unit}${product.colour ? `, ${product.colour}` : ''}) listed on Shop Shravasti. Please share more details and a site-visit slot.`,
+  const isHotel = product.category === 'hotel';
+  const isEnquiry = isProperty || isHotel;
+  const enquiryLink = `${store.whatsappUrl}?text=${encodeURIComponent(
+    isHotel
+      ? `Namaste! I would like to book "${product.name}" (${product.unit}) on Shop Shravasti. Please share availability, total price and payment details.`
+      : `Namaste! I am interested in "${product.name}" (${product.unit}${product.colour ? `, ${product.colour}` : ''}) listed on Shop Shravasti. Please share more details and a site-visit slot.`,
   )}`;
 
   const handleAdd = () => {
@@ -108,16 +113,19 @@ export default function ProductDetail() {
           )}
           <span className="product-detail__arch" aria-hidden="true" />
           <span className="product-detail__category">
-            {category?.emoji} {category?.name}
+            <CategoryIcon category={category} className="product-detail__category-icon" />
+            {category?.name}
           </span>
           {off > 0 && <span className="badge badge--discount">{off}% off</span>}
           <div className="product-detail__media-note">
             <Icon name="leaf" size={15} />
             {isProperty
               ? 'Verified listing · visit by appointment'
-              : product.category === 'souvenirs'
-                ? 'Handpicked & packed for travel'
-                : 'Stocked fresh in Shravasti'}
+              : isHotel
+                ? 'Book direct · local support'
+                : product.category === 'souvenirs'
+                  ? 'Handpicked & packed for travel'
+                  : 'Stocked fresh in Shravasti'}
           </div>
         </div>
 
@@ -147,7 +155,9 @@ export default function ProductDetail() {
           <p className="fineprint">
             {isProperty
               ? 'Price negotiable · registry & mutation support · site visit by appointment'
-              : 'Inclusive of all taxes · Delivery calculated at checkout'}
+              : isHotel
+                ? 'Best rate when you book direct · free cancellation up to 24 hours'
+                : 'Inclusive of all taxes · Delivery calculated at checkout'}
           </p>
 
           <p className="product-detail__desc">{product.desc}</p>
@@ -171,7 +181,7 @@ export default function ProductDetail() {
             </fieldset>
           )}
 
-          {!isProperty && (
+          {!isEnquiry && (
             <div className="product-detail__stock">
               {outOfStock ? (
                 <span className="stock-note stock-note--out">Out of stock</span>
@@ -188,15 +198,16 @@ export default function ProductDetail() {
           )}
 
           <div className="product-detail__actions">
-            {isProperty ? (
+            {isEnquiry ? (
               <>
                 <a
                   className="btn btn--primary btn--lg"
-                  href={propertyEnquiry}
+                  href={enquiryLink}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Icon name="whatsapp" size={18} /> Enquire on WhatsApp
+                  <Icon name="whatsapp" size={18} />{' '}
+                  {isHotel ? 'Book on WhatsApp' : 'Enquire on WhatsApp'}
                 </a>
                 <a className="btn btn--ghost btn--lg" href={`tel:${store.phoneHref}`}>
                   <Icon name="phone" size={16} /> Call the store
@@ -270,6 +281,30 @@ export default function ProductDetail() {
                   </span>
                 </div>
               </>
+            ) : isHotel ? (
+              <>
+                <div>
+                  <Icon name="shield" size={20} />
+                  <span>
+                    <strong>Best price direct</strong>
+                    <small>No booking fee</small>
+                  </span>
+                </div>
+                <div>
+                  <Icon name="clock" size={20} />
+                  <span>
+                    <strong>Free cancellation</strong>
+                    <small>Up to 24 hours</small>
+                  </span>
+                </div>
+                <div>
+                  <Icon name="phone" size={20} />
+                  <span>
+                    <strong>Local support</strong>
+                    <small>We handle the booking</small>
+                  </span>
+                </div>
+              </>
             ) : (
               <>
                 <div>
@@ -314,25 +349,73 @@ export default function ProductDetail() {
 
       <section className="container section">
         <div className="info-grid">
-          <article className="info-card">
-            <h2>About this property</h2>
-            <p>{product.desc}</p>
-            <ul className="tick-list">
-              <li>Listed by Shop Shravasti, Katra Bazar, Shravasti.</li>
-              <li>{product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
-              <li>Site visits available during {store.hours}.</li>
-            </ul>
-          </article>
-          <article className="info-card">
-            <h2>Buying &amp; paperwork</h2>
-            <ul className="tick-list">
-              <li>Clear title and revenue records checked before listing.</li>
-              <li>Registry, mutation and khata transfer support available.</li>
-              <li>Token amount and payment schedule discussed on enquiry.</li>
-              <li>Local advocate coordination can be arranged on request.</li>
-              <li>Call or WhatsApp us to book a site visit.</li>
-            </ul>
-          </article>
+          {isProperty ? (
+            <>
+              <article className="info-card">
+                <h2>About this property</h2>
+                <p>{product.desc}</p>
+                <ul className="tick-list">
+                  <li>Listed by Shop Shravasti, Katra Bazar, Shravasti.</li>
+                  <li>{product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
+                  <li>Site visits available during {store.hours}.</li>
+                </ul>
+              </article>
+              <article className="info-card">
+                <h2>Buying &amp; paperwork</h2>
+                <ul className="tick-list">
+                  <li>Clear title and revenue records checked before listing.</li>
+                  <li>Registry, mutation and khata transfer support available.</li>
+                  <li>Token amount and payment schedule discussed on enquiry.</li>
+                  <li>Local advocate coordination can be arranged on request.</li>
+                  <li>Call or WhatsApp us to book a site visit.</li>
+                </ul>
+              </article>
+            </>
+          ) : isHotel ? (
+            <>
+              <article className="info-card">
+                <h2>About this stay</h2>
+                <p>{product.desc}</p>
+                <ul className="tick-list">
+                  <li>{product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
+                  <li>Booked and confirmed personally by Shop Shravasti.</li>
+                  <li>Check-in help available during {store.hours}.</li>
+                </ul>
+              </article>
+              <article className="info-card">
+                <h2>Booking &amp; cancellation</h2>
+                <ul className="tick-list">
+                  <li>Send an enquiry on WhatsApp or call to check live availability.</li>
+                  <li>Pay a small advance to confirm; balance at check-in or pickup.</li>
+                  <li>Free cancellation up to 24 hours before your booking.</li>
+                  <li>ID proof is required for all guests at check-in.</li>
+                  <li>Taxi and tour bookings can be bundled with your stay.</li>
+                </ul>
+              </article>
+            </>
+          ) : (
+            <>
+              <article className="info-card">
+                <h2>About this product</h2>
+                <p>{product.desc}</p>
+                <ul className="tick-list">
+                  <li>Sold and delivered by Shop Shravasti, Katra Bazar.</li>
+                  <li>{product.unit} · MRP inclusive of all taxes.</li>
+                  <li>Store pickup available during {store.hours}.</li>
+                </ul>
+              </article>
+              <article className="info-card">
+                <h2>Delivery &amp; care</h2>
+                <ul className="tick-list">
+                  <li>Delivered in about {store.deliveryPromise} within town limits.</li>
+                  <li>Free delivery on orders above ₹{store.freeDeliveryAbove}.</li>
+                  <li>Unopened grocery items can be returned at the door.</li>
+                  <li>Clothes &amp; toys: 7-day replacement with the bill.</li>
+                  <li>Souvenirs: contact us within 24 hours for damage in transit.</li>
+                </ul>
+              </article>
+            </>
+          )}
         </div>
       </section>
 

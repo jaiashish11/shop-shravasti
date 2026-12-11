@@ -7,6 +7,7 @@ import { categories } from '../data/categories';
 import { store } from '../data/store';
 import { initials } from '../lib/format';
 import BrandMark from './BrandMark';
+import CategoryIcon from './CategoryIcon';
 import Icon from './Icons';
 
 const AREA_KEY = 'ss_area';
@@ -173,7 +174,7 @@ export default function Header() {
                 }`
               }
             >
-              <span aria-hidden="true">{category.emoji}</span> {category.name}
+              <CategoryIcon category={category} className="category-nav__icon" /> {category.name}
             </NavLink>
           ))}
         </div>
