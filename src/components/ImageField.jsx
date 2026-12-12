@@ -112,8 +112,8 @@ export default function ImageField({
 
           {value && !isUrl && size > 0 && (
             <span className="image-field__meta">
-              <Icon name="check" size={13} /> Photo ready · {formatDataSize(size)} · saved in
-              this browser
+              <Icon name="check" size={13} /> Photo ready · {formatDataSize(size)} · press Save
+              to apply
             </span>
           )}
           {value && isUrl && (

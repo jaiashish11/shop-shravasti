@@ -5,21 +5,23 @@ import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
 import { useCategories } from '../context/CategoriesContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useProducts } from '../context/ProductsContext';
 import { discountPercent } from '../lib/format';
-
-const sortOptions = [
-  { value: 'popular', label: 'Most popular' },
-  { value: 'price-low', label: 'Price: low to high' },
-  { value: 'price-high', label: 'Price: high to low' },
-  { value: 'discount', label: 'Biggest discount' },
-  { value: 'rating', label: 'Top rated' },
-];
 
 export default function Shop() {
   const { products } = useProducts();
   const { categories, getCategory } = useCategories();
+  const { t, categoryName, categoryBlurb } = useLanguage();
   const [params, setParams] = useSearchParams();
+
+  const sortOptions = [
+    { value: 'popular', label: t('shop.sortPopular') },
+    { value: 'price-low', label: t('shop.sortPriceLow') },
+    { value: 'price-high', label: t('shop.sortPriceHigh') },
+    { value: 'discount', label: t('shop.sortDiscount') },
+    { value: 'rating', label: t('shop.sortRating') },
+  ];
 
   const categoryId = params.get('category') || 'all';
   const query = (params.get('q') || '').trim();
@@ -102,27 +104,25 @@ export default function Shop() {
       <div className="page-banner">
         <div className="container">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/">Home</Link>
+            <Link to="/">{t('shop.home')}</Link>
             <span aria-hidden="true">/</span>
-            <span>{category ? category.name : 'All products'}</span>
+            <span>{category ? categoryName(category) : t('shop.allProducts')}</span>
           </nav>
           <div className="page-banner__row">
             <div>
               <h1>
                 {query
-                  ? `Results for “${query}”`
+                  ? t('shop.resultsFor', { query })
                   : category
-                    ? category.name
-                    : 'The full Shop Shravasti shelf'}
+                    ? categoryName(category)
+                    : t('shop.fullShelf')}
               </h1>
-              <p>
-                {category
-                  ? category.blurb
-                  : 'Everyday essentials, local fashion, toys and souvenirs — all in one place.'}
-              </p>
+              <p>{category ? categoryBlurb(category) : t('shop.allBlurb')}</p>
             </div>
             <span className="page-banner__count">
-              {filtered.length} item{filtered.length === 1 ? '' : 's'}
+              {filtered.length === 1
+                ? t('shop.itemOne', { count: filtered.length })
+                : t('shop.items', { count: filtered.length })}
             </span>
           </div>
         </div>
@@ -131,7 +131,7 @@ export default function Shop() {
       <div className="container shop-layout section section--flush">
         <aside className="shop-sidebar" aria-label="Product filters">
           <div className="filter-block">
-            <h2>Categories</h2>
+            <h2>{t('shop.categories')}</h2>
             <ul className="filter-list">
               <li>
                 <button
@@ -139,7 +139,7 @@ export default function Shop() {
                   className={categoryId === 'all' ? 'is-active' : ''}
                   onClick={() => updateParam('category', 'all')}
                 >
-                  <span aria-hidden="true">🧺</span> All products
+                  <span aria-hidden="true">🧺</span> {t('shop.allProducts')}
                   <small>{products.length}</small>
                 </button>
               </li>
@@ -152,7 +152,8 @@ export default function Shop() {
                       className={categoryId === item.id ? 'is-active' : ''}
                       onClick={() => updateParam('category', item.id)}
                     >
-                      <CategoryIcon category={item} className="filter-list__icon" /> {item.name}
+                      <CategoryIcon category={item} className="filter-list__icon" />{' '}
+                      {categoryName(item)}
                       <small>{count}</small>
                     </button>
                   </li>
@@ -162,14 +163,14 @@ export default function Shop() {
           </div>
 
           <div className="filter-block">
-            <h2>Refine</h2>
+            <h2>{t('shop.refine')}</h2>
             <label className="check-row">
               <input
                 type="checkbox"
                 checked={offersOnly}
                 onChange={() => toggleParam('offers')}
               />
-              <span>Only discounted items</span>
+              <span>{t('shop.onlyDiscount')}</span>
             </label>
             <label className="check-row">
               <input
@@ -177,16 +178,15 @@ export default function Shop() {
                 checked={travellerOnly}
                 onChange={() => toggleParam('traveller')}
               />
-              <span>Traveller favourites</span>
+              <span>{t('shop.travellerFav')}</span>
             </label>
           </div>
 
           <div className="filter-note">
             <Icon name="leaf" size={18} />
             <p>
-              Can&rsquo;t find something? Call us on{' '}
-              <a href="tel:+917895678378">+91 78956 78378</a> and we&rsquo;ll try to
-              source it locally.
+              {t('shop.cantFindA')} <a href="tel:+917895678378">+91 78956 78378</a>{' '}
+              {t('shop.cantFindB')}
             </p>
           </div>
         </aside>
@@ -195,16 +195,16 @@ export default function Shop() {
           <div className="shop-toolbar">
             <div className="shop-toolbar__left">
               <span className="muted small">
-                Showing <strong>{filtered.length}</strong> products
+                {t('shop.showing', { count: filtered.length })}
               </span>
               {hasFilters && (
                 <button type="button" className="text-button" onClick={clearFilters}>
-                  Clear all filters
+                  {t('shop.clearAll')}
                 </button>
               )}
             </div>
             <label className="sort-select">
-              <span>Sort by</span>
+              <span>{t('shop.sortBy')}</span>
               <select value={sort} onChange={(event) => updateParam('sort', event.target.value)}>
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -218,9 +218,9 @@ export default function Shop() {
           {filtered.length === 0 ? (
             <EmptyState
               icon="search"
-              title="Nothing matched that search"
-              text="Try a different spelling, or clear the filters to see the full shelf."
-              actionLabel="Clear filters"
+              title={t('shop.emptyTitle')}
+              text={t('shop.emptyText')}
+              actionLabel={t('shop.clearFilters')}
               onAction={clearFilters}
             />
           ) : (

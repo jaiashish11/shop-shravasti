@@ -235,8 +235,15 @@ export default function AdminSeller() {
 }
 
 function CategoriesPanel() {
-  const { categories, addCategory, updateCategory, moveCategory, resetCategories } =
-    useCategories();
+  const {
+    categories,
+    addCategory,
+    updateCategory,
+    moveCategory,
+    resetCategories,
+    sync,
+    retrySync,
+  } = useCategories();
   const { products } = useProducts();
   const { notify } = useToast();
   const [editingId, setEditingId] = useState('');
@@ -353,13 +360,39 @@ function CategoriesPanel() {
           <div>
             <h2>Categories on the storefront</h2>
             <p className="muted small">
-              Upload a photo, rename a category or move it up and down. Changes appear
-              on the home page, header menu, filters and footer immediately.
+              Upload a photo, rename a category or move it up and down. Every change is
+              published to the live website for all visitors as soon as you press Save.
             </p>
           </div>
           <button type="button" className="btn btn--ghost btn--sm" onClick={startNew}>
             <Icon name="plus" size={15} /> Add category
           </button>
+        </div>
+
+        <div className={`seller-sync seller-sync--${sync.status}`} role="status" title={sync.error || ''}>
+          <span className="seller-sync__dot" aria-hidden="true" />
+          {sync.status === 'loading' && <span>Connecting to the live store…</span>}
+          {sync.status === 'saving' && <span>Publishing to the live website…</span>}
+          {sync.status === 'live' && (
+            <span>
+              Live on the website for every visitor
+              {sync.at
+                ? ` · saved ${new Date(sync.at).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}`
+                : ''}
+            </span>
+          )}
+          {sync.status === 'offline' && (
+            <span>
+              Saved on this device, not yet on the website.{' '}
+              {sync.error ? <span className="seller-sync__error">{sync.error}</span> : null}{' '}
+              <button type="button" className="text-button" onClick={retrySync}>
+                Retry now
+              </button>
+            </span>
+          )}
         </div>
 
         <ul className="seller-category-list">
@@ -418,8 +451,9 @@ function CategoriesPanel() {
 
         <div className="seller-category-panel__foot">
           <p className="fineprint">
-            Photos are saved in this browser, so use the same device you manage the
-            store from. Keep each photo under about 1 MB for a smooth checkout.
+            Photos are compressed in your browser and published to the live website, so
+            every visitor sees the same category tiles. Keep each photo under about 1 MB
+            for a smooth checkout.
           </p>
           <button type="button" className="text-button" onClick={handleReset}>
             Reset to default categories

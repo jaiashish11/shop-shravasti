@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useCategories } from '../context/CategoriesContext';
+import { useLanguage } from '../context/LanguageContext';
 import { discountPercent, formatMoney } from '../lib/format';
 import Icon from './Icons';
 import QuantityStepper from './QuantityStepper';
@@ -9,6 +10,7 @@ import QuantityStepper from './QuantityStepper';
 export default function ProductCard({ product, compact = false }) {
   const { addItem, qtyFor, setQty } = useCart();
   const { getCategory } = useCategories();
+  const { t } = useLanguage();
   const category = getCategory(product.category);
   const qty = qtyFor(product.id);
   const off = discountPercent(product.price, product.mrp);
@@ -25,7 +27,13 @@ export default function ProductCard({ product, compact = false }) {
     [category],
   );
 
-  const label = product.badge || (product.popular ? 'Bestseller' : product.new ? 'New' : '');
+  const label =
+    product.badge ||
+    (product.popular
+      ? t('product.bestseller')
+      : product.new
+        ? t('product.new')
+        : '');
 
   return (
     <article className={`product-card${compact ? ' product-card--compact' : ''}`}>
@@ -48,10 +56,10 @@ export default function ProductCard({ product, compact = false }) {
           </span>
         )}
         <span className="product-card__arch" aria-hidden="true" />
-        {off > 0 && <span className="badge badge--discount">{off}% off</span>}
+        {off > 0 && <span className="badge badge--discount">{t('product.off', { n: off })}</span>}
         {label && !off && <span className="badge badge--soft">{label}</span>}
         {!isEnquiry && product.stock <= 5 && product.stock > 0 && (
-          <span className="badge badge--low">Only {product.stock} left</span>
+          <span className="badge badge--low">{t('product.onlyLeft', { n: product.stock })}</span>
         )}
       </Link>
 
@@ -69,7 +77,7 @@ export default function ProductCard({ product, compact = false }) {
           </span>
           {product.rating}
           <span className="muted">({product.reviews})</span>
-          {product.traveller && <span className="traveller-tag">Traveller pick</span>}
+          {product.traveller && <span className="traveller-tag">{t('product.traveller')}</span>}
         </div>
 
         <div className="product-card__footer">
@@ -82,10 +90,10 @@ export default function ProductCard({ product, compact = false }) {
 
           {isEnquiry ? (
             <Link className="btn btn--outline btn--sm" to={`/product/${product.id}`}>
-              {isHotel ? 'View & book' : 'View property'}
+              {isHotel ? t('product.viewBook') : t('product.viewProperty')}
             </Link>
           ) : product.stock <= 0 ? (
-            <span className="btn btn--disabled btn--sm">Out of stock</span>
+            <span className="btn btn--disabled btn--sm">{t('product.outOfStock')}</span>
           ) : qty > 0 ? (
             <QuantityStepper
               value={qty}
@@ -95,7 +103,7 @@ export default function ProductCard({ product, compact = false }) {
             />
           ) : requiresSize ? (
             <Link className="btn btn--outline btn--sm" to={`/product/${product.id}`}>
-              Select size
+              {t('product.selectSize')}
             </Link>
           ) : (
             <button
@@ -103,7 +111,7 @@ export default function ProductCard({ product, compact = false }) {
               className="btn btn--primary btn--sm"
               onClick={() => addItem(product)}
             >
-              <Icon name="plus" size={14} /> Add
+              <Icon name="plus" size={14} /> {t('product.add')}
             </button>
           )}
         </div>

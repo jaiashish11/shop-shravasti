@@ -3,12 +3,14 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCategories } from '../context/CategoriesContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { initials } from '../lib/format';
 import BrandMark from './BrandMark';
 import CategoryIcon from './CategoryIcon';
 import Icon from './Icons';
+import LanguageSwitcher from './LanguageSwitcher';
 
 const AREA_KEY = 'ss_area';
 
@@ -16,6 +18,7 @@ export default function Header() {
   const { user } = useAuth();
   const { count } = useCart();
   const { categories } = useCategories();
+  const { t, categoryName } = useLanguage();
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -47,7 +50,7 @@ export default function Header() {
     } catch {
       /* no-op */
     }
-    notify(`Now delivering to ${next}`);
+    notify(t('header.nowDelivering', { area: next }));
   };
 
   return (
@@ -55,26 +58,28 @@ export default function Header() {
       <div className="announcement">
         <div className="container announcement__inner">
           <p>
-            <Icon name="clock" size={14} /> Delivered in {store.deliveryPromise} across
-            Shravasti
+            <Icon name="clock" size={14} /> {t('announce.delivery', { time: store.deliveryPromise })}
           </p>
           <p className="announcement__mid">
-            <Icon name="leaf" size={14} /> Free delivery above ₹
-            {store.freeDeliveryAbove}
+            <Icon name="leaf" size={14} />{' '}
+            {t('announce.free', { amount: store.freeDeliveryAbove })}
           </p>
-          <p className="announcement__contact">
-            <a href={`tel:${store.phoneHref}`}>
-              <Icon name="phone" size={14} /> {store.phone}
-            </a>
-            <a
-              className="announcement__wa"
-              href={store.whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name="whatsapp" size={14} /> WhatsApp
-            </a>
-          </p>
+          <div className="announcement__right">
+            <p className="announcement__contact">
+              <a href={`tel:${store.phoneHref}`}>
+                <Icon name="phone" size={14} /> {store.phone}
+              </a>
+              <a
+                className="announcement__wa"
+                href={store.whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Icon name="whatsapp" size={14} /> WhatsApp
+              </a>
+            </p>
+            <LanguageSwitcher />
+          </div>
         </div>
       </div>
 
@@ -93,11 +98,11 @@ export default function Header() {
               <Icon name="pin" size={18} />
             </span>
             <span className="location__copy">
-              <span className="location__label">Deliver to</span>
+              <span className="location__label">{t('header.deliverTo')}</span>
               <select
                 value={area}
                 onChange={changeArea}
-                aria-label="Choose delivery area"
+                aria-label={t('header.chooseArea')}
                 className="location__select"
               >
                 {store.areas.map((option) => (
@@ -116,7 +121,7 @@ export default function Header() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search atta, saree, toys, souvenirs…"
+              placeholder={t('header.searchPlaceholder')}
               aria-label="Search products"
               className="search__input"
             />
@@ -138,7 +143,7 @@ export default function Header() {
             </a>
             <Link to="/track" className="header-action header-action--track">
               <Icon name="truck" size={20} />
-              <span>Track</span>
+              <span>{t('header.track')}</span>
             </Link>
             {user ? (
               <Link to="/account" className="header-action">
@@ -148,12 +153,12 @@ export default function Header() {
             ) : (
               <Link to="/login" className="header-action">
                 <Icon name="user" size={20} />
-                <span>Login</span>
+                <span>{t('header.login')}</span>
               </Link>
             )}
-            <Link to="/cart" className="cart-button" aria-label={`Cart with ${count} items`}>
+            <Link to="/cart" className="cart-button" aria-label={`${t('header.cart')} (${count})`}>
               <Icon name="cart" size={21} />
-              <span>Cart</span>
+              <span>{t('header.cart')}</span>
               {count > 0 && <span className="cart-button__count">{count}</span>}
             </Link>
           </nav>
@@ -163,7 +168,7 @@ export default function Header() {
       <nav className="category-nav" aria-label="Product categories">
         <div className="container category-nav__inner">
           <NavLink to="/shop" end className="category-nav__link">
-            <span aria-hidden="true">🧺</span> All products
+            <span aria-hidden="true">🧺</span> {t('header.allProducts')}
           </NavLink>
           {categories.map((category) => (
             <NavLink
@@ -175,7 +180,7 @@ export default function Header() {
                 }`
               }
             >
-              <CategoryIcon category={category} className="category-nav__icon" /> {category.name}
+              <CategoryIcon category={category} className="category-nav__icon" /> {categoryName(category)}
             </NavLink>
           ))}
         </div>

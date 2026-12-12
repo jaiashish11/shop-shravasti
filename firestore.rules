@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Category metadata is public storefront data: everyone can read it.
+    // The seller panel writes it directly from the browser (same trust model as
+    // the local admin login), so writes are shape-checked but not authenticated.
+    function validCategory() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id', 'name', 'image', 'order'])
+        && d.id is string
+        && d.id.size() > 0
+        && d.id.size() <= 80
+        && d.name is string
+        && d.name.size() > 0
+        && d.name.size() <= 80
+        && d.image is string
+        && d.image.size() <= 950000
+        && d.order is int;
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if validCategory() && request.resource.data.id == categoryId;
+      allow delete: if true;
+    }
+  }
+}

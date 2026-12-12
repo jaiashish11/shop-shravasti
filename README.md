@@ -43,6 +43,10 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
   header and as a floating action button.
 - **Visit the store** section and footer with the real Katra Bazar address and a
   Google Maps "Get directions" link.
+- **Language switcher** in the top bar for **English, हिन्दी, ไทย and සිංහල
+  (Sri Lankan)**. The choice is remembered on the device; it translates the
+  header, search, hero, home-page editorial copy, category grid labels, shop
+  filters/sorting, product-card buttons and footer.
 - Responsive layout for phones, tablets and desktop.
 
 ### Admin panel (`/admin`)
@@ -68,8 +72,10 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
   - *Categories* — change the photo of any category used on the home page and
     menus, **add a new category**, rename a category (with its Hindi label and
     description), and move categories up or down to set their storefront order.
-    Changes are saved in this browser and apply immediately to the home page,
-    header menu, shop filters and footer.
+    Changes are **published to the live website for every visitor** through
+    Firestore, so a photo uploaded from a phone appears on other devices and for
+    customers. A sync badge shows whether the change is live, saving or waiting
+    to retry.
 - **Products:** add, edit and delete products, adjust stock, filter by category
   or stock level and reset the seed catalogue. Built-in seed products can be
   deleted permanently — deleted seed IDs are remembered so they do not return
@@ -144,16 +150,20 @@ Then replace `ADMIN_HASH` in `src/lib/admin.js`.
 
 ## Local-first data model
 
-This demo has **no backend**. Everything is stored in the browser's
-`localStorage` / `sessionStorage`, which makes it easy to run and deploy with
-zero server cost:
+This demo has **no application server**. Products, accounts, carts and orders
+are stored in the browser's `localStorage` / `sessionStorage`, which makes it
+easy to run and deploy with zero server cost. **Categories are the exception:**
+they are also written to a small public Firestore collection so every visitor
+sees the same photos, names and order.
 
 | Key               | Contents                                         |
 | ----------------- | ------------------------------------------------ |
 | `ss_users_v1`     | Customer accounts (passwords as salted hashes)   |
 | `ss_session_v1`   | Signed-in customer session                       |
 | `ss_products_v2`  | Catalogue (seeded, then editable in admin)       |
-| `ss_categories_v1` | Category names, photos and display order        |
+| `ss_categories_v1` | Local cache of category names, photos and order |
+| `ss_categories_shared_v1` | Whether this device has synced with Firestore |
+| `ss_language`     | Storefront language (`en`, `hi`, `th`, `si`)     |
 | `ss_deleted_products_v1` | Seed product IDs deleted by the admin     |
 | `ss_cart_v1`      | Shopping cart                                    |
 | `ss_coupon_v1`    | Applied coupon                                   |
@@ -161,11 +171,20 @@ zero server cost:
 | `ss_notifications_v1` | Log of store/customer email attempts         |
 | `sessionStorage`  | Admin session (8-hour expiry)                    |
 
-**Important:** because storage is per-browser and per-device, an order placed
-on a customer's phone is not visible in the admin panel on the store's computer.
-For a production multi-device store, move products, users and orders to
-Firebase Firestore / Authentication or another backend. Order creation,
-customer auth and admin actions are already isolated in `src/lib/`.
+Categories use the Firestore REST API (no Firebase SDK) in
+`src/lib/catalogApi.js`, against the `shop-shravasti` project, `default`
+database and `categories` collection. Reads are public; writes are limited to
+the expected document shape by `firestore.rules` (the seller panel uses a
+local-only login, so the rules cannot authenticate individual sellers). The
+local cache is used when Firestore is unreachable, and the seller panel offers a
+retry. The web API key in `catalogApi.js` is a public Firebase client key, not a
+secret.
+
+**Important:** because the rest of the storage is per-browser and per-device, an
+order placed on a customer's phone is not visible in the admin panel on the
+store's computer. For a production multi-device store, move products, users and
+orders to Firebase Firestore / Authentication or another backend too. Order
+creation, customer auth and admin actions are already isolated in `src/lib/`.
 Notification sending is in `src/lib/notify.js`, so a server-side mail/SMS
 integration can replace the browser calls without touching the UI.
 
@@ -210,6 +229,13 @@ or:
 npm run deploy
 ```
 
+Firestore rules are versioned in `firestore.rules` and referenced by
+`firebase.json`. After editing them, deploy with:
+
+```bash
+cmd /c npx firebase-tools deploy --only firestore:rules
+```
+
 The live site is served at **https://shop-shravasti.web.app**.
 
 ---
@@ -225,15 +251,17 @@ shop-shravasti/
 ├─ src/
 │  ├─ components/           shared UI (header, footer, cards, timeline…)
 │  │  └─ admin/             AdminLayout, AdminLogin
-│  ├─ context/              Auth, Products, Cart, Toast providers
+│  ├─ context/              Auth, Categories, Language, Products, Cart, Toast providers
 │  ├─ data/                 categories, store info, seed products
-│  ├─ lib/                  storage, auth, admin, orders, pricing, format, notify
+│  ├─ i18n/                 English, Hindi, Thai and Sinhala storefront strings
+│  ├─ lib/                  storage, auth, admin, orders, pricing, format, notify, catalogApi
 │  ├─ pages/                storefront pages
 │  │  └─ admin/             Dashboard, Seller, Orders, OrderDetail, Products, Customers
 │  ├─ styles/               base, layout, shop, admin + flipkart theme CSS
 │  ├─ App.jsx               route map
 │  └─ main.jsx              providers + style imports
 ├─ firebase.json
+├─ firestore.rules
 ├─ .firebaserc
 ├─ index.html
 └─ vite.config.js
@@ -263,8 +291,14 @@ shop-shravasti/
   `public/categories/` and the image pipeline in `src/lib/image.js` +
   `src/components/ImageField.jsx`.
 - Seed categories live in `src/data/categories.js`; changes made in **Seller
-  panel → Categories** are stored in `ss_categories_v1` as names, photos, Hindi
-  labels and display order, and can be reset from the same screen.
+  panel → Categories** are stored in `ss_categories_v1` and published to the
+  shared `categories` collection in Firestore, so they apply to every browser.
+  The same screen can reset all categories to their defaults.
+- The language switcher lives in the top announcement bar. Translations are in
+  `src/i18n/translations.js` and the choice persists in `ss_language`. Product
+  names and descriptions remain as the seller typed them; the 11 seed category
+  names and blurbs include translations, while custom categories fall back to
+  their seller-entered text.
 - Seeded Real Estate and Hotel & Travel listings live at the end of
   `src/data/products.js` and can be edited or removed from the admin panel like
   any other product.

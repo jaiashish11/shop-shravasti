@@ -5,6 +5,7 @@ import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
 import { useAuth } from '../context/AuthContext';
 import { useCategories } from '../context/CategoriesContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useProducts } from '../context/ProductsContext';
 import { store } from '../data/store';
 import { discountPercent } from '../lib/format';
@@ -36,6 +37,7 @@ const testimonials = [
 export default function Home() {
   const { products } = useProducts();
   const { categories } = useCategories();
+  const { t, categoryName, categoryBlurb } = useLanguage();
   const { user } = useAuth();
 
   const bestsellers = products.filter((product) => product.popular).slice(0, 8);
@@ -55,50 +57,46 @@ export default function Home() {
           <div className="hero__copy">
             <p className="eyebrow">
               <span className="eyebrow__dot" aria-hidden="true" />
-              श्रावस्ती · उत्तर प्रदेश
+              {t('hero.eyebrow')}
             </p>
             <h1>
-              Your city&rsquo;s own <em>quick store.</em>
+              {t('hero.title')} <em>{t('hero.titleEm')}</em>
             </h1>
-            <p className="hero__lede">
-              Groceries, clothes, toys and sacred souvenirs from the land of the
-              Buddha — plus hotel stays and property listings. Handpicked locally,
-              delivered in {store.deliveryPromise}.
-            </p>
+            <p className="hero__lede">{t('hero.lede', { time: store.deliveryPromise })}</p>
 
             <div className="hero__actions">
               <Link to="/shop" className="btn btn--primary btn--lg">
-                Shop essentials <Icon name="arrow" size={18} />
+                {t('hero.shopEssentials')} <Icon name="arrow" size={18} />
               </Link>
               <Link to="/shop?category=souvenirs" className="btn btn--ghost btn--lg">
-                Explore souvenirs
+                {t('hero.exploreSouvenirs')}
               </Link>
             </div>
 
             <div className="hero__meta">
               <span>
-                <Icon name="clock" size={16} /> 15-minute promise
+                <Icon name="clock" size={16} /> {t('hero.fifteen')}
               </span>
               <span>
-                <Icon name="leaf" size={16} /> Locally sourced
+                <Icon name="leaf" size={16} /> {t('hero.locally')}
               </span>
               <span>
-                <Icon name="shield" size={16} /> COD &amp; UPI
+                <Icon name="shield" size={16} /> {t('hero.cod')}
               </span>
             </div>
 
             <dl className="hero__stats">
               <div>
                 <dt>{categories.length}</dt>
-                <dd>carefully curated categories</dd>
+                <dd>{t('hero.statCategories')}</dd>
               </div>
               <div>
                 <dt>₹{store.freeDeliveryAbove}+</dt>
-                <dd>orders get free delivery</dd>
+                <dd>{t('hero.statFree')}</dd>
               </div>
               <div>
                 <dt>100%</dt>
-                <dd>local, human support</dd>
+                <dd>{t('hero.statSupport')}</dd>
               </div>
             </dl>
           </div>
@@ -113,29 +111,29 @@ export default function Home() {
             <div className="trust-strip__item">
               <Icon name="clock" size={22} />
               <div>
-                <strong>Lightning delivery</strong>
-                <span>Average 15 minutes in town</span>
+                <strong>{t('trust.delivery')}</strong>
+                <span>{t('trust.deliverySub')}</span>
               </div>
             </div>
             <div className="trust-strip__item">
               <Icon name="leaf" size={22} />
               <div>
-                <strong>From local shelves</strong>
-                <span>Supporting Shravasti families</span>
+                <strong>{t('trust.local')}</strong>
+                <span>{t('trust.localSub')}</span>
               </div>
             </div>
             <div className="trust-strip__item">
               <Icon name="truck" size={22} />
               <div>
-                <strong>Free above ₹{store.freeDeliveryAbove}</strong>
-                <span>Small ₹{store.deliveryFee} fee below that</span>
+                <strong>{t('trust.free', { amount: store.freeDeliveryAbove })}</strong>
+                <span>{t('trust.freeSub', { fee: store.deliveryFee })}</span>
               </div>
             </div>
             <div className="trust-strip__item">
               <Icon name="shield" size={22} />
               <div>
-                <strong>Pay your way</strong>
-                <span>Cash on delivery or UPI</span>
+                <strong>{t('trust.pay')}</strong>
+                <span>{t('trust.paySub')}</span>
               </div>
             </div>
           </div>
@@ -146,11 +144,11 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Everything for home &amp; heart</p>
-              <h2>Shop by category</h2>
+              <p className="eyebrow">{t('home.catEyebrow')}</p>
+              <h2>{t('home.catHeading')}</h2>
             </div>
             <Link to="/shop" className="text-link">
-              View all products <Icon name="arrow" size={15} />
+              {t('home.viewAll')} <Icon name="arrow" size={15} />
             </Link>
           </div>
 
@@ -164,10 +162,10 @@ export default function Home() {
               >
                 <CategoryIcon category={category} className="category-card__photo" />
                 <span className="category-card__hindi">{category.hindi}</span>
-                <strong>{category.name}</strong>
-                <span className="category-card__blurb">{category.blurb}</span>
+                <strong>{categoryName(category)}</strong>
+                <span className="category-card__blurb">{categoryBlurb(category)}</span>
                 <span className="category-card__link">
-                  Browse <Icon name="arrow" size={13} />
+                  {t('home.browse')} <Icon name="arrow" size={13} />
                 </span>
               </Link>
             ))}
@@ -179,11 +177,11 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Loved in every mohalla</p>
-              <h2>Bestsellers this week</h2>
+              <p className="eyebrow">{t('home.bestEyebrow')}</p>
+              <h2>{t('home.bestHeading')}</h2>
             </div>
             <Link to="/shop?sort=popular" className="text-link">
-              Shop bestsellers <Icon name="arrow" size={15} />
+              {t('home.shopBest')} <Icon name="arrow" size={15} />
             </Link>
           </div>
           <div className="product-grid">
@@ -198,13 +196,9 @@ export default function Home() {
         <div className="container">
           <div className="souvenir-head">
             <div>
-              <p className="eyebrow eyebrow--light">For travellers &amp; collectors</p>
-              <h2>Take a little Shravasti home</h2>
-              <p>
-                Jetavana, Anandabodhi and the quiet lanes of Shravasti have drawn
-                seekers for centuries. Our souvenirs are made or finished by local
-                artisans, and packed to travel.
-              </p>
+              <p className="eyebrow eyebrow--light">{t('home.souvEyebrow')}</p>
+              <h2>{t('home.souvHeading')}</h2>
+              <p>{t('home.souvText')}</p>
             </div>
             <div className="souvenir-head__aside">
               <span className="souvenir-stamp">
@@ -212,7 +206,7 @@ export default function Home() {
                 <small>निर्मित</small>
               </span>
               <Link to="/shop?category=souvenirs" className="btn btn--gold">
-                Browse all souvenirs <Icon name="arrow" size={16} />
+                {t('home.souvBtn')} <Icon name="arrow" size={16} />
               </Link>
             </div>
           </div>
@@ -225,13 +219,13 @@ export default function Home() {
 
           <div className="souvenir-notes">
             <span>
-              <Icon name="package" size={17} /> Travel-safe gift packing
+              <Icon name="package" size={17} /> {t('home.giftPack')}
             </span>
             <span>
-              <Icon name="sparkle" size={17} /> Made by local artisans
+              <Icon name="sparkle" size={17} /> {t('home.artisans')}
             </span>
             <span>
-              <Icon name="mail" size={17} /> Ask us for bulk gifting
+              <Icon name="mail" size={17} /> {t('home.bulk')}
             </span>
           </div>
         </div>
@@ -241,11 +235,11 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Value of the week</p>
-              <h2>Big savings on everyday brands</h2>
+              <p className="eyebrow">{t('home.dealsEyebrow')}</p>
+              <h2>{t('home.dealsHeading')}</h2>
             </div>
             <Link to="/shop?sort=discount" className="text-link">
-              See all offers <Icon name="arrow" size={15} />
+              {t('home.seeOffers')} <Icon name="arrow" size={15} />
             </Link>
           </div>
           <div className="product-grid product-grid--four">
@@ -264,44 +258,28 @@ export default function Home() {
               श्रावस्ती
             </span>
             <div className="story-card__content">
-              <p className="eyebrow eyebrow--light">Our roots</p>
-              <h2>Born here. Built for here.</h2>
-              <p>
-                Shravasti is where the Buddha spent many rains. It is also where our
-                families buy their atta, where children choose their first toys, and
-                where travellers look for one honest keepsake.
-              </p>
-              <p>
-                Shop Shravasti brings all of that into one dependable, modern store —
-                without losing the warmth of a local bazaar.
-              </p>
+              <p className="eyebrow eyebrow--light">{t('story.eyebrow')}</p>
+              <h2>{t('story.title')}</h2>
+              <p>{t('story.p1')}</p>
+              <p>{t('story.p2')}</p>
             </div>
           </div>
 
           <div className="story-points">
             <article>
               <span className="story-points__num">01</span>
-              <h3>Local first</h3>
-              <p>
-                We stock from Shravasti and nearby mandis, dairies and craft clusters
-                wherever we can.
-              </p>
+              <h3>{t('story.local')}</h3>
+              <p>{t('story.localText')}</p>
             </article>
             <article>
               <span className="story-points__num">02</span>
-              <h3>Fair, clear prices</h3>
-              <p>
-                MRP, discount and delivery fee are shown upfront. No surprise charges
-                at checkout.
-              </p>
+              <h3>{t('story.prices')}</h3>
+              <p>{t('story.pricesText')}</p>
             </article>
             <article>
               <span className="story-points__num">03</span>
-              <h3>Care for travellers</h3>
-              <p>
-                Souvenirs are packed for the journey, with stories and care notes
-                included in every order.
-              </p>
+              <h3>{t('story.travellers')}</h3>
+              <p>{t('story.travellersText')}</p>
             </article>
           </div>
         </div>
@@ -311,8 +289,8 @@ export default function Home() {
         <div className="container">
           <div className="section-head section-head--center">
             <div>
-              <p className="eyebrow">From our neighbours</p>
-              <h2>Loved by locals &amp; travellers</h2>
+              <p className="eyebrow">{t('testi.eyebrow')}</p>
+              <h2>{t('testi.heading')}</h2>
             </div>
           </div>
           <div className="testimonial-grid">
@@ -339,14 +317,9 @@ export default function Home() {
         <div className="container">
           <div className="visit-band__inner">
             <div className="visit-band__copy">
-              <p className="eyebrow">Come say namaste</p>
-              <h2>Visit our store in Katra Bazar</h2>
-              <p>
-                Jaiswal Vastralaya, Jaiswal General Store, Katra Bazar, Shravasti
-                271805 — right
-                in the heart of town. Call, message or drop by; we are happy to help you
-                pick the perfect souvenir.
-              </p>
+              <p className="eyebrow">{t('visit.eyebrow')}</p>
+              <h2>{t('visit.title')}</h2>
+              <p>{t('visit.text')}</p>
               <div className="visit-band__meta">
                 <span>
                   <Icon name="clock" size={15} /> {store.hours}
@@ -363,10 +336,10 @@ export default function Home() {
                 rel="noreferrer"
                 className="btn btn--primary"
               >
-                <Icon name="pin" size={16} /> Get directions
+                <Icon name="pin" size={16} /> {t('visit.directions')}
               </a>
               <a href={`tel:${store.phoneHref}`} className="btn btn--outline">
-                <Icon name="phone" size={16} /> Call store
+                <Icon name="phone" size={16} /> {t('visit.call')}
               </a>
               <a
                 href={store.whatsappUrl}
@@ -384,20 +357,21 @@ export default function Home() {
       <section className="cta-band">
         <div className="container cta-band__inner">
           <div>
-            <p className="eyebrow eyebrow--light">Ready when you are</p>
-            <h2>{user ? `Welcome back, ${user.name.split(' ')[0]}.` : 'Your first order is waiting.'}</h2>
-            <p>
-              Create an account to save addresses and follow every order — or check
-              out as a guest in under a minute.
-            </p>
+            <p className="eyebrow eyebrow--light">{t('cta.eyebrow')}</p>
+            <h2>
+              {user
+                ? t('cta.user', { name: user.name.split(' ')[0] })
+                : t('cta.guest')}
+            </h2>
+            <p>{t('cta.text')}</p>
           </div>
           <div className="cta-band__actions">
             <Link to="/shop" className="btn btn--gold btn--lg">
-              Start shopping <Icon name="arrow" size={17} />
+              {t('cta.start')} <Icon name="arrow" size={17} />
             </Link>
             {!user && (
               <Link to="/signup" className="btn btn--ghost-light btn--lg">
-                Create an account
+                {t('cta.create')}
               </Link>
             )}
           </div>

@@ -68,6 +68,119 @@
   color: var(--cream-50) !important;
 }
 
+.announcement__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ---------- Language switcher ---------- */
+
+.lang-switch {
+  position: relative;
+  flex: none;
+}
+
+.lang-switch__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid rgba(201, 154, 63, 0.55);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--gold-200);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.lang-switch__button:hover,
+.lang-switch__button[aria-expanded='true'] {
+  background: rgba(201, 154, 63, 0.16);
+  color: var(--cream-50);
+}
+
+.lang-switch__chevron {
+  transition: transform 0.16s ease;
+}
+
+.lang-switch__button[aria-expanded='true'] .lang-switch__chevron {
+  transform: rotate(180deg);
+}
+
+.lang-switch__menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 140;
+  min-width: 196px;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  background: var(--white);
+  border: 1px solid var(--cream-200);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  animation: lang-menu-in 0.14s ease-out;
+}
+
+.lang-switch__menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-700);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lang-switch__menu button:hover {
+  background: var(--cream-100);
+}
+
+.lang-switch__menu button.is-active {
+  background: var(--wine-900);
+  color: var(--cream-50);
+}
+
+.lang-switch__menu span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lang-switch__menu small {
+  font-size: 0.64rem;
+  opacity: 0.72;
+}
+
+@keyframes lang-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* System fonts with Thai and Sinhala glyph coverage. */
+html[lang='th'] {
+  --font-body: 'Leelawadee UI', 'Noto Sans Thai', 'Segoe UI', sans-serif;
+  --font-display: 'Leelawadee UI', 'Noto Sans Thai', 'Segoe UI', sans-serif;
+}
+
+html[lang='si'] {
+  --font-body: 'Iskoola Pota', 'Nirmala UI', 'Noto Sans Sinhala', 'Segoe UI', sans-serif;
+  --font-display: 'Iskoola Pota', 'Nirmala UI', 'Noto Sans Sinhala', 'Segoe UI', sans-serif;
+}
+
 .header-main {
   background: rgba(253, 250, 243, 0.97);
   backdrop-filter: blur(10px);
@@ -943,11 +1056,15 @@
 
 @media (max-width: 560px) {
   .announcement__inner {
+    flex-wrap: wrap;
     justify-content: center;
+    gap: 6px 10px;
+    padding-block: 5px;
     font-size: 0.65rem;
+    text-align: center;
   }
 
-  .announcement p:last-child {
+  .announcement__contact {
     display: none;
   }
 

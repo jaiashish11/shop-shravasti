@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useCategories } from '../context/CategoriesContext';
+import { useLanguage } from '../context/LanguageContext';
 import { store } from '../data/store';
 import BrandMark from './BrandMark';
 import Icon from './Icons';
 
 export default function Footer() {
   const { categories } = useCategories();
+  const { t, categoryName } = useLanguage();
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
@@ -18,54 +20,52 @@ export default function Footer() {
               <span className="brand__hindi">{store.hindiName}</span>
             </span>
           </Link>
-          <p>
-            A hyperlocal store for the people and travellers of Shravasti — everyday
-            essentials, local craft and thoughtful souvenirs, delivered with care.
-          </p>
+          <p>{t('footer.about')}</p>
           <div className="footer-badges">
             <span>
-              <Icon name="clock" size={15} /> {store.deliveryPromise} delivery
+              <Icon name="clock" size={15} />{' '}
+              {t('footer.delivery', { time: store.deliveryPromise })}
             </span>
             <span>
-              <Icon name="shield" size={15} /> Secure checkout
+              <Icon name="shield" size={15} /> {t('footer.secure')}
             </span>
           </div>
         </div>
 
         <div className="footer-col">
-          <h3>Shop by category</h3>
+          <h3>{t('footer.shopBy')}</h3>
           <ul>
             {categories.map((category) => (
               <li key={category.id}>
-                <Link to={`/shop?category=${category.id}`}>{category.name}</Link>
+                <Link to={`/shop?category=${category.id}`}>{categoryName(category)}</Link>
               </li>
             ))}
           </ul>
         </div>
 
         <div className="footer-col">
-          <h3>Your account</h3>
+          <h3>{t('footer.account')}</h3>
           <ul>
             <li>
-              <Link to="/account">My account</Link>
+              <Link to="/account">{t('footer.myAccount')}</Link>
             </li>
             <li>
-              <Link to="/orders">My orders</Link>
+              <Link to="/orders">{t('footer.myOrders')}</Link>
             </li>
             <li>
-              <Link to="/track">Track an order</Link>
+              <Link to="/track">{t('footer.track')}</Link>
             </li>
             <li>
-              <Link to="/signup">Create account</Link>
+              <Link to="/signup">{t('footer.create')}</Link>
             </li>
             <li>
-              <Link to="/cart">Shopping cart</Link>
+              <Link to="/cart">{t('footer.cart')}</Link>
             </li>
           </ul>
         </div>
 
         <div className="footer-col footer-col--contact">
-          <h3>Visit or call us</h3>
+          <h3>{t('footer.visit')}</h3>
           <p>
             <a href={store.mapsUrl} target="_blank" rel="noreferrer">
               <Icon name="pin" size={15} /> {store.address}
@@ -83,7 +83,7 @@ export default function Footer() {
           </p>
           <p>
             <a href={store.whatsappUrl} target="_blank" rel="noreferrer">
-              <Icon name="whatsapp" size={15} /> WhatsApp us
+              <Icon name="whatsapp" size={15} /> {t('footer.chat')}
             </a>
           </p>
           <p className="muted">
@@ -96,21 +96,18 @@ export default function Footer() {
               target="_blank"
               rel="noreferrer"
             >
-              Get directions <Icon name="arrow" size={13} />
+              {t('footer.directions')} <Icon name="arrow" size={13} />
             </a>
           </p>
         </div>
       </div>
 
       <div className="container footer-bottom">
-        <p>
-          © {year} Shop Shravasti. Made with <span aria-hidden="true">♥</span> in
-          Shravasti, Uttar Pradesh.
-        </p>
+        <p>{t('footer.made', { year })}</p>
         <p className="footer-bottom__links">
           <span>UPI</span>
-          <span>Cash on delivery</span>
-          <Link to="/admin">Store admin</Link>
+          <span>{t('footer.cod')}</span>
+          <Link to="/admin">{t('footer.admin')}</Link>
         </p>
       </div>
     </footer>

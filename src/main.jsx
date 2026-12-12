@@ -5,6 +5,7 @@ import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { CategoriesProvider } from './context/CategoriesContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { ProductsProvider } from './context/ProductsContext';
 import { ToastProvider } from './context/ToastContext';
 import './styles/base.css';
@@ -18,13 +19,15 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <CategoriesProvider>
-            <ProductsProvider>
-              <CartProvider>
-                <App />
-              </CartProvider>
-            </ProductsProvider>
-          </CategoriesProvider>
+          <LanguageProvider>
+            <CategoriesProvider>
+              <ProductsProvider>
+                <CartProvider>
+                  <App />
+                </CartProvider>
+              </ProductsProvider>
+            </CategoriesProvider>
+          </LanguageProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>
