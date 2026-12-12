@@ -36,11 +36,11 @@ export default function LanguageSwitcher() {
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Language: ${current.label}`}
+        aria-label={`Choose Language: ${current.label}`}
       >
-        <Icon name="globe" size={14} />
-        <span className="lang-switch__code">{current.short}</span>
-        <Icon name="chevron" size={12} className="lang-switch__chevron" />
+        <Icon name="globe" size={15} />
+        <span className="lang-switch__label">Choose Language</span>
+        <Icon name="chevron" size={13} className="lang-switch__chevron" />
       </button>
 
       {open && (
