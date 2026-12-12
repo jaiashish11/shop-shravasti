@@ -2336,6 +2336,15 @@ a.share-btn:hover {
   margin-bottom: 0;
 }
 
+.seller-category-form {
+  scroll-margin-top: 92px;
+}
+
+.seller-category-form.is-editing {
+  border-color: #2874f0;
+  box-shadow: 0 0 0 3px rgba(40, 116, 240, 0.12), var(--shadow-sm);
+}
+
 .seller-category-preview {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);

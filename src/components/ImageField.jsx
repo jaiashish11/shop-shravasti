@@ -101,7 +101,8 @@ export default function ImageField({
           <div className="image-field__url">
             <span className="image-field__or">or paste an image link</span>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               value={isUrl ? value : ''}
               onChange={changeUrl}
               placeholder="https://example.com/product.jpg"

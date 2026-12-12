@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
 import CategoryIcon from '../../components/CategoryIcon';
@@ -242,8 +242,22 @@ function CategoriesPanel() {
   const [editingId, setEditingId] = useState('');
   const [draft, setDraft] = useState(emptyCategory);
   const [error, setError] = useState('');
+  const formRef = useRef(null);
+  const nameRef = useRef(null);
 
   const isEditing = Boolean(editingId);
+
+  const revealForm = () => {
+    window.setTimeout(() => {
+      const form = formRef.current;
+      if (!form) return;
+      const rect = form.getBoundingClientRect();
+      if (rect.top < 0 || rect.top > window.innerHeight - 170) {
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      nameRef.current?.focus({ preventScroll: true });
+    }, 40);
+  };
 
   const update = (key) => (event) => {
     setDraft((current) => ({ ...current, [key]: event.target.value }));
@@ -261,12 +275,14 @@ function CategoriesPanel() {
       accent: category.accent,
     });
     setError('');
+    revealForm();
   };
 
   const startNew = () => {
     setEditingId('');
     setDraft(emptyCategory);
     setError('');
+    revealForm();
   };
 
   const submit = (event) => {
@@ -411,7 +427,11 @@ function CategoriesPanel() {
         </div>
       </section>
 
-      <form className="admin-panel seller-form seller-category-form" onSubmit={submit}>
+      <form
+        ref={formRef}
+        className={`admin-panel seller-form seller-category-form${isEditing ? ' is-editing' : ''}`}
+        onSubmit={submit}
+      >
         <div className="admin-panel__head">
           <div>
             <h2>{isEditing ? 'Edit category' : 'Add a category'}</h2>
@@ -433,6 +453,7 @@ function CategoriesPanel() {
           <label className="field">
             <span>Category name *</span>
             <input
+              ref={nameRef}
               type="text"
               value={draft.name}
               onChange={update('name')}
@@ -473,6 +494,7 @@ function CategoriesPanel() {
         </label>
 
         <ImageField
+          key={editingId || 'new-category'}
           value={draft.image}
           onChange={(value) => setDraft((current) => ({ ...current, image: value }))}
           label="Category photo"
