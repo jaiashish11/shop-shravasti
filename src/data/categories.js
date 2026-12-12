@@ -1,4 +1,6 @@
-export const categories = [
+// Seed categories shown on first load. Store edits (photos, names, order and
+// new categories) are persisted in localStorage by CategoriesContext.
+export const seedCategories = [
   {
     id: 'grocery',
     name: 'Grocery',
@@ -111,15 +113,4 @@ export const categories = [
   },
 ];
 
-export const getCategory = (id) => categories.find((c) => c.id === id);
 
-export const featuredCategoryIds = [
-  'grocery',
-  'snacks',
-  'fashion',
-  'toys',
-  'souvenirs',
-  'pooja',
-  'realestate',
-  'hotel',
-];

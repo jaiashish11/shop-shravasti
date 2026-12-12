@@ -4,8 +4,8 @@ import EmptyState from '../components/EmptyState';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
+import { useCategories } from '../context/CategoriesContext';
 import { useProducts } from '../context/ProductsContext';
-import { categories, getCategory } from '../data/categories';
 import { discountPercent } from '../lib/format';
 
 const sortOptions = [
@@ -18,6 +18,7 @@ const sortOptions = [
 
 export default function Shop() {
   const { products } = useProducts();
+  const { categories, getCategory } = useCategories();
   const [params, setParams] = useSearchParams();
 
   const categoryId = params.get('category') || 'all';
@@ -89,7 +90,7 @@ export default function Shop() {
 
     list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
     return list;
-  }, [products, categoryId, query, sort, offersOnly, travellerOnly]);
+  }, [products, categoryId, query, sort, offersOnly, travellerOnly, getCategory]);
 
   const clearFilters = () => setParams(new URLSearchParams());
 

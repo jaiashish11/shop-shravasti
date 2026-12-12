@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import { getCategory } from '../data/categories';
+import { useCategories } from '../context/CategoriesContext';
 import { discountPercent, formatMoney } from '../lib/format';
 import Icon from './Icons';
 import QuantityStepper from './QuantityStepper';
 
 export default function ProductCard({ product, compact = false }) {
   const { addItem, qtyFor, setQty } = useCart();
+  const { getCategory } = useCategories();
   const category = getCategory(product.category);
   const qty = qtyFor(product.id);
   const off = discountPercent(product.price, product.mrp);

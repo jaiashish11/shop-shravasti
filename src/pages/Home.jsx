@@ -4,14 +4,10 @@ import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
 import { useAuth } from '../context/AuthContext';
+import { useCategories } from '../context/CategoriesContext';
 import { useProducts } from '../context/ProductsContext';
-import { categories, featuredCategoryIds, getCategory } from '../data/categories';
 import { store } from '../data/store';
 import { discountPercent } from '../lib/format';
-
-const categoryHighlights = featuredCategoryIds
-  .map((id) => getCategory(id))
-  .filter(Boolean);
 
 const testimonials = [
   {
@@ -39,6 +35,7 @@ const testimonials = [
 
 export default function Home() {
   const { products } = useProducts();
+  const { categories } = useCategories();
   const { user } = useAuth();
 
   const bestsellers = products.filter((product) => product.popular).slice(0, 8);
@@ -158,7 +155,7 @@ export default function Home() {
           </div>
 
           <div className="category-grid">
-            {categoryHighlights.map((category) => (
+            {categories.map((category) => (
               <Link
                 key={category.id}
                 to={`/shop?category=${category.id}`}

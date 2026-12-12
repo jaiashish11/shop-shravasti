@@ -1169,6 +1169,16 @@ address {
   border: 0;
 }
 
+.field input.sr-only,
+.field select.sr-only,
+.field textarea.sr-only {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  padding: 0;
+  margin: -1px;
+}
+
 @keyframes float-soft {
   0%,
   100% {

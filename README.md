@@ -55,7 +55,7 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
 - **Order detail:** customer and delivery info, items, bill, timeline,
   accept → packed → dispatch, rider/tracking entry, mark delivered, cancel with
   a customer-visible reason, print invoice, WhatsApp/SMS/email/copy tracking.
-- **Seller panel:** a dedicated two-tab workspace.
+- **Seller panel:** a dedicated three-tab workspace.
   - *List a product* — name, category, colour/finish, description, selling
     price, MRP, stock, unit, sizes, emoji tile, **real photo upload** (or image
     URL), rating, offer badge and Bestseller / Traveller / New flags, with a
@@ -65,6 +65,11 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
     delivery address, colour/size items, totals, tracking and a note. Accept,
     mark packed, dispatch with rider details, mark delivered or cancel, plus
     WhatsApp, SMS and email sharing. An email-alert log records every attempt.
+  - *Categories* — change the photo of any category used on the home page and
+    menus, **add a new category**, rename a category (with its Hindi label and
+    description), and move categories up or down to set their storefront order.
+    Changes are saved in this browser and apply immediately to the home page,
+    header menu, shop filters and footer.
 - **Products:** add, edit and delete products, adjust stock, filter by category
   or stock level and reset the seed catalogue. Built-in seed products can be
   deleted permanently — deleted seed IDs are remembered so they do not return
@@ -148,6 +153,7 @@ zero server cost:
 | `ss_users_v1`     | Customer accounts (passwords as salted hashes)   |
 | `ss_session_v1`   | Signed-in customer session                       |
 | `ss_products_v2`  | Catalogue (seeded, then editable in admin)       |
+| `ss_categories_v1` | Category names, photos and display order        |
 | `ss_deleted_products_v1` | Seed product IDs deleted by the admin     |
 | `ss_cart_v1`      | Shopping cart                                    |
 | `ss_coupon_v1`    | Applied coupon                                   |
@@ -256,6 +262,9 @@ shop-shravasti/
   `src/styles/flipkart.css` (loaded last), with real category photos in
   `public/categories/` and the image pipeline in `src/lib/image.js` +
   `src/components/ImageField.jsx`.
+- Seed categories live in `src/data/categories.js`; changes made in **Seller
+  panel → Categories** are stored in `ss_categories_v1` as names, photos, Hindi
+  labels and display order, and can be reset from the same screen.
 - Seeded Real Estate and Hotel & Travel listings live at the end of
   `src/data/products.js` and can be edited or removed from the admin panel like
   any other product.

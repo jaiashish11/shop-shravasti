@@ -10,6 +10,9 @@ export default function ImageField({
   value,
   onChange,
   label = 'Product photo',
+  alt = 'Product preview',
+  uploadAria = 'Upload product photo',
+  urlAria = 'Product image URL',
   hint = 'Upload a clear photo. JPG, PNG or WebP up to 15 MB; it is compressed for the store.',
 }) {
   const inputRef = useRef(null);
@@ -56,7 +59,7 @@ export default function ImageField({
       <div className="image-field__body">
         <div className={`image-field__preview${value ? ' has-image' : ''}`}>
           {value ? (
-            <img src={value} alt="Product preview" />
+            <img src={value} alt={alt} />
           ) : (
             <span aria-hidden="true">
               <Icon name="image" size={26} />
@@ -92,7 +95,7 @@ export default function ImageField({
             accept="image/*"
             onChange={pickFile}
             className="sr-only"
-            aria-label="Upload product photo"
+            aria-label={uploadAria}
           />
 
           <div className="image-field__url">
@@ -102,7 +105,7 @@ export default function ImageField({
               value={isUrl ? value : ''}
               onChange={changeUrl}
               placeholder="https://example.com/product.jpg"
-              aria-label="Product image URL"
+              aria-label={urlAria}
             />
           </div>
 

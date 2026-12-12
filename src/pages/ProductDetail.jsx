@@ -6,9 +6,9 @@ import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
 import QuantityStepper from '../components/QuantityStepper';
 import { useCart } from '../context/CartContext';
+import { useCategories } from '../context/CategoriesContext';
 import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
-import { getCategory } from '../data/categories';
 import { store } from '../data/store';
 import { discountPercent, formatMoney } from '../lib/format';
 
@@ -16,6 +16,7 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { products } = useProducts();
+  const { getCategory } = useCategories();
   const { addItem, qtyFor, setQty } = useCart();
   const { notify } = useToast();
 

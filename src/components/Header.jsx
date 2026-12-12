@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useCategories } from '../context/CategoriesContext';
 import { useToast } from '../context/ToastContext';
-import { categories } from '../data/categories';
 import { store } from '../data/store';
 import { initials } from '../lib/format';
 import BrandMark from './BrandMark';
@@ -15,6 +15,7 @@ const AREA_KEY = 'ss_area';
 export default function Header() {
   const { user } = useAuth();
   const { count } = useCart();
+  const { categories } = useCategories();
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();

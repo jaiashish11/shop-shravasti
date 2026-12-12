@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import Icon from '../../components/Icons';
 import ImageField from '../../components/ImageField';
 import { useProducts } from '../../context/ProductsContext';
+import { useCategories } from '../../context/CategoriesContext';
 import { useToast } from '../../context/ToastContext';
-import { categories, getCategory } from '../../data/categories';
 import { seedProducts } from '../../data/products';
 import { discountPercent, formatMoney, makeId } from '../../lib/format';
 
@@ -18,6 +18,7 @@ const slugify = (value) =>
 
 export default function AdminProducts() {
   const { products, addProduct, updateProduct, removeProduct, resetCatalogue } = useProducts();
+  const { categories, getCategory } = useCategories();
   const { notify } = useToast();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');

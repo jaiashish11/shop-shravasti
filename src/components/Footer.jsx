@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { categories } from '../data/categories';
+import { useCategories } from '../context/CategoriesContext';
 import { store } from '../data/store';
 import BrandMark from './BrandMark';
 import Icon from './Icons';
 
 export default function Footer() {
+  const { categories } = useCategories();
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
@@ -34,7 +35,7 @@ export default function Footer() {
         <div className="footer-col">
           <h3>Shop by category</h3>
           <ul>
-            {categories.slice(0, 6).map((category) => (
+            {categories.map((category) => (
               <li key={category.id}>
                 <Link to={`/shop?category=${category.id}`}>{category.name}</Link>
               </li>

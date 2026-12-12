@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
+import CategoryIcon from '../../components/CategoryIcon';
 import ImageField from '../../components/ImageField';
 import StatusChip from '../../components/StatusChip';
+import { useCategories } from '../../context/CategoriesContext';
 import { useProducts } from '../../context/ProductsContext';
 import { useToast } from '../../context/ToastContext';
-import { categories, getCategory } from '../../data/categories';
 import { DELIVERY_PARTNERS } from '../../data/store';
 import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
 import {
@@ -40,6 +41,16 @@ const emptyForm = {
   traveller: false,
   new: true,
   badge: '',
+};
+
+const emptyCategory = {
+  name: '',
+  hindi: '',
+  emoji: '🛍️',
+  image: '',
+  blurb: '',
+  tint: '#eef7ee',
+  accent: '#2e7d32',
 };
 
 const slugify = (value) =>
@@ -187,6 +198,15 @@ export default function AdminSeller() {
             <Icon name="package" size={15} /> Orders
             {orders.length > 0 && <span className="seller-tab__count">{orders.length}</span>}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'categories'}
+            className={`seller-tab${tab === 'categories' ? ' is-active' : ''}`}
+            onClick={() => setTab('categories')}
+          >
+            <Icon name="grid" size={15} /> Categories
+          </button>
         </div>
       </div>
 
@@ -197,7 +217,7 @@ export default function AdminSeller() {
           addProduct={addProduct}
           notify={notify}
         />
-      ) : (
+      ) : tab === 'orders' ? (
         <OrdersPanel
           orders={orders}
           notificationLog={notificationLog}
@@ -207,12 +227,294 @@ export default function AdminSeller() {
           onCancel={cancel}
           onEmail={emailTracking}
         />
+      ) : (
+        <CategoriesPanel />
       )}
     </div>
   );
 }
 
+function CategoriesPanel() {
+  const { categories, addCategory, updateCategory, moveCategory, resetCategories } =
+    useCategories();
+  const { products } = useProducts();
+  const { notify } = useToast();
+  const [editingId, setEditingId] = useState('');
+  const [draft, setDraft] = useState(emptyCategory);
+  const [error, setError] = useState('');
+
+  const isEditing = Boolean(editingId);
+
+  const update = (key) => (event) => {
+    setDraft((current) => ({ ...current, [key]: event.target.value }));
+  };
+
+  const startEdit = (category) => {
+    setEditingId(category.id);
+    setDraft({
+      name: category.name,
+      hindi: category.hindi,
+      emoji: category.emoji,
+      image: category.image,
+      blurb: category.blurb,
+      tint: category.tint,
+      accent: category.accent,
+    });
+    setError('');
+  };
+
+  const startNew = () => {
+    setEditingId('');
+    setDraft(emptyCategory);
+    setError('');
+  };
+
+  const submit = (event) => {
+    event.preventDefault();
+    const name = draft.name.trim();
+    if (name.length < 2) {
+      setError('Category name must be at least 2 characters.');
+      return;
+    }
+    const duplicate = categories.some(
+      (category) =>
+        category.id !== editingId && category.name.trim().toLowerCase() === name.toLowerCase(),
+    );
+    if (duplicate) {
+      setError('Another category already uses this name.');
+      return;
+    }
+
+    const patch = {
+      name,
+      hindi: draft.hindi.trim(),
+      emoji: draft.emoji.trim() || '🛍️',
+      image: draft.image.trim(),
+      blurb: draft.blurb.trim() || 'Explore our local selection',
+      tint: draft.tint,
+      accent: draft.accent,
+    };
+
+    try {
+      if (isEditing) {
+        updateCategory(editingId, patch);
+        notify(`“${name}” updated across the storefront.`);
+      } else {
+        const base = slugify(name) || makeId('cat', 4).toLowerCase();
+        let id = base;
+        let suffix = 2;
+        while (categories.some((category) => category.id === id)) {
+          id = `${base}-${suffix}`;
+          suffix += 1;
+        }
+        addCategory({ id, ...patch });
+        notify(`“${name}” added to the storefront.`);
+        setDraft(emptyCategory);
+      }
+      setError('');
+    } catch (err) {
+      setError(err.message || 'Could not save this category.');
+    }
+  };
+
+  const handleReset = () => {
+    if (
+      !window.confirm(
+        'Reset every category to the original names, photos and order? Categories you added will be removed; product categories stay linked by id.',
+      )
+    ) {
+      return;
+    }
+    resetCategories();
+    startNew();
+    notify('Categories reset to the original list.');
+  };
+
+  return (
+    <div className="seller-categories-layout">
+      <section className="admin-panel seller-category-panel">
+        <div className="admin-panel__head">
+          <div>
+            <h2>Categories on the storefront</h2>
+            <p className="muted small">
+              Upload a photo, rename a category or move it up and down. Changes appear
+              on the home page, header menu, filters and footer immediately.
+            </p>
+          </div>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={startNew}>
+            <Icon name="plus" size={15} /> Add category
+          </button>
+        </div>
+
+        <ul className="seller-category-list">
+          {categories.map((category, index) => {
+            const count = products.filter((product) => product.category === category.id).length;
+            return (
+              <li
+                key={category.id}
+                className={`seller-category${editingId === category.id ? ' is-editing' : ''}`}
+              >
+                <span className="seller-category__index">{index + 1}</span>
+                <span className="seller-category__thumb">
+                  <CategoryIcon category={category} className="seller-category__photo" />
+                </span>
+                <div className="seller-category__copy">
+                  <strong>{category.name}</strong>
+                  <small>
+                    {category.hindi ? `${category.hindi} · ` : ''}
+                    {count} item{count === 1 ? '' : 's'}
+                  </small>
+                  <span>{category.blurb}</span>
+                </div>
+                <div className="seller-category__actions">
+                  <button
+                    type="button"
+                    className="seller-category__move"
+                    onClick={() => moveCategory(category.id, -1)}
+                    disabled={index === 0}
+                    aria-label={`Move ${category.name} up`}
+                    title="Move up"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="seller-category__move"
+                    onClick={() => moveCategory(category.id, 1)}
+                    disabled={index === categories.length - 1}
+                    aria-label={`Move ${category.name} down`}
+                    title="Move down"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--xs"
+                    onClick={() => startEdit(category)}
+                  >
+                    <Icon name="edit" size={13} /> Edit
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="seller-category-panel__foot">
+          <p className="fineprint">
+            Photos are saved in this browser, so use the same device you manage the
+            store from. Keep each photo under about 1 MB for a smooth checkout.
+          </p>
+          <button type="button" className="text-button" onClick={handleReset}>
+            Reset to default categories
+          </button>
+        </div>
+      </section>
+
+      <form className="admin-panel seller-form seller-category-form" onSubmit={submit}>
+        <div className="admin-panel__head">
+          <div>
+            <h2>{isEditing ? 'Edit category' : 'Add a category'}</h2>
+            <p className="muted small">
+              {isEditing
+                ? 'Change the name, Hindi label, photo or short description.'
+                : 'Create a new shelf for products that do not fit the existing categories.'}
+            </p>
+          </div>
+        </div>
+
+        {error && (
+          <div className="form-alert" role="alert">
+            <Icon name="alert" size={16} /> {error}
+          </div>
+        )}
+
+        <div className="form-row">
+          <label className="field">
+            <span>Category name *</span>
+            <input
+              type="text"
+              value={draft.name}
+              onChange={update('name')}
+              placeholder="e.g. Handicrafts"
+              required
+            />
+          </label>
+          <label className="field">
+            <span>Hindi label</span>
+            <input
+              type="text"
+              value={draft.hindi}
+              onChange={update('hindi')}
+              placeholder="e.g. हस्तशिल्प"
+            />
+          </label>
+        </div>
+
+        <label className="field">
+          <span>Short description</span>
+          <input
+            type="text"
+            value={draft.blurb}
+            onChange={update('blurb')}
+            placeholder="e.g. Handmade wood, brass and textile crafts"
+          />
+        </label>
+
+        <label className="field field--compact">
+          <span>Emoji fallback</span>
+          <input
+            type="text"
+            value={draft.emoji}
+            onChange={update('emoji')}
+            maxLength={4}
+            placeholder="🛍️"
+          />
+        </label>
+
+        <ImageField
+          value={draft.image}
+          onChange={(value) => setDraft((current) => ({ ...current, image: value }))}
+          label="Category photo"
+          alt="Category preview"
+          uploadAria="Upload category photo"
+          urlAria="Category image URL"
+          hint="Upload a real photo for the home page tile, header menu and shop filter. JPG, PNG or WebP up to 15 MB; it is compressed automatically. You can also paste a hosted image link."
+        />
+
+        <div className="seller-category-preview">
+          <span className="seller-category-preview__media">
+            {draft.image ? (
+              <img src={draft.image} alt="" />
+            ) : (
+              <span aria-hidden="true">{draft.emoji || '🛍️'}</span>
+            )}
+          </span>
+          <div>
+            <small>{draft.hindi || 'हिंदी'}</small>
+            <strong>{draft.name || 'Category name'}</strong>
+            <p>{draft.blurb || 'Short description appears here'}</p>
+          </div>
+        </div>
+
+        <div className="modal__actions">
+          {isEditing && (
+            <button type="button" className="btn btn--ghost" onClick={startNew}>
+              Cancel edit
+            </button>
+          )}
+          <button type="submit" className="btn btn--primary">
+            <Icon name={isEditing ? 'check' : 'plus'} size={16} />
+            {isEditing ? 'Save changes' : 'Add category'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function ListProduct({ products, sellerListings, addProduct, notify }) {
+  const { categories, getCategory } = useCategories();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
