@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { seedCategories } from '../data/categories';
 import { DICTIONARY, LANGUAGES, translate } from '../i18n/translations';
 
 const LanguageContext = createContext(null);
 const KEY = 'ss_language';
+const seedById = new Map(seedCategories.map((category) => [category.id, category]));
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
@@ -38,9 +40,17 @@ export function LanguageProvider({ children }) {
     [lang],
   );
 
+  /**
+   * Seed category names/blurbs have translations so the storefront reads
+   * naturally in every language. But once a seller renames (or re-describes) a
+   * category, that deliberate edit must win in every language instead of being
+   * hidden behind the translated seed text.
+   */
   const categoryName = useCallback(
     (category) => {
       if (!category) return '';
+      const seed = seedById.get(category.id);
+      if (seed && category.name && category.name !== seed.name) return category.name;
       return t(`categories.${category.id}.name`, null, category.name);
     },
     [t],
@@ -49,6 +59,8 @@ export function LanguageProvider({ children }) {
   const categoryBlurb = useCallback(
     (category) => {
       if (!category) return '';
+      const seed = seedById.get(category.id);
+      if (seed && category.blurb && category.blurb !== seed.blurb) return category.blurb;
       return t(`categories.${category.id}.blurb`, null, category.blurb);
     },
     [t],

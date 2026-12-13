@@ -4,6 +4,7 @@ import {
   fetchSharedCategories,
   saveAllSharedCategories,
   saveSharedCategory,
+  subscribeSharedCategories,
 } from '../lib/catalogApi';
 import { readJSON, writeJSON } from '../lib/storage';
 
@@ -76,6 +77,7 @@ export function CategoriesProvider({ children }) {
   const [sync, setSync] = useState({ status: 'loading', error: '', at: 0 });
   const categoriesRef = useRef(categories);
   const startedRef = useRef(false);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     categoriesRef.current = categories;
@@ -85,51 +87,108 @@ export function CategoriesProvider({ children }) {
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
+    let active = true;
 
-    (async () => {
-      try {
-        const shared = await fetchSharedCategories();
-        const local = categoriesRef.current;
+    const applyRemote = (shared) => {
+      if (!active) return;
+      categoriesRef.current = shared;
+      setCategories(shared);
+      writeJSON(KEY, shared);
+      setSync({ status: 'live', error: '', at: Date.now() });
+    };
 
-        if (shared.length) {
-          const migrated = migrateLocalEdits(shared, local, readJSON(SHARED_KEY, false));
-          const localOnly = local.filter(
+    const handleSnapshot = async (shared) => {
+      if (!active || savingRef.current) return;
+
+      // No categories on the server yet: publish this device's copy once.
+      if (!shared.length) {
+        savingRef.current = true;
+        try {
+          setSync((current) => ({ ...current, status: 'saving', error: '' }));
+          await saveAllSharedCategories(categoriesRef.current);
+          writeJSON(SHARED_KEY, true);
+          setSync({ status: 'live', error: '', at: Date.now() });
+        } catch (error) {
+          setSync({
+            status: 'offline',
+            error: error.message || 'Could not reach the store server.',
+            at: 0,
+          });
+        } finally {
+          savingRef.current = false;
+        }
+        return;
+      }
+
+      // First run after the shared store was introduced: fold this device's
+      // older local edits into the shared copy, but never overwrite newer
+      // server data.
+      if (!readJSON(SHARED_KEY, false)) {
+        savingRef.current = true;
+        try {
+          const migrated = migrateLocalEdits(shared, categoriesRef.current, false);
+          const localOnly = categoriesRef.current.filter(
             (category) => !migrated.categories.some((item) => item.id === category.id),
           );
           const next = [...migrated.categories, ...localOnly];
-
           categoriesRef.current = next;
           setCategories(next);
+          writeJSON(KEY, next);
 
           const writes = [...migrated.changed, ...localOnly];
           if (writes.length) {
-            await Promise.all(
-              writes.map((category) =>
-                saveSharedCategory(
-                  category,
-                  next.findIndex((item) => item.id === category.id),
-                ),
-              ),
-            );
+            for (const category of writes) {
+              await saveSharedCategory(
+                category,
+                next.findIndex((item) => item.id === category.id),
+              );
+            }
           }
-        } else {
-          // First run on this project: publish the current (seed or edited) list.
-          await saveAllSharedCategories(local);
+          writeJSON(SHARED_KEY, true);
+          setSync({ status: 'live', error: '', at: Date.now() });
+        } catch (error) {
+          setSync({
+            status: 'offline',
+            error: error.message || 'Could not reach the store server.',
+            at: 0,
+          });
+        } finally {
+          savingRef.current = false;
         }
+        return;
+      }
 
-        writeJSON(SHARED_KEY, true);
-        setSync({ status: 'live', error: '', at: Date.now() });
+      applyRemote(shared);
+    };
+
+    const refresh = async () => {
+      if (!active || savingRef.current) return;
+      try {
+        await handleSnapshot(await fetchSharedCategories());
       } catch (error) {
+        if (!active) return;
         setSync({
           status: 'offline',
           error: error.message || 'Could not reach the store server.',
           at: 0,
         });
       }
-    })();
+    };
+
+    void refresh();
+    const unsubscribe = subscribeSharedCategories(() => {
+      void refresh();
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+      startedRef.current = false;
+    };
   }, []);
 
   const publish = useCallback(async (list, changedIds) => {
+    savingRef.current = true;
     setSync((current) => ({ ...current, status: 'saving', error: '' }));
     try {
       const items = list
@@ -143,6 +202,8 @@ export function CategoriesProvider({ children }) {
         error: error.message || 'Could not publish the change.',
         at: 0,
       });
+    } finally {
+      savingRef.current = false;
     }
   }, []);
 
@@ -197,6 +258,7 @@ export function CategoriesProvider({ children }) {
     categoriesRef.current = next;
     setCategories(next);
     writeJSON(KEY, next);
+    savingRef.current = true;
     setSync((current) => ({ ...current, status: 'saving', error: '' }));
     saveAllSharedCategories(next)
       .then(() => {
@@ -209,11 +271,15 @@ export function CategoriesProvider({ children }) {
           error: error.message || 'Could not reset the shared categories.',
           at: 0,
         });
+      })
+      .finally(() => {
+        savingRef.current = false;
       });
   }, []);
 
   const retrySync = useCallback(() => {
     const current = categoriesRef.current;
+    savingRef.current = true;
     setSync((syncState) => ({ ...syncState, status: 'saving', error: '' }));
     saveAllSharedCategories(current)
       .then(() => {
@@ -226,6 +292,9 @@ export function CategoriesProvider({ children }) {
           error: error.message || 'Could not reach the store server.',
           at: 0,
         });
+      })
+      .finally(() => {
+        savingRef.current = false;
       });
   }, []);
 

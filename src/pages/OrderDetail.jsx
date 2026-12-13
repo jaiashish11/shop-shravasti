@@ -8,8 +8,9 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
+import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, landmarkText } from '../lib/format';
-import { CANCELLABLE, cancelOrder, findOrder } from '../lib/orders';
+import { CANCELLABLE, cancelOrder } from '../lib/orders';
 
 export default function OrderDetail() {
   const { id } = useParams();
@@ -19,8 +20,12 @@ export default function OrderDetail() {
   const { notify } = useToast();
   const [version, setVersion] = useState(0);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const orders = useOrders();
 
-  const order = findOrder(id);
+  const order =
+    orders.find(
+      (item) => item.id.toUpperCase() === String(id || '').trim().toUpperCase(),
+    ) || null;
   void version;
 
   if (!order || order.userId !== user.id) {

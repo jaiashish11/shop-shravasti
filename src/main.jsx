@@ -8,11 +8,14 @@ import { CategoriesProvider } from './context/CategoriesContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ProductsProvider } from './context/ProductsContext';
 import { ToastProvider } from './context/ToastContext';
+import { startOrdersSync } from './lib/orders';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/shop.css';
 import './styles/admin.css';
 import './styles/flipkart.css';
+
+startOrdersSync();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

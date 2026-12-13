@@ -1,42 +1,43 @@
 /**
  * Shared storefront categories.
  *
- * The rest of the demo store keeps its data in localStorage, which means a
- * seller's edits only exist on their own phone. Categories are the one thing
- * that must be identical for every visitor, so they are also written to a
- * small public Firestore collection. Reads are public; writes are restricted
- * to the document shape by firestore.rules (the seller panel has no server-
- * side login, so the rules cannot authenticate individual sellers).
+ * Categories must be identical for every visitor, so they live in a small
+ * public Firestore collection instead of only in the seller's browser. Reads go
+ * through the REST API (works on mobile networks where the streaming SDK cannot
+ * connect) and a tiny sync document is polled, so a rename, reorder or new photo
+ * appears on the storefront and on other devices without a refresh.
  */
+import {
+  bumpSync,
+  commitDocuments,
+  deleteDocument,
+  ensureSyncDoc,
+  listDocuments,
+  setDocument,
+  subscribeSync,
+  SYNC_PATH,
+} from './firestoreRest';
 
-const PROJECT_ID = 'shop-shravasti';
-const DATABASE_ID = 'default';
-const API_KEY = 'AIzaSyDNyTMVpFJtIzXf_VhuWaqKYPyrxzzsi1w';
-const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents`;
-
-const string = (value) => ({ stringValue: String(value ?? '') });
-const integer = (value) => ({ integerValue: String(value) });
+const COLLECTION = 'categories';
 
 function toFields(category, order) {
   return {
-    id: string(category.id),
-    name: string(category.name),
-    hindi: string(category.hindi),
-    emoji: string(category.emoji),
-    image: string(category.image),
-    blurb: string(category.blurb),
-    tint: string(category.tint),
-    accent: string(category.accent),
-    order: integer(order),
+    id: String(category.id ?? ''),
+    name: String(category.name ?? ''),
+    hindi: String(category.hindi ?? ''),
+    emoji: String(category.emoji ?? ''),
+    image: String(category.image ?? ''),
+    blurb: String(category.blurb ?? ''),
+    tint: String(category.tint ?? ''),
+    accent: String(category.accent ?? ''),
+    order: Number(order) || 0,
   };
 }
 
-function fromDoc(doc) {
-  const fields = doc.fields || {};
-  const value = (key) => fields[key]?.stringValue ?? '';
-  const id = value('id') || String(doc.name || '').split('/').pop();
+function fromData(data) {
+  const value = (key) => String(data[key] ?? '');
   return {
-    id,
+    id: value('id'),
     name: value('name'),
     hindi: value('hindi'),
     emoji: value('emoji'),
@@ -44,56 +45,60 @@ function fromDoc(doc) {
     blurb: value('blurb'),
     tint: value('tint') || '#eef7ee',
     accent: value('accent') || '#2e7d32',
-    order: Number(fields.order?.integerValue ?? 0),
+    order: Number(data.order) || 0,
   };
 }
 
-async function request(url, options) {
-  const response = await fetch(url, { cache: 'no-store', ...options });
-  if (!response.ok) {
-    let message = `Store server responded with ${response.status}.`;
-    try {
-      const body = await response.json();
-      message = body?.error?.message || message;
-    } catch {
-      /* keep the status message */
-    }
-    throw new Error(message);
-  }
-  return response.json();
-}
-
-export async function fetchSharedCategories() {
-  const data = await request(`${BASE}/categories?key=${API_KEY}&pageSize=300`);
-  return (data.documents || [])
-    .map(fromDoc)
+const sortCategories = (list) =>
+  [...list]
     .sort((a, b) => a.order - b.order)
     .map(({ order, ...category }) => category);
+
+export async function fetchSharedCategories() {
+  const documents = await listDocuments(COLLECTION);
+  return sortCategories(documents.map(fromData));
+}
+
+/** Live updates from every device. Returns an unsubscribe function. */
+export function subscribeSharedCategories(onChange) {
+  return subscribeSync(['categoriesAt'], () => {
+    fetchSharedCategories()
+      .then(onChange)
+      .catch(() => {
+        /* offline: the next change or a retry will refresh again */
+      });
+  });
 }
 
 export async function saveSharedCategory(category, order) {
-  const id = encodeURIComponent(category.id);
-  return request(`${BASE}/categories/${id}?key=${API_KEY}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: toFields(category, order) }),
-  });
+  await setDocument(`${COLLECTION}/${category.id}`, toFields(category, order));
+  await bumpSync('categoriesAt');
 }
 
 export async function deleteSharedCategory(id) {
-  return request(`${BASE}/categories/${encodeURIComponent(id)}?key=${API_KEY}`, {
-    method: 'DELETE',
-  });
+  await deleteDocument(`${COLLECTION}/${id}`);
+  await bumpSync('categoriesAt');
 }
 
 /** Write every category (used for reset and first-run seeding). */
 export async function saveAllSharedCategories(categories) {
   const existing = await fetchSharedCategories().catch(() => []);
   const keep = new Set(categories.map((category) => category.id));
-  await Promise.all([
-    ...categories.map((category, index) => saveSharedCategory(category, index)),
+  await ensureSyncDoc();
+  const operations = [
+    ...categories.map((category, index) => ({
+      type: 'set',
+      path: `${COLLECTION}/${category.id}`,
+      fields: toFields(category, index),
+    })),
     ...existing
       .filter((category) => !keep.has(category.id))
-      .map((category) => deleteSharedCategory(category.id)),
-  ]);
+      .map((category) => ({ type: 'delete', path: `${COLLECTION}/${category.id}` })),
+    {
+      type: 'update',
+      path: SYNC_PATH,
+      fields: { categoriesAt: Date.now() },
+    },
+  ];
+  await commitDocuments(operations);
 }

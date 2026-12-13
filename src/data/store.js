@@ -8,7 +8,7 @@ export const store = {
   phoneHref: '+917895678378',
   whatsapp: '917895678378',
   whatsappUrl: 'https://wa.me/917895678378',
-  email: 'jaiashish11@gmail.com',
+  email: 'SHOPSHRAVASTI@GMAIL.COM',
   address:
     'Jaiswal Vastralaya, Jaiswal General Store, Katra Bazar, Shravasti 271805, Uttar Pradesh, India',
   mapsUrl: 'https://maps.app.goo.gl/iboV657D4LhjUpEB7',

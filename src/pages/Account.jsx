@@ -5,8 +5,8 @@ import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
+import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, initials, isValidPhone } from '../lib/format';
-import { customerOrders } from '../lib/orders';
 
 const blankAddress = {
   label: 'Home',
@@ -24,7 +24,8 @@ export default function Account() {
   const { notify } = useToast();
   const navigate = useNavigate();
 
-  const orders = useMemo(() => customerOrders(user.id), [user.id, user]);
+  const allOrders = useOrders();
+  const orders = allOrders.filter((order) => order.userId === user.id);
   const totalSpent = orders
     .filter((order) => order.status !== 'Cancelled')
     .reduce((sum, order) => sum + order.totals.total, 0);

@@ -4,13 +4,17 @@ import Icon from '../components/Icons';
 import OrderTimeline from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, landmarkText } from '../lib/format';
-import { findOrder } from '../lib/orders';
 
 export default function OrderSuccess() {
   const { id } = useParams();
   const { user } = useAuth();
-  const order = findOrder(id);
+  const orders = useOrders();
+  const order =
+    orders.find(
+      (item) => item.id.toUpperCase() === String(id || '').trim().toUpperCase(),
+    ) || null;
 
   if (!order) {
     return (

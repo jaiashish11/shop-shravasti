@@ -1,3 +1,4 @@
+import { commitDocuments, ensureSyncDoc, listDocuments, subscribeSync, SYNC_PATH } from './firestoreRest';
 import { readJSON, writeJSON } from './storage';
 import { makeId } from './format';
 
@@ -15,6 +16,8 @@ export const STATUS_META = {
 export const CANCELLABLE = ['Placed', 'Accepted', 'Packed'];
 
 const ORDERS_KEY = 'orders_v1';
+const COLLECTION = 'orders';
+export const ORDERS_EVENT = 'ss-orders-updated';
 
 export function readOrders() {
   const orders = readJSON(ORDERS_KEY, []);
@@ -26,6 +29,100 @@ export function readOrders() {
 
 function saveOrders(orders) {
   writeJSON(ORDERS_KEY, orders);
+}
+
+const announce = () => {
+  try {
+    window.dispatchEvent(new Event(ORDERS_EVENT));
+  } catch {
+    /* server-side rendering / no window */
+  }
+};
+
+const syncOp = () => ({
+  type: 'update',
+  path: SYNC_PATH,
+  fields: { ordersAt: Date.now() },
+});
+
+async function pushRemoteOrder(order) {
+  await ensureSyncDoc();
+  await commitDocuments([
+    {
+      type: 'set',
+      path: `${COLLECTION}/${order.id}`,
+      fields: {
+        id: order.id,
+        json: JSON.stringify(order),
+        updatedAt: Date.now(),
+      },
+    },
+    syncOp(),
+  ]);
+}
+
+const pushOrder = (order) => {
+  void pushRemoteOrder(order).catch(() => {
+    /* keep the local copy; it is retried on the next sync */
+  });
+};
+
+/**
+ * Keep the local order cache in step with the shared database. Orders placed on
+ * a customer's phone therefore appear in the seller panel, and status changes
+ * made by the store show up on the customer's tracking page without a refresh.
+ */
+let syncStarted = false;
+
+async function pullOrders() {
+  const documents = await listDocuments(COLLECTION);
+  const remote = documents
+    .map((item) => {
+      try {
+        const order = JSON.parse(item.json || '{}');
+        return order && order.id ? order : null;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+
+  const byId = new Map(remote.map((order) => [order.id, order]));
+  const local = readJSON(ORDERS_KEY, []);
+  const localOrders = Array.isArray(local) ? local : [];
+
+  for (const order of localOrders) {
+    const shared = byId.get(order.id);
+    if (!shared) {
+      // This order was created offline or on a previous deploy. Publish it.
+      byId.set(order.id, order);
+      pushOrder(order);
+    } else if (
+      new Date(order.updatedAt).getTime() > new Date(shared.updatedAt).getTime()
+    ) {
+      byId.set(order.id, order);
+      pushOrder(order);
+    }
+  }
+
+  saveOrders(
+    [...byId.values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
+  );
+  announce();
+}
+
+export function startOrdersSync() {
+  if (syncStarted) return;
+  syncStarted = true;
+
+  void pullOrders().catch(() => {
+    /* offline: keep using the local cache */
+  });
+  subscribeSync(['ordersAt'], () => {
+    void pullOrders().catch(() => {
+      /* offline: keep using the local cache */
+    });
+  });
 }
 
 export function findOrder(orderId) {
@@ -85,6 +182,8 @@ export function createOrder({
   };
 
   saveOrders([order, ...orders]);
+  pushOrder(order);
+  announce();
   return order;
 }
 
@@ -130,6 +229,8 @@ export function updateOrderStatus(orderId, status, { note = '', tracking = null,
   };
   orders[index] = updated;
   saveOrders(orders);
+  pushOrder(updated);
+  announce();
   return updated;
 }
 
@@ -164,6 +265,8 @@ export function cancelOrder(orderId, reason, by = 'Admin') {
   };
   orders[index] = updated;
   saveOrders(orders);
+  pushOrder(updated);
+  announce();
   return updated;
 }
 

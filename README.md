@@ -64,7 +64,8 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
     price, MRP, stock, unit, sizes, emoji tile, **real photo upload** (or image
     URL), rating, offer badge and Bestseller / Traveller / New flags, with a
     live storefront preview. Uploaded photos are resized and compressed in the
-    browser before being saved to the catalogue.
+    browser, published to the shared catalogue, and appear on the live site for
+    every visitor within seconds.
   - *Orders* — every order with customer, phone, email (registered or guest),
     delivery address, colour/size items, totals, tracking and a note. Accept,
     mark packed, dispatch with rider details, mark delivered or cancel, plus
@@ -96,7 +97,7 @@ customer's tracking page and in their order timeline.
 ### Order and tracking notifications
 
 - Placing an order automatically sends a **new-order alert to
-  `jaiashish11@gmail.com`** with the customer, phone, email, address, items,
+  `SHOPSHRAVASTI@GMAIL.COM`** with the customer, phone, email, address, items,
   total and a tracking link.
 - Dispatching (or cancelling) an order automatically emails the customer's
   registered address with the tracking/rider/cancellation details.
@@ -150,40 +151,49 @@ Then replace `ADMIN_HASH` in `src/lib/admin.js`.
 
 ## Local-first data model
 
-This demo has **no application server**. Products, accounts, carts and orders
-are stored in the browser's `localStorage` / `sessionStorage`, which makes it
-easy to run and deploy with zero server cost. **Categories are the exception:**
-they are also written to a small public Firestore collection so every visitor
-sees the same photos, names and order.
+This demo has **no application server**. Accounts, carts and admin sessions are
+stored in the browser's `localStorage` / `sessionStorage`, which makes it easy to
+run and deploy with zero server cost. **Categories, products and orders are
+shared:** they are published to small public Firestore collections so every
+visitor sees the same catalogue, photos, orders and status timeline.
 
 | Key               | Contents                                         |
 | ----------------- | ------------------------------------------------ |
 | `ss_users_v1`     | Customer accounts (passwords as salted hashes)   |
 | `ss_session_v1`   | Signed-in customer session                       |
-| `ss_products_v2`  | Catalogue (seeded, then editable in admin)       |
+| `ss_products_v2`  | Local cache of the shared catalogue              |
+| `ss_products_shared_v1` | Whether this device has synced products   |
 | `ss_categories_v1` | Local cache of category names, photos and order |
 | `ss_categories_shared_v1` | Whether this device has synced with Firestore |
 | `ss_language`     | Storefront language (`en`, `hi`, `th`, `si`)     |
 | `ss_deleted_products_v1` | Seed product IDs deleted by the admin     |
 | `ss_cart_v1`      | Shopping cart                                    |
 | `ss_coupon_v1`    | Applied coupon                                   |
-| `ss_orders_v1`    | Orders, statuses, tracking and timelines         |
+| `ss_orders_v1`    | Local cache of orders, statuses and timelines    |
 | `ss_notifications_v1` | Log of store/customer email attempts         |
 | `sessionStorage`  | Admin session (8-hour expiry)                    |
 
-Categories use the Firestore REST API (no Firebase SDK) in
-`src/lib/catalogApi.js`, against the `shop-shravasti` project, `default`
-database and `categories` collection. Reads are public; writes are limited to
-the expected document shape by `firestore.rules` (the seller panel uses a
-local-only login, so the rules cannot authenticate individual sellers). The
-local cache is used when Firestore is unreachable, and the seller panel offers a
-retry. The web API key in `catalogApi.js` is a public Firebase client key, not a
-secret.
+Shared data uses the Firestore **REST API** (no Firebase SDK) in
+`src/lib/firestoreRest.js`, against the `shop-shravasti` project, `default`
+database and the `categories`, `products` and `orders` collections. Products and
+orders are stored as one JSON payload per document plus a sort/update timestamp.
+A tiny `store/sync` document records the last change time of each collection and
+is polled every 10 seconds (paused while the tab is hidden); when a device
+publishes a change, other open tabs reload only that collection. This works on
+mobile networks and restrictive proxies where the Firestore streaming SDK cannot
+hold a socket open, so a seller's upload or new listing reaches visitors without
+a refresh.
 
-**Important:** because the rest of the storage is per-browser and per-device, an
-order placed on a customer's phone is not visible in the admin panel on the
-store's computer. For a production multi-device store, move products, users and
-orders to Firebase Firestore / Authentication or another backend too. Order
+Reads are public; writes are limited to the expected document shape by
+`firestore.rules` (the seller panel uses a local-only login, so the rules cannot
+authenticate individual sellers). The local cache is used when Firestore is
+unreachable, and the seller panel offers a retry. The web API key in
+`firestoreRest.js` is a public Firebase client key, not a secret.
+
+**Important:** customer accounts and carts are still per-browser. Orders,
+products and categories are shared, so an order placed on a customer's phone
+appears in the seller panel on the store's computer within a few seconds. For a
+production store, add Firebase Authentication for customer accounts too. Order
 creation, customer auth and admin actions are already isolated in `src/lib/`.
 Notification sending is in `src/lib/notify.js`, so a server-side mail/SMS
 integration can replace the browser calls without touching the UI.
@@ -273,7 +283,7 @@ shop-shravasti/
 
 - Store contact details live in `src/data/store.js`:
   phone **+91 78956 78378**, WhatsApp **+91 78956 78378**, email
-  **jaiashish11@gmail.com** and address **Jaiswal Vastralaya, Jaiswal General
+  **SHOPSHRAVASTI@GMAIL.COM** and address **Jaiswal Vastralaya, Jaiswal General
   Store, Katra Bazar, Shravasti 271805, Uttar Pradesh, India**.
 - The hero photo is `public/buddhaimage.jpg`; replace it with another image
   (roughly square works best) if needed.

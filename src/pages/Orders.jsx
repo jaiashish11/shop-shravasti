@@ -4,8 +4,8 @@ import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icons';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney } from '../lib/format';
-import { customerOrders } from '../lib/orders';
 
 const filters = [
   { id: 'all', label: 'All orders' },
@@ -17,7 +17,8 @@ const filters = [
 export default function Orders() {
   const { user } = useAuth();
   const [filter, setFilter] = useState('all');
-  const orders = customerOrders(user.id);
+  const allOrders = useOrders();
+  const orders = allOrders.filter((order) => order.userId === user.id);
 
   const filtered = orders.filter((order) => {
     if (filter === 'active') {

@@ -5,6 +5,7 @@ import Icon from '../../components/Icons';
 import OrderTimeline from '../../components/OrderTimeline';
 import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../context/ToastContext';
+import { useOrders } from '../../hooks/useOrders';
 import { store, DELIVERY_PARTNERS } from '../../data/store';
 import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
 import {
@@ -17,7 +18,6 @@ import {
 import {
   CANCELLABLE,
   cancelOrder,
-  findOrder,
   updateOrderStatus,
 } from '../../lib/orders';
 
@@ -39,7 +39,15 @@ const suggestEta = () =>
 export default function AdminOrderDetail() {
   const { id } = useParams();
   const [tick, setTick] = useState(0);
-  const order = useMemo(() => findOrder(id), [id, tick]);
+  const orders = useOrders();
+  const order = useMemo(
+    () =>
+      orders.find(
+        (item) =>
+          item.id.toUpperCase() === String(id || '').trim().toUpperCase(),
+      ) || null,
+    [orders, id, tick],
+  );
 
   if (!order) {
     return (

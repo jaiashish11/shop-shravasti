@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
 import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../context/ToastContext';
+import { useOrders } from '../../hooks/useOrders';
 import { formatDate, formatMoney } from '../../lib/format';
-import { readOrders, updateOrderStatus } from '../../lib/orders';
+import { updateOrderStatus } from '../../lib/orders';
 
 const statusFilters = [
   { id: 'all', label: 'All' },
@@ -24,7 +25,7 @@ export default function AdminOrders() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('new');
 
-  const orders = useMemo(() => readOrders(), [tick]);
+  const orders = useOrders();
 
   const visible = useMemo(() => {
     let list = orders.filter((order) => {

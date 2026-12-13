@@ -2,7 +2,7 @@ import { store } from '../data/store';
 import { formatDate, formatMoney, landmarkText, makeId } from './format';
 import { readJSON, writeJSON } from './storage';
 
-export const STORE_ALERT_EMAIL = 'jaiashish11@gmail.com';
+export const STORE_ALERT_EMAIL = 'SHOPSHRAVASTI@GMAIL.COM';
 export const CUSTOMER_EMAIL_NOTE =
   'Customer emails use FormSubmit (free) unless EmailJS keys are set. The first email to a new address may ask the recipient to confirm once.';
 

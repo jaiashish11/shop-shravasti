@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
+import { useOrders } from '../../hooks/useOrders';
 import { formatDate, formatMoney, initials } from '../../lib/format';
 import { readUsers } from '../../lib/auth';
-import { readOrders } from '../../lib/orders';
 
 export default function AdminCustomers() {
   const [query, setQuery] = useState('');
   const users = useMemo(() => readUsers(), []);
-  const orders = useMemo(() => readOrders(), []);
+  const orders = useOrders();
 
   const rows = useMemo(() => {
     return users

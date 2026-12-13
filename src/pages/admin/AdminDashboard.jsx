@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
 import StatusChip from '../../components/StatusChip';
 import { useProducts } from '../../context/ProductsContext';
+import { useOrders } from '../../hooks/useOrders';
 import { formatMoney, formatShortDate, timeAgo } from '../../lib/format';
-import { STATUS_META, readOrders } from '../../lib/orders';
+import { STATUS_META } from '../../lib/orders';
 
 const isSameDay = (a, b) =>
   a.getFullYear() === b.getFullYear() &&
@@ -15,7 +16,7 @@ export default function AdminDashboard() {
   const { products } = useProducts();
   const [tick, setTick] = useState(0);
 
-  const orders = useMemo(() => readOrders(), [tick]);
+  const orders = useOrders();
   const now = new Date();
 
   const todayOrders = orders.filter((order) =>

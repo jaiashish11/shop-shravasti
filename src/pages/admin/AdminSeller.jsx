@@ -7,6 +7,7 @@ import StatusChip from '../../components/StatusChip';
 import { useCategories } from '../../context/CategoriesContext';
 import { useProducts } from '../../context/ProductsContext';
 import { useToast } from '../../context/ToastContext';
+import { useOrders } from '../../hooks/useOrders';
 import { DELIVERY_PARTNERS } from '../../data/store';
 import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
 import {
@@ -20,7 +21,6 @@ import {
 import {
   CANCELLABLE,
   cancelOrder,
-  readOrders,
   updateOrderStatus,
 } from '../../lib/orders';
 
@@ -84,7 +84,7 @@ export default function AdminSeller() {
   const [tick, setTick] = useState(0);
   const [emailingId, setEmailingId] = useState('');
 
-  const orders = useMemo(() => readOrders(), [tick]);
+  const orders = useOrders();
   const notificationLog = useMemo(() => readNotificationLog(), [tick]);
   const sellerListings = products.filter((product) => product.sellerListed);
 
@@ -986,7 +986,7 @@ function OrdersPanel({
           <div>
             <h2>Email alerts</h2>
             <p className="muted small">
-              New orders go to jaiashish11@gmail.com. On the very first email,
+              New orders go to SHOPSHRAVASTI@GMAIL.COM. On the very first email,
               FormSubmit sends a one-time activation link to that inbox — click
               it once and every later alert arrives automatically. Customer
               updates are sent through the same form with the customer in CC;

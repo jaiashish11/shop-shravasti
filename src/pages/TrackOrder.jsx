@@ -1,20 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icons';
 import OrderTimeline, { TrackingCard } from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney } from '../lib/format';
 import { findGuestOrder } from '../lib/orders';
 
 export default function TrackOrder() {
   const { user } = useAuth();
+  const allOrders = useOrders();
   const [params] = useSearchParams();
   const [orderId, setOrderId] = useState(params.get('order') || '');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setResult((current) =>
+      current
+        ? allOrders.find((order) => order.id === current.id) || current
+        : current,
+    );
+  }, [allOrders]);
 
   const submit = (event) => {
     event.preventDefault();

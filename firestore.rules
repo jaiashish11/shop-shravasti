@@ -24,5 +24,37 @@ service cloud.firestore {
       allow create, update: if validCategory() && request.resource.data.id == categoryId;
       allow delete: if true;
     }
+
+    // Products and orders are published as a JSON payload per document so the
+    // whole catalogue order/status timeline survives a round trip. The payload
+    // is capped well below Firestore's 1 MiB document limit.
+    function validSharedRecord(recordId) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id', 'json', 'updatedAt'])
+        && d.id is string
+        && d.id == recordId
+        && d.json is string
+        && d.json.size() > 0
+        && d.json.size() <= 900000
+        && d.updatedAt is int;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update: if validSharedRecord(productId);
+      allow delete: if true;
+    }
+
+    match /orders/{orderId} {
+      allow read: if true;
+      allow create, update: if validSharedRecord(orderId);
+      allow delete: if true;
+    }
+
+    // Small bookkeeping document (e.g. whether the catalogue has been seeded).
+    match /store/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
   }
 }
