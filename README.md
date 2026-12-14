@@ -264,6 +264,9 @@ There are two ways to use Shop Shravasti on an Android phone:
    https://shop-shravasti.web.app/apk/shop-shravasti.apk. GitHub Actions rebuilds
    the APK from source and publishes it to the `apk-build` branch; the file is
    mirrored to Firebase Hosting so the phone gets a fast same-origin download.
+   After a CI build, run `npm run apk:fetch` to copy that APK into `public/apk/`,
+   then `npm run deploy:apk` to build and publish it. The service worker skips
+   `/apk/` requests, so the download goes straight to the network.
 
 ### Build or open the APK project
 

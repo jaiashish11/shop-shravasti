@@ -68,5 +68,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/sw.js')) return;
+  if (url.pathname.startsWith('/apk/')) return;
   event.respondWith(networkFirst(request));
 });
