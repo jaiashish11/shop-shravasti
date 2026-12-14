@@ -2396,7 +2396,7 @@ a.share-btn:hover {
 }
 
 .seller-category-form.is-editing {
-  border-color: #2874f0;
+  border-color: #1f66dd;
   box-shadow: 0 0 0 3px rgba(40, 116, 240, 0.12), var(--shadow-sm);
 }
 

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Shop Shravasti app icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a1c2b"/>
+      <stop offset="1" stop-color="#360910"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe6a6"/>
+      <stop offset="1" stop-color="#d8b26a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="222" fill="none" stroke="#d8b26a" stroke-width="10" opacity=".85"/>
+  <circle cx="256" cy="166" r="54" fill="url(#gold)"/>
+  <path d="M242 220h28l-14-56z" fill="#fff8ea"/>
+  <path d="M142 365c0-80 51-128 114-128s114 48 114 128z" fill="#fff8ea"/>
+  <rect x="126" y="360" width="260" height="28" rx="10" fill="url(#gold)"/>
+  <rect x="150" y="400" width="212" height="16" rx="8" fill="#e8b04b"/>
+  <path d="M92 452c26-18 48-19 74-3 22-15 42-15 60-4 18-11 38-11 60 4 26-16 48-15 74 3" fill="none" stroke="#d8b26a" stroke-width="12" stroke-linecap="round"/>
+</svg>

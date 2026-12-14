@@ -20,6 +20,13 @@ export const DICTIONARY = {
       delivery: 'Delivered in {time} across Shravasti',
       free: 'Free delivery above ₹{amount}',
     },
+    appnav: {
+      label: 'Quick navigation',
+      home: 'Home',
+      shop: 'Shop',
+      cart: 'Cart',
+      account: 'Account',
+    },
     header: {
       deliverTo: 'Deliver to',
       searchPlaceholder: 'Search atta, saree, toys, souvenirs…',
@@ -186,6 +193,13 @@ export const DICTIONARY = {
       delivery: 'श्रावस्ती में {time} में डिलीवरी',
       free: '₹{amount} से ऊपर मुफ़्त डिलीवरी',
     },
+    appnav: {
+      label: 'त्वरित नेविगेशन',
+      home: 'होम',
+      shop: 'दुकान',
+      cart: 'कार्ट',
+      account: 'खाता',
+    },
     header: {
       deliverTo: 'डिलीवरी',
       searchPlaceholder: 'आटा, साड़ी, खिलौने, स्मृतियाँ खोजें…',
@@ -351,6 +365,13 @@ export const DICTIONARY = {
       delivery: 'จัดส่งทั่วชราวัสตีภายใน {time}',
       free: 'ฟรีค่าส่งเมื่อซื้อครบ ₹{amount}',
     },
+    appnav: {
+      label: 'การนำทางด่วน',
+      home: 'หน้าแรก',
+      shop: 'ร้านค้า',
+      cart: 'ตะกร้า',
+      account: 'บัญชี',
+    },
     header: {
       deliverTo: 'จัดส่งไปที่',
       searchPlaceholder: 'ค้นหาแป้ง ส่าหรี ของเล่น ของที่ระลึก…',
@@ -515,6 +536,13 @@ export const DICTIONARY = {
     announce: {
       delivery: 'ශ්‍රාවස්තිය පුරා {time} කින් බෙදාහැරේ',
       free: 'රු. {amount} ට වැඩි ඇණවුම්වලට නොමිලේ බෙදාහැරීම',
+    },
+    appnav: {
+      label: 'ඉක්මන් සංචාලනය',
+      home: 'මුල් පිටුව',
+      shop: 'සාප්පුව',
+      cart: 'කරත්ත',
+      account: 'ගිණුම',
     },
     header: {
       deliverTo: 'බෙදාහැරීමට',

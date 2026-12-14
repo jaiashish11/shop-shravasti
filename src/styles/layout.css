@@ -386,7 +386,7 @@ html[lang='si'] {
 }
 
 .header-action--wa {
-  color: #128c4a;
+  color: #0f7d41;
 }
 
 .header-action--wa:hover {
@@ -404,7 +404,7 @@ html[lang='si'] {
   gap: 9px;
   padding: 12px 18px 12px 14px;
   border-radius: var(--radius-pill);
-  background: #128c4a;
+  background: #0f7d41;
   color: #fff;
   font-size: 0.82rem;
   font-weight: 700;

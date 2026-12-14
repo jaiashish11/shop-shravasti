@@ -9,6 +9,8 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
 
 - Storefront: https://shop-shravasti.web.app
 - Admin panel: https://shop-shravasti.web.app/admin
+- Installable Android PWA: open the store in Chrome and use **Install app**
+- Capacitor Android project: `android/` (open with Android Studio)
 
 ---
 
@@ -50,6 +52,10 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
   (Sri Lankan)**. The choice is remembered on the device; it translates the
   header, search, hero, home-page editorial copy, category grid labels, shop
   filters/sorting, product-card buttons and footer.
+- **Installable app experience** — a modern app shell with a mobile bottom
+  navigation bar, safe-area support, an install/update prompt, app shortcuts and
+  an offline page cache. Website changes and seller updates reach the app on the
+  next poll without reinstalling.
 - Responsive layout for phones, tablets and desktop.
 
 ### Admin panel (`/admin`)
@@ -239,6 +245,59 @@ npm run preview    # http://localhost:4173
 
 ---
 
+## Android app
+
+There are two ways to use Shop Shravasti on an Android phone:
+
+1. **Installable PWA (works immediately).** Open
+   https://shop-shravasti.web.app in Chrome and choose **⋮ → Install app** /
+   **Add to Home screen**. It behaves like a native app, has its own icon and
+   splash, supports shortcuts (Shop, Track, Seller) and keeps an offline copy of
+   the last visited pages. The footer also has an **Install app** button.
+2. **Capacitor Android shell.** The `android/` folder is a complete Android
+   Studio project. It loads the live website via `capacitor.config.json`, so the
+   same catalogue, login, cart, checkout, tracking, AI assistant, seller panel
+   and privacy pages are available inside the app. Because content is shared
+   through Firestore, products/photos/orders added on the website appear on the
+   phone within the normal ~10 second sync window — no APK rebuild needed.
+
+### Build or open the APK project
+
+The build machine used for this repository does not have Java or the Android
+SDK, so no signed APK is committed. On a computer with Android Studio:
+
+```bash
+npm install
+npm run app:sync      # build web assets + cap sync android
+npm run app:open      # open android/ in Android Studio
+```
+
+In Android Studio, choose a connected device and press **Run**, or use
+**Build → Generate Signed Bundle / APK** for an installable APK. For a local
+USB device without Android Studio:
+
+```bash
+npm run app:run
+```
+
+To change the app icon colours or artwork, edit
+`public/icon.svg` / `scripts/generate-icons.ps1` and run `npm run icons`, then
+`npm run app:sync`.
+
+### How updates reach the app
+
+- **Catalogue, orders, categories:** Polled from Firestore by the shared React
+  code; changes from the seller panel or another device appear without refresh.
+- **UI and code:** The PWA service worker is network-first for our own HTML and
+  assets, so a Firebase Hosting deploy is picked up on the next visit; the app
+  offers a **Reload** button when a new version is ready. The Capacitor shell
+  loads the live URL, so it gets the new UI without an APK update too.
+- **Offline:** The app shell and recently visited pages are cached locally by
+  `public/sw.js`. Firestore, Google Fonts and other cross-origin requests are
+  never cached by the service worker.
+
+---
+
 ## Deploying to Firebase
 
 The project is already linked to the Firebase project `shop-shravasti`
@@ -271,14 +330,23 @@ The live site is served at **https://shop-shravasti.web.app**.
 
 ```
 shop-shravasti/
+├─ android/                 Capacitor Android Studio project
 ├─ public/
 │  ├─ categories/           real category photos + CREDITS.md
+│  ├─ icons/                PWA and Android launcher icons
 │  ├─ favicon.svg
+│  ├─ icon.svg
+│  ├─ manifest.webmanifest  installable PWA metadata and shortcuts
+│  ├─ sw.js                 network-first app-shell service worker
 │  └─ buddhaimage.jpg
+├─ scripts/
+│  └─ generate-icons.ps1    regenerates PWA/Android launcher icons
 ├─ src/
 │  ├─ components/           shared UI (header, footer, cards, timeline…)
 │  │  ├─ admin/             AdminLayout, AdminLogin
-│  │  └─ AiListingAssistant.jsx  seller listing-draft chat and photo picker
+│  │  ├─ AiListingAssistant.jsx  seller listing-draft chat and photo picker
+│  │  ├─ AppPrompt.jsx      install + service-worker update prompt
+│  │  └─ BottomNav.jsx      mobile app-style navigation
 │  ├─ context/              Auth, Categories, Language, Products, Cart, Toast providers
 │  ├─ data/                 categories, store info, seed products
 │  ├─ i18n/                 English, Hindi, Thai and Sinhala storefront strings
@@ -286,9 +354,10 @@ shop-shravasti/
 │  │                       catalogApi, firestoreRest, listingAssistant, photoSearch
 │  ├─ pages/                storefront pages (including Legal: privacy + data security)
 │  │  └─ admin/             Dashboard, Seller, Orders, OrderDetail, Products, Customers
-│  ├─ styles/               base, layout, shop, admin + flipkart theme CSS
+│  ├─ styles/               base, layout, shop, admin, flipkart + app-shell CSS
 │  ├─ App.jsx               route map
-│  └─ main.jsx              providers + style imports
+│  └─ main.jsx              providers, styles + service worker registration
+├─ capacitor.config.json    Android app id/name + live-site URL
 ├─ firebase.json
 ├─ firestore.rules
 ├─ .firebaserc
@@ -340,3 +409,5 @@ shop-shravasti/
 - Seeded Real Estate and Hotel & Travel listings live at the end of
   `src/data/products.js` and can be edited or removed from the admin panel like
   any other product.
+- The installable PWA and Capacitor app use the same privacy/data-security
+  notice as the website (`/privacy` and `/data-security`).

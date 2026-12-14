@@ -41,8 +41,8 @@ export default function ProductCard({ product, compact = false }) {
         to={`/product/${product.id}`}
         className="product-card__media"
         style={tintStyle}
-        aria-label={`View ${product.name}`}
       >
+        <span className="sr-only">{product.name}</span>
         {product.image ? (
           <img
             className="product-card__image"

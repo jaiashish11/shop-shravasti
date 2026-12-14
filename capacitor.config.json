@@ -1,0 +1,15 @@
+{
+  "appId": "com.shopshravasti.app",
+  "appName": "Shop Shravasti",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://shop-shravasti.web.app",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "initialFocus": false
+  }
+}

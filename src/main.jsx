@@ -14,8 +14,17 @@ import './styles/layout.css';
 import './styles/shop.css';
 import './styles/admin.css';
 import './styles/flipkart.css';
+import './styles/app-shell.css';
 
 startOrdersSync();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+      /* PWA caching is optional; the store still works without it. */
+    });
+  });
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

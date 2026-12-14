@@ -108,6 +108,14 @@ export default function Footer() {
           follow India&rsquo;s DPDP Act, 2023 and IT Rules, 2021.
         </p>
         <p className="footer-legal__links">
+          <button
+            type="button"
+            className="footer-install"
+            onClick={() => window.dispatchEvent(new Event('shop:install-app'))}
+          >
+            <Icon name="upload" size={14} /> Install app
+          </button>
+          <span aria-hidden="true">·</span>
           <Link to="/privacy">Privacy Policy</Link>
           <span aria-hidden="true">·</span>
           <Link to="/data-security">User Data Security</Link>

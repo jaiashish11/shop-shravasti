@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import AppPrompt from './AppPrompt';
+import BottomNav from './BottomNav';
 import Footer from './Footer';
 import Header from './Header';
 import Icon from './Icons';
@@ -21,6 +23,7 @@ export default function SiteLayout() {
       </a>
       <ScrollToTop />
       <Header />
+      <AppPrompt />
       <main id="main">
         <Outlet />
       </main>
@@ -34,6 +37,7 @@ export default function SiteLayout() {
         <Icon name="whatsapp" size={26} />
         <span>WhatsApp</span>
       </a>
+      <BottomNav />
       <Footer />
     </>
   );
