@@ -41,8 +41,8 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/tools/bin:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" || sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
-          sdkmanager --list_installed | grep -E "platforms;android-37|build-tools" || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager --list_installed | grep -E "platforms;android-36|build-tools" || true
 
       - name: Install web dependencies
         working-directory: ${{ steps.app.outputs.dir }}
