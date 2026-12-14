@@ -260,11 +260,16 @@ There are two ways to use Shop Shravasti on an Android phone:
    and privacy pages are available inside the app. Because content is shared
    through Firestore, products/photos/orders added on the website appear on the
    phone within the normal ~10 second sync window — no APK rebuild needed.
+3. **Direct APK download.** The gold banner’s **Get app** button downloads
+   https://shop-shravasti.web.app/apk/shop-shravasti.apk. GitHub Actions rebuilds
+   the APK from source and publishes it to the `apk-build` branch; the file is
+   mirrored to Firebase Hosting so the phone gets a fast same-origin download.
 
 ### Build or open the APK project
 
 The build machine used for this repository does not have Java or the Android
-SDK, so no signed APK is committed. On a computer with Android Studio:
+SDK, so APKs are built by `.github/workflows/build-android.yml` instead. On a
+computer with Android Studio:
 
 ```bash
 npm install
