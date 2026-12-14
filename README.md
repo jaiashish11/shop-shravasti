@@ -43,6 +43,9 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
   header and as a floating action button.
 - **Visit the store** section and footer with the real Katra Bazar address and a
   Google Maps "Get directions" link.
+- **Privacy policy and user data security** notice at the end of every page,
+  with full pages at `/privacy` and `/data-security`, covering what is stored,
+  why, who can see it and how to raise a grievance.
 - **Language switcher** in the top bar for **English, हिन्दी, ไทย and සිංහල
   (Sri Lankan)**. The choice is remembered on the device; it translates the
   header, search, hero, home-page editorial copy, category grid labels, shop
@@ -66,6 +69,15 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
     live storefront preview. Uploaded photos are resized and compressed in the
     browser, published to the shared catalogue, and appear on the live site for
     every visitor within seconds.
+  - *AI listing assistant* — a chat-style helper for sellers who are short on
+    time. Type rough notes (for example, " Cotton kurta, pink, size M, ₹499 ");
+    it drafts a clear product name, description, unit, price and badges, and
+    can refine the draft when you ask for something shorter or more premium.
+    Apply the draft to the form, then optionally search Wikimedia Commons for
+    a suitable licensed photo; the chosen image is downloaded, compressed and
+    stored with the product. The photographer and licence are credited on the
+    public product page. The assistant runs on the device, so it needs no API
+    key and does not send seller notes to an AI service.
   - *Orders* — every order with customer, phone, email (registered or guest),
     delivery address, colour/size items, totals, tracking and a note. Accept,
     mark packed, dispatch with rider details, mark delivered or cancel, plus
@@ -76,7 +88,11 @@ Built with **React 18 + Vite 6** and deployed on **Firebase Hosting**.
     Changes are **published to the live website for every visitor** through
     Firestore, so a photo uploaded from a phone appears on other devices and for
     customers. A sync badge shows whether the change is live, saving or waiting
-    to retry.
+    to retry. Every category, including the built-in ones, can also be
+    **deleted**: the shared document is removed, the deletion is remembered in
+    `ss_deleted_categories_v1` so it does not return after a refresh, and the
+    visitor site updates on its next sync. **Reset to default categories**
+    restores the original set.
 - **Products:** add, edit and delete products, adjust stock, filter by category
   or stock level and reset the seed catalogue. Built-in seed products can be
   deleted permanently — deleted seed IDs are remembered so they do not return
@@ -165,6 +181,7 @@ visitor sees the same catalogue, photos, orders and status timeline.
 | `ss_products_shared_v1` | Whether this device has synced products   |
 | `ss_categories_v1` | Local cache of category names, photos and order |
 | `ss_categories_shared_v1` | Whether this device has synced with Firestore |
+| `ss_deleted_categories_v1` | Built-in category IDs deleted by the admin |
 | `ss_language`     | Storefront language (`en`, `hi`, `th`, `si`)     |
 | `ss_deleted_products_v1` | Seed product IDs deleted by the admin     |
 | `ss_cart_v1`      | Shopping cart                                    |
@@ -260,12 +277,14 @@ shop-shravasti/
 │  └─ buddhaimage.jpg
 ├─ src/
 │  ├─ components/           shared UI (header, footer, cards, timeline…)
-│  │  └─ admin/             AdminLayout, AdminLogin
+│  │  ├─ admin/             AdminLayout, AdminLogin
+│  │  └─ AiListingAssistant.jsx  seller listing-draft chat and photo picker
 │  ├─ context/              Auth, Categories, Language, Products, Cart, Toast providers
 │  ├─ data/                 categories, store info, seed products
 │  ├─ i18n/                 English, Hindi, Thai and Sinhala storefront strings
-│  ├─ lib/                  storage, auth, admin, orders, pricing, format, notify, catalogApi
-│  ├─ pages/                storefront pages
+│  ├─ lib/                  storage, auth, admin, orders, pricing, format, notify,
+│  │                       catalogApi, firestoreRest, listingAssistant, photoSearch
+│  ├─ pages/                storefront pages (including Legal: privacy + data security)
 │  │  └─ admin/             Dashboard, Seller, Orders, OrderDetail, Products, Customers
 │  ├─ styles/               base, layout, shop, admin + flipkart theme CSS
 │  ├─ App.jsx               route map
@@ -303,7 +322,16 @@ shop-shravasti/
 - Seed categories live in `src/data/categories.js`; changes made in **Seller
   panel → Categories** are stored in `ss_categories_v1` and published to the
   shared `categories` collection in Firestore, so they apply to every browser.
-  The same screen can reset all categories to their defaults.
+  The same screen can delete any category (including a built-in one) or reset
+  all categories to their defaults.
+- The AI listing assistant drafts copy locally in `src/lib/listingAssistant.js`
+  and searches Wikimedia Commons through `src/lib/photoSearch.js`. Commons
+  images keep their author/licence credit in `imageCredit` / `imageCreditUrl`
+  on the product and are shown on the public product detail page.
+- Privacy and data-security notices live in `src/pages/Legal.jsx` and are linked
+  from the footer of every page at `/privacy` and `/data-security`. The site
+  uses only essential browser storage (cart, language, sessions and caches),
+  no advertising/analytics cookies, and never stores card or UPI PIN details.
 - The language switcher lives in the top announcement bar. Translations are in
   `src/i18n/translations.js` and the choice persists in `ss_language`. Product
   names and descriptions remain as the seller typed them; the 11 seed category

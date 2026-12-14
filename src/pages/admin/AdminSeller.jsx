@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
 import CategoryIcon from '../../components/CategoryIcon';
 import ImageField from '../../components/ImageField';
+import AiListingAssistant from '../../components/AiListingAssistant';
 import StatusChip from '../../components/StatusChip';
 import { useCategories } from '../../context/CategoriesContext';
 import { useProducts } from '../../context/ProductsContext';
@@ -36,6 +37,8 @@ const emptyForm = {
   sizes: '',
   emoji: '🛍️',
   image: '',
+  imageCredit: '',
+  imageCreditUrl: '',
   rating: 4.5,
   popular: false,
   traveller: false,
@@ -239,6 +242,7 @@ function CategoriesPanel() {
     categories,
     addCategory,
     updateCategory,
+    deleteCategory,
     moveCategory,
     resetCategories,
     sync,
@@ -343,7 +347,7 @@ function CategoriesPanel() {
   const handleReset = () => {
     if (
       !window.confirm(
-        'Reset every category to the original names, photos and order? Categories you added will be removed; product categories stay linked by id.',
+        'Reset every category to the original names, photos and order? Categories you added or deleted will be restored; product categories stay linked by id.',
       )
     ) {
       return;
@@ -351,6 +355,26 @@ function CategoriesPanel() {
     resetCategories();
     startNew();
     notify('Categories reset to the original list.');
+  };
+
+  const handleDelete = (category) => {
+    if (categories.length <= 1) {
+      notify('Keep at least one category on the storefront.', 'error');
+      return;
+    }
+    const count = products.filter((product) => product.category === category.id).length;
+    const message = count
+      ? `Delete “${category.name}”? ${count} product${count === 1 ? '' : 's'} in this category stay in the catalogue and will appear under All products until you re-assign them in Manage full catalogue.`
+      : `Delete “${category.name}” from the storefront for every visitor?`;
+    if (!window.confirm(message)) return;
+
+    try {
+      deleteCategory(category.id);
+      if (editingId === category.id) startNew();
+      notify(`“${category.name}” deleted from the storefront.`);
+    } catch (error) {
+      setError(error.message || 'Could not delete this category.');
+    }
   };
 
   return (
@@ -442,6 +466,15 @@ function CategoriesPanel() {
                     onClick={() => startEdit(category)}
                   >
                     <Icon name="edit" size={13} /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--xs seller-category__delete"
+                    onClick={() => handleDelete(category)}
+                    aria-label={`Delete ${category.name}`}
+                    title="Delete this category"
+                  >
+                    <Icon name="trash" size={13} /> Delete
                   </button>
                 </div>
               </li>
@@ -581,6 +614,30 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
+  const applyDraft = (suggestions) => {
+    setForm((current) => ({
+      ...current,
+      name: suggestions.name || current.name,
+      category: suggestions.category || current.category,
+      colour: suggestions.colour || current.colour,
+      desc: suggestions.description || current.desc,
+      unit: suggestions.unit || current.unit,
+      emoji: suggestions.emoji || current.emoji,
+      badge: suggestions.badge || current.badge,
+      ...(suggestions.price ? { price: String(suggestions.price) } : {}),
+    }));
+    setError('');
+  };
+
+  const applyPhoto = ({ dataUrl, photo }) => {
+    setForm((current) => ({
+      ...current,
+      image: dataUrl,
+      imageCredit: photo.credit || '',
+      imageCreditUrl: photo.sourceUrl || '',
+    }));
+  };
+
   const submit = (event) => {
     event.preventDefault();
     setError('');
@@ -614,6 +671,8 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
       desc: form.desc.trim(),
       emoji: form.emoji.trim() || '🛍️',
       image: form.image.trim(),
+      imageCredit: String(form.imageCredit || '').trim(),
+      imageCreditUrl: String(form.imageCreditUrl || '').trim(),
       unit: form.unit.trim(),
       price,
       mrp,
@@ -678,6 +737,14 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
             </span>
           </div>
         )}
+
+        <AiListingAssistant
+          categories={categories}
+          form={form}
+          onApply={applyDraft}
+          onPhoto={applyPhoto}
+          notify={notify}
+        />
 
         <div className="form-row">
           <label className="field">
@@ -791,7 +858,14 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
 
         <ImageField
           value={form.image}
-          onChange={(value) => setForm((current) => ({ ...current, image: value }))}
+          onChange={(value) =>
+            setForm((current) => ({
+              ...current,
+              image: value,
+              imageCredit: '',
+              imageCreditUrl: '',
+            }))
+          }
           hint="Upload a real photo from your phone or computer — it is compressed automatically. You can also paste a hosted image link."
         />
 
@@ -854,8 +928,8 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
             </div>
           </div>
           <p className="fineprint">
-            Products are saved in this browser&rsquo;s local catalogue and appear on the
-            storefront immediately.
+            Products are published to the shared catalogue and appear on the live
+            storefront for every visitor within a few seconds.
           </p>
         </section>
 

@@ -96,6 +96,8 @@ export default function AdminProducts() {
                   colour: '',
                   emoji: '🛍️',
                   image: '',
+                  imageCredit: '',
+                  imageCreditUrl: '',
                   unit: '',
                   price: '',
                   mrp: '',
@@ -448,8 +450,15 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
 
         <ImageField
           value={form.image || ''}
-          onChange={(value) => setForm((current) => ({ ...current, image: value }))}
-          hint="Upload the real product photo. It is resized and stored in this browser so it appears instantly on the storefront."
+          onChange={(value) =>
+            setForm((current) => ({
+              ...current,
+              image: value,
+              imageCredit: '',
+              imageCreditUrl: '',
+            }))
+          }
+          hint="Upload the real product photo. It is compressed and published to the live storefront."
         />
 
         <label className="field">

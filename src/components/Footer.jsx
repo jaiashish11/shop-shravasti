@@ -102,11 +102,25 @@ export default function Footer() {
         </div>
       </div>
 
+      <div className="container footer-legal">
+        <p>
+          <Icon name="shield" size={15} /> Your data stays with Shop Shravasti. We
+          follow India&rsquo;s DPDP Act, 2023 and IT Rules, 2021.
+        </p>
+        <p className="footer-legal__links">
+          <Link to="/privacy">Privacy Policy</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/data-security">User Data Security</Link>
+        </p>
+      </div>
+
       <div className="container footer-bottom">
         <p>{t('footer.made', { year })}</p>
         <p className="footer-bottom__links">
           <span>UPI</span>
           <span>{t('footer.cod')}</span>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/data-security">Data security</Link>
           <Link to="/admin">{t('footer.admin')}</Link>
         </p>
       </div>

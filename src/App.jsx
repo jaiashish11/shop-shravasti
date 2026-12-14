@@ -7,6 +7,7 @@ import AdminApp from './pages/AdminApp';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Home from './pages/Home';
+import LegalPage from './pages/Legal';
 import Login from './pages/Login';
 import OrderDetail from './pages/OrderDetail';
 import OrderSuccess from './pages/OrderSuccess';
@@ -42,6 +43,8 @@ export default function App() {
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
         <Route path="track" element={<TrackOrder />} />
+        <Route path="privacy" element={<LegalPage topic="privacy" />} />
+        <Route path="data-security" element={<LegalPage topic="security" />} />
         <Route path="order-success/:id" element={<OrderSuccess />} />
         <Route
           path="account"

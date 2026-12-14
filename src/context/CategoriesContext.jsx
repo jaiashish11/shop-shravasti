@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { seedCategories } from '../data/categories';
 import {
+  deleteSharedCategory,
   fetchSharedCategories,
   saveAllSharedCategories,
   saveSharedCategory,
@@ -11,6 +12,7 @@ import { readJSON, writeJSON } from '../lib/storage';
 const CategoriesContext = createContext(null);
 const KEY = 'categories_v1';
 const SHARED_KEY = 'categories_shared_v1';
+const DELETED_KEY = 'deleted_categories_v1';
 const SEED_FIELDS = ['name', 'hindi', 'emoji', 'image', 'blurb'];
 
 const normalise = (category) => ({
@@ -28,8 +30,41 @@ function mergeSeed(stored) {
   if (!Array.isArray(stored) || stored.length === 0) return seedCategories.map(normalise);
   const list = stored.map(normalise);
   const existing = new Set(list.map((category) => category.id));
-  const missing = seedCategories.filter((category) => !existing.has(category.id));
+  // Deleted default categories must stay deleted after a refresh.
+  const deleted = new Set(readJSON(DELETED_KEY, []));
+  const missing = seedCategories.filter(
+    (category) => !existing.has(category.id) && !deleted.has(category.id),
+  );
   return missing.length ? [...list, ...missing.map(normalise)] : list;
+}
+
+function rememberDeleted(id) {
+  const deleted = new Set(readJSON(DELETED_KEY, []));
+  deleted.add(id);
+  writeJSON(DELETED_KEY, [...deleted]);
+}
+
+function forgetDeleted(id) {
+  const deleted = new Set(readJSON(DELETED_KEY, []));
+  if (deleted.delete(id)) writeJSON(DELETED_KEY, [...deleted]);
+}
+
+// The shared list is the source of truth. Remember any built-in category the
+// server no longer has so mergeSeed() cannot bring it back on another device;
+// clear the marker again if a later reset publishes the category.
+function syncDeletedMarkers(shared) {
+  const present = new Set(shared.map((category) => category.id));
+  const deleted = new Set(readJSON(DELETED_KEY, []));
+  let changed = false;
+  for (const seed of seedCategories) {
+    if (present.has(seed.id)) {
+      if (deleted.delete(seed.id)) changed = true;
+    } else if (!deleted.has(seed.id)) {
+      deleted.add(seed.id);
+      changed = true;
+    }
+  }
+  if (changed) writeJSON(DELETED_KEY, [...deleted]);
 }
 
 /**
@@ -91,6 +126,7 @@ export function CategoriesProvider({ children }) {
 
     const applyRemote = (shared) => {
       if (!active) return;
+      syncDeletedMarkers(shared);
       categoriesRef.current = shared;
       setCategories(shared);
       writeJSON(KEY, shared);
@@ -235,10 +271,45 @@ export function CategoriesProvider({ children }) {
       if (categoriesRef.current.some((item) => item.id === category.id)) {
         throw new Error('A category with this id already exists.');
       }
+      forgetDeleted(category.id);
       commit([...categoriesRef.current, normalise(category)], [category.id]);
     },
     [commit],
   );
+
+  const deleteCategory = useCallback((id) => {
+    const current = categoriesRef.current;
+    if (current.length <= 1) {
+      throw new Error('Keep at least one category on the storefront.');
+    }
+    const next = current.filter((category) => category.id !== id);
+    if (next.length === current.length) return;
+
+    rememberDeleted(id);
+    categoriesRef.current = next;
+    setCategories(next);
+    writeJSON(KEY, next);
+
+    savingRef.current = true;
+    setSync((currentSync) => ({ ...currentSync, status: 'saving', error: '' }));
+    // Delete only this category. Rewriting the whole list could overwrite
+    // newer names or photos saved by the seller on another device.
+    deleteSharedCategory(id)
+      .then(() => {
+        writeJSON(SHARED_KEY, true);
+        setSync({ status: 'live', error: '', at: Date.now() });
+      })
+      .catch((error) => {
+        setSync({
+          status: 'offline',
+          error: error.message || 'Could not delete this category from the website.',
+          at: 0,
+        });
+      })
+      .finally(() => {
+        savingRef.current = false;
+      });
+  }, []);
 
   const moveCategory = useCallback(
     (id, direction) => {
@@ -255,6 +326,7 @@ export function CategoriesProvider({ children }) {
 
   const resetCategories = useCallback(() => {
     const next = seedCategories.map(normalise);
+    writeJSON(DELETED_KEY, []);
     categoriesRef.current = next;
     setCategories(next);
     writeJSON(KEY, next);
@@ -304,6 +376,7 @@ export function CategoriesProvider({ children }) {
       getCategory,
       addCategory,
       updateCategory,
+      deleteCategory,
       moveCategory,
       resetCategories,
       sync,
@@ -314,6 +387,7 @@ export function CategoriesProvider({ children }) {
       getCategory,
       addCategory,
       updateCategory,
+      deleteCategory,
       moveCategory,
       resetCategories,
       sync,

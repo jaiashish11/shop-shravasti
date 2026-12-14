@@ -117,6 +117,17 @@ export default function ProductDetail() {
             <CategoryIcon category={category} className="product-detail__category-icon" />
             {category?.name}
           </span>
+          {product.imageCredit && (
+            <a
+              className="product-detail__credit"
+              href={product.imageCreditUrl || product.image}
+              target="_blank"
+              rel="noreferrer"
+              title={`Photo credit: ${product.imageCredit}`}
+            >
+              Photo: {product.imageCredit}
+            </a>
+          )}
           {off > 0 && <span className="badge badge--discount">{off}% off</span>}
           <div className="product-detail__media-note">
             <Icon name="leaf" size={15} />
