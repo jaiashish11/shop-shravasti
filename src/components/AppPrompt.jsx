@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icons';
+import { readJSON, writeJSON } from '../lib/storage';
+
+const INSTALL_PROMPT_SEEN_KEY = 'install_prompt_seen';
+const markInstallPromptSeen = () => writeJSON(INSTALL_PROMPT_SEEN_KEY, true);
 
 /**
  * PWA install + update affordance.
@@ -23,8 +27,10 @@ export default function AppPrompt() {
 
     const onBeforeInstall = (event) => {
       event.preventDefault();
+      if (readJSON(INSTALL_PROMPT_SEEN_KEY, false)) return;
       installRef.current = event;
       setInstallEvent(event);
+      markInstallPromptSeen();
     };
 
     const onInstallRequest = () => {
@@ -33,6 +39,7 @@ export default function AppPrompt() {
         installRef.current.userChoice?.finally(() => {
           installRef.current = null;
           setInstallEvent(null);
+          markInstallPromptSeen();
         });
       } else {
         setShowHelp(true);
@@ -86,6 +93,7 @@ export default function AppPrompt() {
     await installEvent.userChoice;
     installRef.current = null;
     setInstallEvent(null);
+    markInstallPromptSeen();
   };
 
   const reload = () => {
@@ -134,6 +142,7 @@ export default function AppPrompt() {
             setShowHelp(false);
             setInstallEvent(null);
             installRef.current = null;
+            markInstallPromptSeen();
           }}
           aria-label="Dismiss"
         >

@@ -129,7 +129,6 @@ export default function Footer() {
           <span>{t('footer.cod')}</span>
           <Link to="/privacy">Privacy</Link>
           <Link to="/data-security">Data security</Link>
-          <Link to="/admin">{t('footer.admin')}</Link>
         </p>
       </div>
     </footer>

@@ -4,8 +4,6 @@ import AppPrompt from './AppPrompt';
 import BottomNav from './BottomNav';
 import Footer from './Footer';
 import Header from './Header';
-import Icon from './Icons';
-import { store } from '../data/store';
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -27,16 +25,6 @@ export default function SiteLayout() {
       <main id="main">
         <Outlet />
       </main>
-      <a
-        className="whatsapp-fab"
-        href={store.whatsappUrl}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`Chat with Shop Shravasti on WhatsApp at ${store.phone}`}
-      >
-        <Icon name="whatsapp" size={26} />
-        <span>WhatsApp</span>
-      </a>
       <BottomNav />
       <Footer />
     </>

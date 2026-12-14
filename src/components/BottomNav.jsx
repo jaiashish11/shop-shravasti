@@ -34,11 +34,6 @@ export default function BottomNav() {
         ? t('appnav.account', null, 'Account')
         : t('header.login', null, 'Login'),
     },
-    {
-      to: '/admin',
-      icon: 'chart',
-      label: t('footer.admin', null, 'Admin'),
-    },
   ];
 
   return (
