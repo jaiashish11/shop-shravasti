@@ -1,0 +1,87 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Find app directory
+        id: app
+        run: |
+          if [ -d "shop-shravasti/android" ]; then
+            echo "dir=shop-shravasti" >> "$GITHUB_OUTPUT"
+          else
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-37"
+
+      - name: Install web dependencies
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: npm ci
+
+      - name: Build web app
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: npx cap sync android
+
+      - name: Build installable debug APK
+        working-directory: ${{ steps.app.outputs.dir }}/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Prepare APK
+        run: |
+          APP_DIR="${{ steps.app.outputs.dir }}"
+          cp "$APP_DIR/android/app/build/outputs/apk/debug/app-debug.apk" shop-shravasti.apk
+          ls -lh shop-shravasti.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shop-shravasti-apk
+          path: shop-shravasti.apk
+          if-no-files-found: error
+
+      - name: Publish APK to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Shop Shravasti Android app (latest)
+          body: |
+            Installable Android APK for Shop Shravasti.
+
+            Download `shop-shravasti.apk` and open it on an Android phone.
+            The app loads the live website, so catalogue and order updates arrive without a rebuild.
+          prerelease: false
+          files: shop-shravasti.apk
