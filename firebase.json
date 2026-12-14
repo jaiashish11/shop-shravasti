@@ -13,7 +13,7 @@
     ],
     "headers": [
       {
-        "source": "/apk/*.apk",
+        "source": "/apk/*.bin",
         "headers": [
           {
             "key": "Content-Type",

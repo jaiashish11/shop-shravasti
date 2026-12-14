@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $targetDir = Join-Path $root 'public\apk'
-$target = Join-Path $targetDir 'shop-shravasti.apk'
+$target = Join-Path $targetDir 'shop-shravasti.bin'
 
 New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
 
