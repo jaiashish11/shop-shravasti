@@ -172,6 +172,12 @@ const paths = {
       <path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" />
     </>
   ),
+  download: (
+    <>
+      <path d="M12 4v12m-4.5-4.5L12 16l4.5-4.5" />
+      <path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" />
+    </>
+  ),
 };
 
 export default function Icon({ name, size = 20, className = '', strokeWidth = 1.7, ...rest }) {

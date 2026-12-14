@@ -12,6 +12,8 @@ export const store = {
   address:
     'Jaiswal Vastralaya, Jaiswal General Store, Katra Bazar, Shravasti 271805, Uttar Pradesh, India',
   mapsUrl: 'https://maps.app.goo.gl/iboV657D4LhjUpEB7',
+  appDownloadUrl: 'https://shop-shravasti.web.app/apk/shop-shravasti.apk',
+  appInstallUrl: 'https://shop-shravasti.web.app',
   deliveryPromise: '15 minutes',
   freeDeliveryAbove: 199,
   deliveryFee: 25,

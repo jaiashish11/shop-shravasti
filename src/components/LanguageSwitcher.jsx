@@ -40,6 +40,7 @@ export default function LanguageSwitcher() {
       >
         <Icon name="globe" size={15} />
         <span className="lang-switch__label">Choose Language</span>
+        <span className="lang-switch__short">{current.short}</span>
         <Icon name="chevron" size={13} className="lang-switch__chevron" />
       </button>
 

@@ -19,6 +19,8 @@ export const DICTIONARY = {
     announce: {
       delivery: 'Delivered in {time} across Shravasti',
       free: 'Free delivery above ₹{amount}',
+      getApp: 'Get app',
+      downloadApp: 'Download the Shop Shravasti Android app',
     },
     appnav: {
       label: 'Quick navigation',
@@ -192,6 +194,8 @@ export const DICTIONARY = {
     announce: {
       delivery: 'श्रावस्ती में {time} में डिलीवरी',
       free: '₹{amount} से ऊपर मुफ़्त डिलीवरी',
+      getApp: 'ऐप पाएँ',
+      downloadApp: 'Shop Shravasti Android ऐप डाउनलोड करें',
     },
     appnav: {
       label: 'त्वरित नेविगेशन',
@@ -364,6 +368,8 @@ export const DICTIONARY = {
     announce: {
       delivery: 'จัดส่งทั่วชราวัสตีภายใน {time}',
       free: 'ฟรีค่าส่งเมื่อซื้อครบ ₹{amount}',
+      getApp: 'รับแอป',
+      downloadApp: 'ดาวน์โหลดแอป Android Shop Shravasti',
     },
     appnav: {
       label: 'การนำทางด่วน',
@@ -536,6 +542,8 @@ export const DICTIONARY = {
     announce: {
       delivery: 'ශ්‍රාවස්තිය පුරා {time} කින් බෙදාහැරේ',
       free: 'රු. {amount} ට වැඩි ඇණවුම්වලට නොමිලේ බෙදාහැරීම',
+      getApp: 'ඇප් එක ගන්න',
+      downloadApp: 'Shop Shravasti Android ඇප් එක බාගන්න',
     },
     appnav: {
       label: 'ඉක්මන් සංචාලනය',

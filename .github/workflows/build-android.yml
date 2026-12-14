@@ -73,15 +73,15 @@ jobs:
           path: shop-shravasti.apk
           if-no-files-found: error
 
-      - name: Publish APK to release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-latest
-          name: Shop Shravasti Android app (latest)
-          body: |
-            Installable Android APK for Shop Shravasti.
-
-            Download `shop-shravasti.apk` and open it on an Android phone.
-            The app loads the live website, so catalogue and order updates arrive without a rebuild.
-          prerelease: false
-          files: shop-shravasti.apk
+      - name: Publish APK to apk-build branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B apk-build
+          git add -f shop-shravasti.apk
+          if git diff --cached --quiet; then
+            echo "APK unchanged."
+          else
+            git commit -m "chore: update Android APK"
+          fi
+          git push origin apk-build --force

@@ -65,6 +65,15 @@ export default function Header() {
             {t('announce.free', { amount: store.freeDeliveryAbove })}
           </p>
           <div className="announcement__right">
+            <a
+              className="announcement__app"
+              href={store.appDownloadUrl}
+              download="Shop-Shravasti.apk"
+              aria-label={t('announce.downloadApp')}
+            >
+              <Icon name="download" size={13} />
+              <span>{t('announce.getApp')}</span>
+            </a>
             <p className="announcement__contact">
               <a href={`tel:${store.phoneHref}`}>
                 <Icon name="phone" size={14} /> {store.phone}
