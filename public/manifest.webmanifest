@@ -55,10 +55,10 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Seller panel",
-      "short_name": "Seller",
-      "description": "Manage listings and orders",
-      "url": "/admin/seller?source=pwa-shortcut",
+      "name": "My cart",
+      "short_name": "Cart",
+      "description": "Open your cart",
+      "url": "/cart?source=pwa-shortcut",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

@@ -2,7 +2,7 @@
    Network-first for our own HTML/assets so website updates reach the PWA and
    the Capacitor WebView quickly. Firestore, fonts and other cross-origin
    requests are never cached here. */
-const CACHE = 'shop-shravasti-shell-v1';
+const CACHE = 'shop-shravasti-shell-v2';
 const CORE = [
   '/',
   '/index.html',
