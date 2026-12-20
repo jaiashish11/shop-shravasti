@@ -3,6 +3,7 @@ import { seedCategories } from '../data/categories';
 import {
   deleteSharedCategory,
   fetchSharedCategories,
+  normaliseSubcategories,
   saveAllSharedCategories,
   saveSharedCategory,
   subscribeSharedCategories,
@@ -24,6 +25,7 @@ const normalise = (category) => ({
   blurb: category.blurb || '',
   tint: category.tint || '#eef7ee',
   accent: category.accent || '#2e7d32',
+  subcategories: normaliseSubcategories(category.subcategories),
 });
 
 function mergeSeed(stored) {

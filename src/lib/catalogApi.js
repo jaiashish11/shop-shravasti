@@ -20,6 +20,24 @@ import {
 
 const COLLECTION = 'categories';
 
+/** Keep sub categories as stable { id, name } pairs across Firestore round trips. */
+export function normaliseSubcategories(value) {
+  if (!Array.isArray(value)) return [];
+  const used = new Set();
+  return value
+    .map((item, index) => {
+      const name = String(item?.name ?? item ?? '')
+        .trim()
+        .slice(0, 60);
+      if (!name) return null;
+      let id = String(item?.id ?? '').trim() || `sub-${index + 1}`;
+      while (used.has(id)) id = `${id}-${index + 1}`;
+      used.add(id);
+      return { id, name };
+    })
+    .filter(Boolean);
+}
+
 function toFields(category, order) {
   return {
     id: String(category.id ?? ''),
@@ -30,6 +48,7 @@ function toFields(category, order) {
     blurb: String(category.blurb ?? ''),
     tint: String(category.tint ?? ''),
     accent: String(category.accent ?? ''),
+    subcategories: normaliseSubcategories(category.subcategories),
     order: Number(order) || 0,
   };
 }
@@ -45,6 +64,7 @@ function fromData(data) {
     blurb: value('blurb'),
     tint: value('tint') || '#eef7ee',
     accent: value('accent') || '#2e7d32',
+    subcategories: normaliseSubcategories(data.subcategories),
     order: Number(data.order) || 0,
   };
 }

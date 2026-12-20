@@ -66,12 +66,12 @@ function handleSignup_(body) {
 
   var name = esc_(body.name || 'Customer');
   var identifier = esc_(body.identifier || to);
-  var subject = 'Welcome to ' + STORE_NAME + ' - your account is ready';
+  var subject = 'Welcome to the ' + STORE_NAME + ' family - your account is ready';
   var preheader = 'Your Shop Shravasti account has been created successfully.';
   var html = layout_(
     preheader,
     '\
-      <h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;color:#1f2937;">Welcome to ' + esc_(STORE_NAME) + ', ' + name + '!</h1>\
+      <h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;color:#1f2937;">Welcome to the ' + esc_(STORE_NAME) + ' family, ' + name + '!</h1>\
       <p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Your account has been created successfully. You can now shop local essentials, place orders, and track deliveries from ' + esc_(STORE_NAME) + '.</p>\
       <div style="background:#f8faf7;border:1px solid #dbe7d8;border-radius:14px;padding:18px 20px;margin:22px 0;">\
         <p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#6b7a67;">Account details</p>\
@@ -182,7 +182,7 @@ function button_(label, url) {
 }
 
 function plainSignup_(body) {
-  return 'Welcome to ' + STORE_NAME + ', ' + (body.name || 'Customer') + '!\n\n' +
+  return 'Welcome to the ' + STORE_NAME + ' family, ' + (body.name || 'Customer') + '!\n\n' +
     'Your account has been created successfully.\n' +
     'Login ID: ' + (body.identifier || body.to || '') + '\n\n' +
     'Shop now: ' + STORE_URL + '/shop\n\n' +

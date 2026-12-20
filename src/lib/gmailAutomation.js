@@ -58,10 +58,10 @@ export async function sendSignupConfirmation(user) {
 
   const name = String(user?.name || 'Customer').trim();
   const identifier = String(user?.identifier || to).trim();
-  const subject = `Welcome to ${STORE_NAME} - your account is ready`;
+  const subject = `Welcome to the ${STORE_NAME} family - your account is ready`;
 
   const text = [
-    `Welcome to ${STORE_NAME}, ${name}!`,
+    `Welcome to the ${STORE_NAME} family, ${name}!`,
     '',
     'Your account has been created successfully. You can now shop local essentials, place orders, and track deliveries.',
     '',
@@ -74,7 +74,7 @@ export async function sendSignupConfirmation(user) {
   ].join('\n');
 
   const html = shell(
-    `Welcome to ${STORE_NAME}, ${name}!`,
+    `Welcome to the ${STORE_NAME} family, ${name}!`,
     `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Your account has been created successfully. You can now shop local essentials, place orders, and track deliveries from ${esc(STORE_NAME)}.</p>
      <div style="background:#f8faf7;border:1px solid #dbe7d8;border-radius:14px;padding:18px 20px;margin:22px 0;">
        <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#6b7a67;">Account details</p>

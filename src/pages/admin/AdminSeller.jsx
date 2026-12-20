@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
 import CategoryIcon from '../../components/CategoryIcon';
@@ -210,6 +210,15 @@ export default function AdminSeller() {
           >
             <Icon name="grid" size={15} /> Categories
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'subcategories'}
+            className={`seller-tab${tab === 'subcategories' ? ' is-active' : ''}`}
+            onClick={() => setTab('subcategories')}
+          >
+            <Icon name="grid" size={15} /> Sub Category
+          </button>
         </div>
       </div>
 
@@ -230,6 +239,8 @@ export default function AdminSeller() {
           onCancel={cancel}
           onEmail={emailTracking}
         />
+      ) : tab === 'subcategories' ? (
+        <SubCategoriesPanel />
       ) : (
         <CategoriesPanel />
       )}
@@ -436,6 +447,9 @@ function CategoriesPanel() {
                   <small>
                     {category.hindi ? `${category.hindi} · ` : ''}
                     {count} item{count === 1 ? '' : 's'}
+                    {Array.isArray(category.subcategories) && category.subcategories.length > 0
+                      ? ` · ${category.subcategories.length} sub`
+                      : ''}
                   </small>
                   <span>{category.blurb}</span>
                 </div>
@@ -598,6 +612,309 @@ function CategoriesPanel() {
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function SubCategoriesPanel() {
+  const { categories, updateCategory, sync, retrySync } = useCategories();
+  const { notify } = useToast();
+  const [selectedId, setSelectedId] = useState(categories[0]?.id || '');
+  const [drafts, setDrafts] = useState({});
+  const [newNames, setNewNames] = useState('');
+  const [checked, setChecked] = useState([]);
+  const [error, setError] = useState('');
+
+  const category = categories.find((item) => item.id === selectedId) || categories[0];
+  const subs = Array.isArray(category?.subcategories) ? category.subcategories : [];
+
+  useEffect(() => {
+    if (category && category.id !== selectedId) setSelectedId(category.id);
+  }, [category, selectedId]);
+
+  useEffect(() => {
+    setDrafts(Object.fromEntries(subs.map((sub) => [sub.id, sub.name])));
+    setChecked([]);
+    setNewNames('');
+    setError('');
+    // Sub category names are reset only when the seller switches category.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category?.id]);
+
+  const publish = (next, message) => {
+    try {
+      updateCategory(category.id, { subcategories: next });
+      notify(message);
+      setError('');
+      return true;
+    } catch (err) {
+      setError(err.message || 'Could not save these sub categories.');
+      return false;
+    }
+  };
+
+  const handleAdd = (event) => {
+    event.preventDefault();
+    const names = String(newNames)
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean);
+    if (!names.length) {
+      setError('Enter at least one sub category name.');
+      return;
+    }
+
+    const seen = new Set(subs.map((sub) => sub.name.toLowerCase()));
+    const additions = [];
+    for (const name of names) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const base = slugify(name) || makeId('sub', 4).toLowerCase();
+      let id = base;
+      let suffix = 2;
+      const usedIds = new Set([...subs, ...additions].map((sub) => sub.id));
+      while (usedIds.has(id)) {
+        id = `${base}-${suffix}`;
+        suffix += 1;
+      }
+      additions.push({ id, name });
+    }
+
+    if (!additions.length) {
+      setError('Those sub categories already exist under this category.');
+      return;
+    }
+    if (
+      publish(
+        [...subs, ...additions],
+        `${additions.length} sub categor${additions.length === 1 ? 'y' : 'ies'} added to ${category.name}.`,
+      )
+    ) {
+      setNewNames('');
+    }
+  };
+
+  const handleRename = (sub) => {
+    const name = String(drafts[sub.id] ?? sub.name).trim();
+    if (name.length < 2) {
+      setError('Sub category name must be at least 2 characters.');
+      return;
+    }
+    if (
+      subs.some(
+        (item) => item.id !== sub.id && item.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      setError('Another sub category already uses this name.');
+      return;
+    }
+    const next = subs.map((item) => (item.id === sub.id ? { ...item, name } : item));
+    if (publish(next, `“${name}” saved.`)) {
+      setDrafts((current) => ({ ...current, [sub.id]: name }));
+    }
+  };
+
+  const handleSaveAll = () => {
+    const seen = new Set();
+    const next = [];
+    for (const sub of subs) {
+      const name = String(drafts[sub.id] ?? sub.name).trim();
+      if (name.length < 2) {
+        setError('Every sub category name must be at least 2 characters.');
+        return;
+      }
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        setError('Sub category names must be unique.');
+        return;
+      }
+      seen.add(key);
+      next.push({ ...sub, name });
+    }
+    publish(next, 'All sub category names saved.');
+  };
+
+  const handleDelete = (ids) => {
+    const list = ids
+      .map((id) => subs.find((sub) => sub.id === id))
+      .filter(Boolean);
+    if (!list.length) return;
+    const label =
+      list.length === 1 ? `“${list[0].name}”` : `${list.length} sub categories`;
+    if (!window.confirm(`Delete ${label} from ${category.name}? This cannot be undone.`)) return;
+    const next = subs.filter((sub) => !ids.includes(sub.id));
+    if (publish(next, `${label} deleted from ${category.name}.`)) setChecked([]);
+  };
+
+  const toggleCheck = (id) => {
+    setChecked((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+  };
+
+  if (!category) return null;
+
+  return (
+    <div className="seller-subcategories-layout">
+      <section className="admin-panel seller-subcategory-panel">
+        <div className="admin-panel__head">
+          <div>
+            <h2>Sub categories</h2>
+            <p className="muted small">
+              Create, rename or delete multiple sub categories under each category.
+              Every change is published to the live website for all visitors.
+            </p>
+          </div>
+        </div>
+
+        <div
+          className={`seller-sync seller-sync--${sync.status}`}
+          role="status"
+          title={sync.error || ''}
+        >
+          <span className="seller-sync__dot" aria-hidden="true" />
+          {sync.status === 'loading' && <span>Connecting to the live store…</span>}
+          {sync.status === 'saving' && <span>Publishing to the live website…</span>}
+          {sync.status === 'live' && (
+            <span>
+              Live on the website for every visitor
+              {sync.at
+                ? ` · saved ${new Date(sync.at).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}`
+                : ''}
+            </span>
+          )}
+          {sync.status === 'offline' && (
+            <span>
+              Saved on this device, not yet on the website.{' '}
+              {sync.error ? <span className="seller-sync__error">{sync.error}</span> : null}{' '}
+              <button type="button" className="text-button" onClick={retrySync}>
+                Retry now
+              </button>
+            </span>
+          )}
+        </div>
+
+        <label className="field field--compact">
+          <span>Category</span>
+          <select value={category.id} onChange={(event) => setSelectedId(event.target.value)}>
+            {categories.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <form className="seller-subcategory-add" onSubmit={handleAdd}>
+          <label className="field">
+            <span>New sub categor{subs.length === 1 ? 'y' : 'ies'}</span>
+            <input
+              type="text"
+              value={newNames}
+              onChange={(event) => setNewNames(event.target.value)}
+              placeholder="e.g. Atta, Rice, Dal"
+            />
+          </label>
+          <button type="submit" className="btn btn--primary btn--sm">
+            <Icon name="plus" size={15} /> Add
+          </button>
+        </form>
+        <p className="fineprint">
+          Type several names separated by commas to create multiple sub categories at
+          once. Duplicate names are skipped automatically.
+        </p>
+
+        {error && (
+          <div className="form-alert" role="alert">
+            <Icon name="alert" size={16} /> {error}
+          </div>
+        )}
+
+        <div className="seller-subcategory-toolbar">
+          <label className="seller-subcategory-check">
+            <input
+              type="checkbox"
+              checked={subs.length > 0 && checked.length === subs.length}
+              onChange={(event) => setChecked(event.target.checked ? subs.map((sub) => sub.id) : [])}
+            />
+            <span>Select all</span>
+          </label>
+          <span className="fineprint">
+            {subs.length} sub categor{subs.length === 1 ? 'y' : 'ies'} under {category.name}
+          </span>
+          <button
+            type="button"
+            className="btn btn--ghost btn--xs"
+            onClick={handleSaveAll}
+            disabled={!subs.length}
+          >
+            <Icon name="check" size={13} /> Save all names
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--xs seller-category__delete"
+            onClick={() => handleDelete(checked)}
+            disabled={!checked.length}
+          >
+            <Icon name="trash" size={13} /> Delete selected
+          </button>
+        </div>
+
+        {subs.length ? (
+          <ul className="seller-subcategory-list">
+            {subs.map((sub, index) => (
+              <li key={sub.id} className="seller-subcategory">
+                <input
+                  type="checkbox"
+                  checked={checked.includes(sub.id)}
+                  onChange={() => toggleCheck(sub.id)}
+                  aria-label={`Select ${sub.name}`}
+                />
+                <span className="seller-subcategory__index">{index + 1}</span>
+                <input
+                  className="seller-subcategory__name"
+                  type="text"
+                  value={drafts[sub.id] ?? sub.name}
+                  onChange={(event) =>
+                    setDrafts((current) => ({ ...current, [sub.id]: event.target.value }))
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleRename(sub);
+                    }
+                  }}
+                  aria-label={`Rename ${sub.name}`}
+                />
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--xs"
+                  onClick={() => handleRename(sub)}
+                >
+                  <Icon name="check" size={13} /> Save
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--xs seller-category__delete"
+                  onClick={() => handleDelete([sub.id])}
+                  aria-label={`Delete ${sub.name}`}
+                >
+                  <Icon name="trash" size={13} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="seller-subcategory-empty">
+            No sub categories under <strong>{category.name}</strong> yet. Add one above to
+            start organising products.
+          </div>
+        )}
+      </section>
     </div>
   );
 }

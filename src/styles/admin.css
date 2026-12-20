@@ -2454,6 +2454,105 @@ a.share-btn:hover {
   line-height: 1.4;
 }
 
+.seller-subcategories-layout {
+  max-width: 980px;
+}
+
+.seller-subcategory-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.seller-subcategory-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.seller-subcategory-add .btn {
+  margin-bottom: 1px;
+}
+
+.seller-subcategory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--cream-200);
+  border-bottom: 1px solid var(--cream-200);
+}
+
+.seller-subcategory-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-700);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.seller-subcategory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seller-subcategory {
+  display: grid;
+  grid-template-columns: 18px 24px minmax(0, 1fr) auto auto;
+  gap: 9px;
+  align-items: center;
+  padding: 9px 10px;
+  border: 1px solid var(--cream-200);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.seller-subcategory__index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cream-100);
+  color: var(--ink-500);
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.seller-subcategory__name {
+  width: 100%;
+  min-width: 0;
+}
+
+.seller-subcategory-empty {
+  padding: 22px;
+  border: 1px dashed var(--cream-300);
+  border-radius: 11px;
+  background: var(--cream-100);
+  color: var(--ink-500);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .seller-subcategory-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seller-subcategory {
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  }
+
+  .seller-subcategory__index {
+    display: none;
+  }
+}
+
 @media (max-width: 1080px) {
   .seller-list-layout,
   .seller-categories-layout {
