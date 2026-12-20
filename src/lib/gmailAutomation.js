@@ -1,5 +1,7 @@
-﻿const WEBAPP_URL = (import.meta.env?.VITE_GMAIL_WEBAPP_URL || '').trim();
-const SHARED_KEY = (import.meta.env?.VITE_GMAIL_AUTOMATION_KEY || '').trim();
+﻿// Vite only statically replaces direct `import.meta.env.VITE_*` access.
+// Optional chaining here would leave the variables unreplaced in the built JS.
+const WEBAPP_URL = String(import.meta.env.VITE_GMAIL_WEBAPP_URL || '').trim();
+const SHARED_KEY = String(import.meta.env.VITE_GMAIL_AUTOMATION_KEY || '').trim();
 
 export const gmailAutomationConfigured = () => Boolean(WEBAPP_URL && SHARED_KEY);
 
