@@ -9,6 +9,7 @@ import {
   removeAddress as removeUserAddress,
   changePassword as changeUserPassword,
 } from '../lib/auth';
+import { sendSignupConfirmation } from '../lib/gmailAutomation';
 
 const AuthContext = createContext(null);
 
@@ -18,6 +19,11 @@ export function AuthProvider({ children }) {
   const signup = useCallback(async (payload) => {
     const nextUser = await signupUser(payload);
     setUser(nextUser);
+    // Automatic confirmation from shopshravasti@gmail.com (Google Apps Script/Gmail).
+    // Never block account creation if mail fails.
+    void sendSignupConfirmation(nextUser).catch((error) => {
+      console.warn('Signup confirmation email failed:', error);
+    });
     return nextUser;
   }, []);
 

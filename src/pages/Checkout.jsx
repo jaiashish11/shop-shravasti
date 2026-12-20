@@ -10,6 +10,7 @@ import { isValidPhone } from '../lib/format';
 import { formatMoney } from '../lib/format';
 import { notifyStoreOfNewOrder } from '../lib/notify';
 import { createOrder } from '../lib/orders';
+import { sendOrderConfirmation } from '../lib/gmailAutomation';
 
 const emptyForm = {
   label: 'Home',
@@ -112,7 +113,7 @@ export default function Checkout() {
     const customer = {
       name: address.name,
       phone: address.phone,
-      email: (useNewAddress ? form.email : user?.email || '').trim(),
+      email: (form.email || user?.email || '').trim(),
     };
 
     try {
@@ -142,6 +143,11 @@ export default function Checkout() {
       notify(`Order ${order.id} placed successfully.`);
       void notifyStoreOfNewOrder(order).catch(() => {
         /* the order is already saved locally */
+      });
+      // Automatic order confirmation from shopshravasti@gmail.com (Google Apps Script/Gmail).
+      // Never block checkout if mail fails.
+      void sendOrderConfirmation(order).catch((error) => {
+        console.warn('Order confirmation email failed:', error);
       });
       navigate(`/order-success/${order.id}`, { replace: true });
     } catch (err) {
