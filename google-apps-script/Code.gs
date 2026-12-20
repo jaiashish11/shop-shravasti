@@ -11,7 +11,7 @@
  * This uses GmailApp (Google Gmail service) only. No third-party mail service.
  */
 
-var SHARED_KEY = 'CHANGE_ME_TO_A_LONG_RANDOM_SECRET';
+var SHARED_KEY = 'https://script.google.com/macros/s/AKfycbw_bSRcWqN8IsUGjvVkkktxYSH27KGs5BDUo9vkJMbuzOa28xaCZ_o8g9WpUuJlWGEi/exec';
 var STORE_NAME = 'Shop Shravasti';
 var STORE_EMAIL = 'shopshravasti@gmail.com';
 var STORE_PHONE = '+91 78956 78378';

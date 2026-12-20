@@ -2,6 +2,8 @@
 // Optional chaining here would leave the variables unreplaced in the built JS.
 const WEBAPP_URL = String(import.meta.env.VITE_GMAIL_WEBAPP_URL || '').trim();
 const SHARED_KEY = String(import.meta.env.VITE_GMAIL_AUTOMATION_KEY || '').trim();
+const STORE_URL = 'https://shop-shravasti.web.app';
+const STORE_NAME = 'Shop Shravasti';
 
 export const gmailAutomationConfigured = () => Boolean(WEBAPP_URL && SHARED_KEY);
 
@@ -27,16 +29,63 @@ async function post(payload) {
   return { ok: true, ...data };
 }
 
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function shell(title, innerHtml) {
+  return `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f6f3;font-family:Arial,sans-serif;color:#1f2937;">
+    <div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e1e7de;border-radius:16px;padding:28px;">
+      <h1 style="margin:0 0 16px;font-size:24px;color:#1f2937;">${esc(title)}</h1>
+      ${innerHtml}
+      <p style="margin:24px 0 0;font-size:13px;color:#6b7280;">${esc(STORE_NAME)} · Jaiswal Vastralaya, Katra Bazar, Shravasti 271805, Uttar Pradesh</p>
+    </div>
+  </body></html>`;
+}
+
+function button(label, href) {
+  return `<p style="margin:24px 0 0;"><a href="${esc(href)}" style="display:inline-block;background:#2f6b3a;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700;">${esc(label)}</a></p>`;
+}
+
 export async function sendSignupConfirmation(user) {
   const to = String(user?.email || '').trim();
   if (!to) return { ok: false, skipped: true, message: 'No email address on account.' };
 
-  return post({
-    type: 'signup_confirmation',
-    to,
-    name: user?.name || 'Customer',
-    identifier: user?.identifier || to,
-  });
+  const name = String(user?.name || 'Customer').trim();
+  const identifier = String(user?.identifier || to).trim();
+  const subject = `Welcome to ${STORE_NAME} - your account is ready`;
+
+  const text = [
+    `Welcome to ${STORE_NAME}, ${name}!`,
+    '',
+    'Your account has been created successfully. You can now shop local essentials, place orders, and track deliveries.',
+    '',
+    `Name: ${name}`,
+    `Login ID: ${identifier}`,
+    '',
+    `Shop now: ${STORE_URL}/shop`,
+    '',
+    `If you did not create this account, please reply to this email.`,
+  ].join('\n');
+
+  const html = shell(
+    `Welcome to ${STORE_NAME}, ${name}!`,
+    `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Your account has been created successfully. You can now shop local essentials, place orders, and track deliveries from ${esc(STORE_NAME)}.</p>
+     <div style="background:#f8faf7;border:1px solid #dbe7d8;border-radius:14px;padding:18px 20px;margin:22px 0;">
+       <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#6b7a67;">Account details</p>
+       <p style="margin:0 0 6px;font-size:15px;color:#374151;"><strong>Name:</strong> ${esc(name)}</p>
+       <p style="margin:0;font-size:15px;color:#374151;"><strong>Login ID:</strong> ${esc(identifier)}</p>
+     </div>
+     ${button('Shop now', `${STORE_URL}/shop`)}
+     <p style="margin:22px 0 0;font-size:14px;color:#6b7280;">If you did not create this account, please reply to this email and we will help you.</p>`
+  );
+
+  return post({ to, subject, text, html, notifyOwner: false });
 }
 
 function orderPayload(order) {
@@ -59,7 +108,7 @@ function orderPayload(order) {
       .filter(Boolean)
       .join(', '),
     trackUrl:
-      (typeof window !== 'undefined' ? window.location.origin : 'https://shop-shravasti.web.app') +
+      (typeof window !== 'undefined' ? window.location.origin : STORE_URL) +
       `/track?order=${encodeURIComponent(order.id)}`,
     items: (order.items || []).map((item) => ({
       name: item.name,
@@ -74,5 +123,46 @@ function orderPayload(order) {
 export async function sendOrderConfirmation(order) {
   const to = String(order?.customer?.email || '').trim();
   if (!to) return { ok: false, skipped: true, message: 'No customer email on order.' };
-  return post({ type: 'order_confirmation', to, name: order?.customer?.name || 'Customer', order: orderPayload(order) });
+
+  const info = orderPayload(order);
+  const subject = `Order confirmed ${info.id} - ${STORE_NAME}`;
+
+  const lines = [
+    `Hi ${info.customerName},`,
+    '',
+    `We received your ${STORE_NAME} order ${info.id}.`,
+    '',
+    ...info.items.map((item) => `${item.qty} x ${item.name}${item.size ? ` (${item.size})` : ''} - ${item.lineTotal}`),
+    '',
+    `Total: ${info.total}`,
+    `Payment: ${info.payment}`,
+    `Delivery address: ${info.address}`,
+    '',
+    `Track your order: ${info.trackUrl}`,
+  ];
+  if (info.note) lines.push('', `Note: ${info.note}`);
+  const text = lines.join('\n');
+
+  const rows = info.items
+    .map(
+      (item) =>
+        `<tr><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;">${esc(item.name)}${item.size ? ` <span style="color:#6b7280;">(${esc(item.size)})</span>` : ''}</td><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;text-align:center;">${esc(item.qty)}</td><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;text-align:right;">${esc(item.lineTotal)}</td></tr>`
+    )
+    .join('');
+
+  const html = shell(
+    `Order confirmed ${esc(info.id)}`,
+    `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Hi ${esc(info.customerName)}, we received your ${esc(STORE_NAME)} order.</p>
+     <table style="width:100%;border-collapse:collapse;margin:18px 0;">
+       <thead><tr><th align="left" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Item</th><th align="center" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Qty</th><th align="right" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Amount</th></tr></thead>
+       <tbody>${rows}</tbody>
+     </table>
+     <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Total:</strong> ${esc(info.total)}</p>
+     <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Payment:</strong> ${esc(info.payment)}</p>
+     <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Deliver to:</strong> ${esc(info.address)}</p>
+     ${info.note ? `<p style="margin:8px 0;font-size:14px;color:#6b7280;"><strong>Note:</strong> ${esc(info.note)}</p>` : ''}
+     ${button('Track order', info.trackUrl)}`
+  );
+
+  return post({ to, subject, text, html, notifyOwner: false });
 }
