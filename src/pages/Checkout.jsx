@@ -8,7 +8,6 @@ import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { isValidPhone } from '../lib/format';
 import { formatMoney } from '../lib/format';
-import { notifyStoreOfNewOrder } from '../lib/notify';
 import { createOrder } from '../lib/orders';
 import { sendOrderConfirmation } from '../lib/gmailAutomation';
 
@@ -61,6 +60,11 @@ export default function Checkout() {
     setForm((current) => ({ ...current, [key]: event.target.value }));
 
   const validate = () => {
+    const email = (form.email || user?.email || '').trim();
+    if (!email) return 'Enter your email address to receive the order confirmation.';
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) {
+      return 'Enter a valid email address.';
+    }
     if (!useNewAddress && selectedAddress) {
       if (!selectedAddress.name?.trim() || !isValidPhone(selectedAddress.phone)) {
         return 'This saved address is missing a valid receiver name or phone number. Please add a new address.';
@@ -68,9 +72,6 @@ export default function Checkout() {
     } else {
       if (form.name.trim().length < 2) return 'Please enter the receiver’s full name.';
       if (!isValidPhone(form.phone)) return 'Enter a valid 10-digit mobile number.';
-      if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.email.trim())) {
-        return 'Enter a valid email address, or leave it blank.';
-      }
       if (form.line1.trim().length < 5) return 'Please enter your house or street address.';
       if (!/^\d{6}$/.test(form.pincode.trim())) return 'Enter a valid 6-digit pincode.';
       if (!store.areas.includes(form.area)) return 'Please choose a delivery area.';
@@ -141,13 +142,10 @@ export default function Checkout() {
 
       clear();
       notify(`Order ${order.id} placed successfully.`);
-      void notifyStoreOfNewOrder(order).catch(() => {
-        /* the order is already saved locally */
-      });
-      // Automatic order confirmation from shopshravasti@gmail.com (Google Apps Script/Gmail).
-      // Never block checkout if mail fails.
+      // One Google Apps Script call sends both the customer confirmation and
+      // the store owner alert from shopshravasti@gmail.com. Never block checkout.
       void sendOrderConfirmation(order).catch((error) => {
-        console.warn('Order confirmation email failed:', error);
+        console.warn('Order emails failed:', error);
       });
       navigate(`/order-success/${order.id}`, { replace: true });
     } catch (err) {
@@ -232,13 +230,14 @@ export default function Checkout() {
               </label>
             </div>
             <label className="field">
-              <span>Email (optional, for a copy of the bill)</span>
+              <span>Email (required, for your order confirmation)</span>
               <input
                 type="email"
                 value={form.email}
                 onChange={update('email')}
                 placeholder="you@example.com"
                 autoComplete="email"
+                required
               />
             </label>
           </section>

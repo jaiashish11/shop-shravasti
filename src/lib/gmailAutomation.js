@@ -4,6 +4,7 @@ const WEBAPP_URL = String(import.meta.env.VITE_GMAIL_WEBAPP_URL || '').trim();
 const SHARED_KEY = String(import.meta.env.VITE_GMAIL_AUTOMATION_KEY || '').trim();
 const STORE_URL = 'https://shop-shravasti.web.app';
 const STORE_NAME = 'Shop Shravasti';
+const STORE_ALERT_EMAIL = 'shopshravasti@gmail.com';
 
 export const gmailAutomationConfigured = () => Boolean(WEBAPP_URL && SHARED_KEY);
 
@@ -120,19 +121,28 @@ function orderPayload(order) {
   };
 }
 
+async function safePost(payload) {
+  try {
+    return await post(payload);
+  } catch (error) {
+    return { ok: false, error: error?.message || 'Could not send email.' };
+  }
+}
+
 export async function sendOrderConfirmation(order) {
   const to = String(order?.customer?.email || '').trim();
-  if (!to) return { ok: false, skipped: true, message: 'No customer email on order.' };
-
   const info = orderPayload(order);
-  const subject = `Order confirmed ${info.id} - ${STORE_NAME}`;
 
-  const lines = [
+  const customerSubject = `Order confirmed ${info.id} - ${STORE_NAME}`;
+  const customerLines = [
     `Hi ${info.customerName},`,
     '',
-    `We received your ${STORE_NAME} order ${info.id}.`,
+    `We received your ${STORE_NAME} order ${info.id}. Thank you for shopping with us.`,
     '',
-    ...info.items.map((item) => `${item.qty} x ${item.name}${item.size ? ` (${item.size})` : ''} - ${item.lineTotal}`),
+    ...info.items.map(
+      (item) =>
+        `${item.qty} x ${item.name}${item.size ? ` (${item.size})` : ''} - ${item.lineTotal}`,
+    ),
     '',
     `Total: ${info.total}`,
     `Payment: ${info.payment}`,
@@ -140,19 +150,20 @@ export async function sendOrderConfirmation(order) {
     '',
     `Track your order: ${info.trackUrl}`,
   ];
-  if (info.note) lines.push('', `Note: ${info.note}`);
-  const text = lines.join('\n');
+  if (info.note) customerLines.push('', `Note: ${info.note}`);
+  customerLines.push('', `— ${STORE_NAME}, ${STORE_URL}`);
+  const customerText = customerLines.join('\n');
 
   const rows = info.items
     .map(
       (item) =>
-        `<tr><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;">${esc(item.name)}${item.size ? ` <span style="color:#6b7280;">(${esc(item.size)})</span>` : ''}</td><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;text-align:center;">${esc(item.qty)}</td><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;text-align:right;">${esc(item.lineTotal)}</td></tr>`
+        `<tr><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;">${esc(item.name)}${item.size ? ` <span style="color:#6b7280;">(${esc(item.size)})</span>` : ''}</td><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;text-align:center;">${esc(item.qty)}</td><td style="padding:10px 0;border-bottom:1px solid #ecefe9;font-size:14px;text-align:right;">${esc(item.lineTotal)}</td></tr>`,
     )
     .join('');
 
-  const html = shell(
+  const customerHtml = shell(
     `Order confirmed ${esc(info.id)}`,
-    `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Hi ${esc(info.customerName)}, we received your ${esc(STORE_NAME)} order.</p>
+    `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Hi ${esc(info.customerName)}, we received your ${esc(STORE_NAME)} order. Thank you for shopping with us.</p>
      <table style="width:100%;border-collapse:collapse;margin:18px 0;">
        <thead><tr><th align="left" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Item</th><th align="center" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Qty</th><th align="right" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Amount</th></tr></thead>
        <tbody>${rows}</tbody>
@@ -164,5 +175,66 @@ export async function sendOrderConfirmation(order) {
      ${button('Track order', info.trackUrl)}`
   );
 
-  return post({ to, subject, text, html, notifyOwner: false });
+  const ownerSubject = `New order ${info.id} - ${info.total} - ${STORE_NAME}`;
+  const ownerLines = [
+    `New order ${info.id} on ${STORE_NAME}`,
+    '',
+    `Customer: ${info.customerName}`,
+    `Phone: ${info.customerPhone || '—'}`,
+    `Email: ${to || 'Not provided'}`,
+    `Placed: ${info.placedAt || '—'}`,
+    `Payment: ${info.payment || '—'}`,
+    `Total: ${info.total}`,
+    '',
+    'Items ordered',
+    ...info.items.map(
+      (item) =>
+        `- ${item.qty} x ${item.name}${item.size ? ` (${item.size})` : ''} - ${item.lineTotal}`,
+    ),
+    '',
+    `Delivery address: ${info.address || '—'}`,
+    `Tracking page: ${info.trackUrl}`,
+  ];
+  if (info.note) ownerLines.push('', `Customer note: ${info.note}`);
+  const ownerText = ownerLines.join('\n');
+
+  const ownerHtml = shell(
+    `New order ${esc(info.id)}`,
+    `<p style="margin:0 0 14px;font-size:15px;color:#374151;"><strong>Customer:</strong> ${esc(info.customerName)}</p>
+     <p style="margin:0 0 8px;font-size:14px;color:#4b5563;"><strong>Phone:</strong> ${esc(info.customerPhone || '—')}<br><strong>Email:</strong> ${esc(to || 'Not provided')}<br><strong>Placed:</strong> ${esc(info.placedAt || '—')}<br><strong>Payment:</strong> ${esc(info.payment || '—')}</p>
+     <table style="width:100%;border-collapse:collapse;margin:18px 0;">
+       <thead><tr><th align="left" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Item</th><th align="center" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Qty</th><th align="right" style="font-size:12px;color:#6b7280;border-bottom:2px solid #e1e7de;padding:8px 0;">Amount</th></tr></thead>
+       <tbody>${rows}</tbody>
+     </table>
+     <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Total:</strong> ${esc(info.total)}</p>
+     <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Deliver to:</strong> ${esc(info.address || '—')}</p>
+     ${info.note ? `<p style="margin:8px 0;font-size:14px;color:#6b7280;"><strong>Customer note:</strong> ${esc(info.note)}</p>` : ''}
+     ${button('Open tracking page', info.trackUrl)}`
+  );
+
+  // The Google Script requires a real "to" address even for owner alerts, so
+  // the owner copy is sent as a normal email to the store Gmail address.
+  const customerResult = to
+    ? await safePost({
+        to,
+        subject: customerSubject,
+        text: customerText,
+        html: customerHtml,
+        notifyOwner: false,
+      })
+    : { ok: false, skipped: true, message: 'No customer email on order.' };
+
+  const ownerResult = await safePost({
+    to: STORE_ALERT_EMAIL,
+    subject: ownerSubject,
+    text: ownerText,
+    html: ownerHtml,
+    notifyOwner: false,
+  });
+
+  return {
+    ok: ownerResult.ok && (customerResult.ok || customerResult.skipped),
+    customer: customerResult,
+    owner: ownerResult,
+  };
 }

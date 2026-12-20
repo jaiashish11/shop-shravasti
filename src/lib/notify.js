@@ -4,7 +4,7 @@ import { readJSON, writeJSON } from './storage';
 
 export const STORE_ALERT_EMAIL = 'SHOPSHRAVASTI@GMAIL.COM';
 export const CUSTOMER_EMAIL_NOTE =
-  'Customer emails use FormSubmit (free) unless EmailJS keys are set. The first email to a new address may ask the recipient to confirm once.';
+  'New-order confirmations are sent from shopshravasti@gmail.com through Google Apps Script. Later tracking emails may use FormSubmit unless EmailJS keys are set.';
 
 const LOG_KEY = 'notifications_v1';
 const MAX_LOG = 100;
