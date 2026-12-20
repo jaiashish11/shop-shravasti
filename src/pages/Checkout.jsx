@@ -10,6 +10,7 @@ import { isValidPhone } from '../lib/format';
 import { formatMoney } from '../lib/format';
 import { createOrder } from '../lib/orders';
 import { sendOrderConfirmation } from '../lib/gmailAutomation';
+import { sendOrderSMS } from '../lib/smsAutomation';
 
 const emptyForm = {
   label: 'Home',
@@ -146,6 +147,10 @@ export default function Checkout() {
       // the store owner alert from shopshravasti@gmail.com. Never block checkout.
       void sendOrderConfirmation(order).catch((error) => {
         console.warn('Order emails failed:', error);
+      });
+      // SMS order confirmation on the registered mobile number.
+      void sendOrderSMS(order).catch((error) => {
+        console.warn('Order SMS failed:', error);
       });
       navigate(`/order-success/${order.id}`, { replace: true });
     } catch (err) {

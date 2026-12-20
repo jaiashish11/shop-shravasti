@@ -10,6 +10,7 @@ import {
   changePassword as changeUserPassword,
 } from '../lib/auth';
 import { sendSignupConfirmation } from '../lib/gmailAutomation';
+import { sendSignupSMS } from '../lib/smsAutomation';
 
 const AuthContext = createContext(null);
 
@@ -23,6 +24,10 @@ export function AuthProvider({ children }) {
     // Never block account creation if mail fails.
     void sendSignupConfirmation(nextUser).catch((error) => {
       console.warn('Signup confirmation email failed:', error);
+    });
+    // SMS welcome on the registered mobile number. Never block signup if it fails.
+    void sendSignupSMS(nextUser).catch((error) => {
+      console.warn('Signup SMS failed:', error);
     });
     return nextUser;
   }, []);
