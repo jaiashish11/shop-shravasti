@@ -7,8 +7,14 @@ import { useAuth } from '../context/AuthContext';
 import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney } from '../lib/format';
 import { findGuestOrder } from '../lib/orders';
+import { useSeo } from '../lib/seo';
 
 export default function TrackOrder() {
+  useSeo({
+    title: 'Track Your Order in Shravasti',
+    description: 'Track your Shop Shravasti order anytime with your order ID and phone number. Live delivery updates across Shravasti, Ikauna and nearby areas.',
+    path: '/track',
+  });
   const { user } = useAuth();
   const allOrders = useOrders();
   const [params] = useSearchParams();

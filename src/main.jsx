@@ -15,6 +15,7 @@ import './styles/shop.css';
 import './styles/admin.css';
 import './styles/flipkart.css';
 import './styles/app-shell.css';
+import './styles/seo.css';
 
 startOrdersSync();
 

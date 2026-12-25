@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import CategoryIcon from '../components/CategoryIcon';
 import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icons';
+import LocalSeo from '../components/LocalSeo';
 import ProductCard from '../components/ProductCard';
 import { useAuth } from '../context/AuthContext';
 import { useCategories } from '../context/CategoriesContext';
@@ -9,6 +10,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useProducts } from '../context/ProductsContext';
 import { store } from '../data/store';
 import { discountPercent } from '../lib/format';
+import { useSeo } from '../lib/seo';
 
 const testimonials = [
   {
@@ -39,6 +41,11 @@ export default function Home() {
   const { categories } = useCategories();
   const { t, categoryName, categoryBlurb } = useLanguage();
   const { user } = useAuth();
+  useSeo({
+    title: 'Online Shopping, Grocery, Hotel & Real Estate in Shravasti',
+    description: 'Shop Shravasti is your local store for grocery, clothes, pooja items, souvenirs, hotel booking and real estate in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Order from Katra Bazar, Shravasti.',
+    path: '/',
+  });
 
   const bestsellers = products.filter((product) => product.popular).slice(0, 8);
   const souvenirs = products.filter((product) => product.category === 'souvenirs').slice(0, 4);
@@ -312,6 +319,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <LocalSeo />
 
       <section className="visit-band">
         <div className="container">

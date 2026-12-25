@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icon from '../components/Icons';
 import { store } from '../data/store';
+import { useSeo } from '../lib/seo';
 
 const EFFECTIVE = '14 December 2026';
 
@@ -21,6 +22,11 @@ const Section = ({ id, title, children }) => (
  */
 export function LegalPage({ topic = 'privacy' }) {
   const location = useLocation();
+  useSeo({
+    title: topic === 'security' ? 'User Data Security' : 'Privacy Policy',
+    description: 'How Shop Shravasti collects, uses and protects customer data in accordance with India’s DPDP Act 2023 and IT Rules 2021.',
+    path: topic === 'security' ? '/data-security' : '/privacy',
+  });
 
   useEffect(() => {
     if (location.hash) {
@@ -47,7 +53,7 @@ export function LegalPage({ topic = 'privacy' }) {
         </p>
         <p className="legal__meta">
           Effective from {EFFECTIVE} · Last updated {EFFECTIVE} · Applies to
-          shop-shravasti.web.app and our WhatsApp/SMS order updates
+          shopshravasti.ikauna.in, shop-shravasti.web.app and our WhatsApp/SMS order updates
         </p>
       </header>
 

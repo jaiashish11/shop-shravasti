@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import EmptyState from '../components/EmptyState';
-import CategoryIcon from '../components/CategoryIcon';
-import Icon from '../components/Icons';
-import ProductCard from '../components/ProductCard';
-import { useCategories } from '../context/CategoriesContext';
-import { useLanguage } from '../context/LanguageContext';
-import { useProducts } from '../context/ProductsContext';
-import { discountPercent } from '../lib/format';
+﻿import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import EmptyState from "../components/EmptyState";
+import CategoryIcon from "../components/CategoryIcon";
+import Icon from "../components/Icons";
+import ProductCard from "../components/ProductCard";
+import { useCategories } from "../context/CategoriesContext";
+import { useLanguage } from "../context/LanguageContext";
+import { useProducts } from "../context/ProductsContext";
+import { discountPercent } from "../lib/format";
+import { useSeo } from "../lib/seo";
 
 export default function Shop() {
   const { products } = useProducts();
@@ -16,74 +17,115 @@ export default function Shop() {
   const [params, setParams] = useSearchParams();
 
   const sortOptions = [
-    { value: 'popular', label: t('shop.sortPopular') },
-    { value: 'price-low', label: t('shop.sortPriceLow') },
-    { value: 'price-high', label: t('shop.sortPriceHigh') },
-    { value: 'discount', label: t('shop.sortDiscount') },
-    { value: 'rating', label: t('shop.sortRating') },
+    { value: "popular", label: t("shop.sortPopular") },
+    { value: "price-low", label: t("shop.sortPriceLow") },
+    { value: "price-high", label: t("shop.sortPriceHigh") },
+    { value: "discount", label: t("shop.sortDiscount") },
+    { value: "rating", label: t("shop.sortRating") },
   ];
 
-  const categoryId = params.get('category') || 'all';
-  const query = (params.get('q') || '').trim();
-  const sort = params.get('sort') || 'popular';
-  const offersOnly = params.get('offers') === '1';
-  const travellerOnly = params.get('traveller') === '1';
+  const categoryId = params.get("category") || "all";
+  const query = (params.get("q") || "").trim();
+  const area = (params.get("area") || "").trim();
+  const sort = params.get("sort") || "popular";
+  const offersOnly = params.get("offers") === "1";
+  const travellerOnly = params.get("traveller") === "1";
   const category = getCategory(categoryId);
+
+  const seo = useMemo(() => {
+    if (area) {
+      return {
+        title: `Shop near me in ${area} - Grocery, Shopping, Hotel & Property`,
+        description: `Shop Shravasti serves customers in ${area} and nearby towns with groceries, clothes, pooja items, souvenirs, hotel booking and real estate enquiries. Order online from Katra Bazar, Shravasti.`,
+        path: `/shop?area=${encodeURIComponent(area)}`,
+      };
+    }
+    if (categoryId === "hotel") {
+      return {
+        title: "Hotel & Travel Booking in Shravasti, Ikauna",
+        description: "Book hotels, dharamshalas, taxis and travel in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich with Shop Shravasti. Local help for visitors to Shravasti.",
+        path: "/shop?category=hotel",
+      };
+    }
+    if (categoryId === "realestate") {
+      return {
+        title: "Real Estate & Property in Shravasti, Ikauna, Balrampur",
+        description: "Find homes, land, plots and shops for sale or rent in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Contact Shop Shravasti for local property enquiries.",
+        path: "/shop?category=realestate",
+      };
+    }
+    if (query) {
+      return {
+        title: `Buy ${query} in Shravasti`,
+        description: `Search results for ${query} on Shop Shravasti. Order local essentials in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`,
+        path: `/shop?q=${encodeURIComponent(query)}`,
+      };
+    }
+    if (category) {
+      return {
+        title: `${category.name} in Shravasti, Ikauna & Nearby`,
+        description: `Buy ${category.name.toLowerCase()} from Shop Shravasti. Local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. ${category.blurb || ""}`,
+        path: `/shop?category=${categoryId}`,
+      };
+    }
+    return {
+      title: "Shop Online in Shravasti - Grocery, Clothes, Pooja, Hotel & Real Estate",
+      description: "Browse Shop Shravasti for groceries, snacks, clothing, pooja items, souvenirs, hotel booking and real estate in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.",
+      path: "/shop",
+    };
+  }, [categoryId, category, query, area]);
+
+  useSeo(seo);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(params);
-    if (!value || value === 'all' || value === 'popular') next.delete(key);
+    if (!value || value === "all" || value === "popular") next.delete(key);
     else next.set(key, value);
     setParams(next);
   };
 
   const toggleParam = (key) => {
     const next = new URLSearchParams(params);
-    if (next.get(key) === '1') next.delete(key);
-    else next.set(key, '1');
+    if (next.get(key) === "1") next.delete(key);
+    else next.set(key, "1");
     setParams(next);
   };
 
   const filtered = useMemo(() => {
     let list = [...products];
-    if (categoryId !== 'all') {
+    if (categoryId !== "all") {
       list = list.filter((product) => product.category === categoryId);
     }
     if (query) {
       const needle = query.toLowerCase();
       list = list.filter((product) => {
-        const categoryName = getCategory(product.category)?.name || '';
+        const name = getCategory(product.category)?.name || "";
         return (
           product.name.toLowerCase().includes(needle) ||
           product.unit.toLowerCase().includes(needle) ||
           product.desc.toLowerCase().includes(needle) ||
-          categoryName.toLowerCase().includes(needle)
+          name.toLowerCase().includes(needle)
         );
       });
     }
     if (offersOnly) {
-      list = list.filter(
-        (product) => discountPercent(product.price, product.mrp) > 0,
-      );
+      list = list.filter((product) => discountPercent(product.price, product.mrp) > 0);
     }
     if (travellerOnly) {
       list = list.filter((product) => product.traveller);
     }
 
     switch (sort) {
-      case 'price-low':
+      case "price-low":
         list.sort((a, b) => a.price - b.price);
         break;
-      case 'price-high':
+      case "price-high":
         list.sort((a, b) => b.price - a.price);
         break;
-      case 'discount':
-        list.sort(
-          (a, b) =>
-            discountPercent(b.price, b.mrp) - discountPercent(a.price, a.mrp),
-        );
+      case "discount":
+        list.sort((a, b) => discountPercent(b.price, b.mrp) - discountPercent(a.price, a.mrp));
         break;
-      case 'rating':
+      case "rating":
         list.sort((a, b) => b.rating - a.rating);
         break;
       default:
@@ -95,34 +137,40 @@ export default function Shop() {
   }, [products, categoryId, query, sort, offersOnly, travellerOnly, getCategory]);
 
   const clearFilters = () => setParams(new URLSearchParams());
-
-  const hasFilters =
-    categoryId !== 'all' || query || offersOnly || travellerOnly || sort !== 'popular';
+  const hasFilters = categoryId !== "all" || query || area || offersOnly || travellerOnly || sort !== "popular";
 
   return (
     <>
       <div className="page-banner">
         <div className="container">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/">{t('shop.home')}</Link>
+            <Link to="/">{t("shop.home")}</Link>
             <span aria-hidden="true">/</span>
-            <span>{category ? categoryName(category) : t('shop.allProducts')}</span>
+            <span>{category ? categoryName(category) : t("shop.allProducts")}</span>
           </nav>
           <div className="page-banner__row">
             <div>
               <h1>
-                {query
-                  ? t('shop.resultsFor', { query })
-                  : category
-                    ? categoryName(category)
-                    : t('shop.fullShelf')}
+                {area
+                  ? `Shopping in ${area}`
+                  : query
+                    ? t("shop.resultsFor", { query })
+                    : category
+                      ? categoryName(category)
+                      : t("shop.fullShelf")}
               </h1>
-              <p>{category ? categoryBlurb(category) : t('shop.allBlurb')}</p>
+              <p>
+                {area
+                  ? `Shop Shravasti brings grocery, clothing, pooja essentials, souvenirs, hotel booking and real estate enquiries to ${area} and nearby areas from Katra Bazar, Shravasti.`
+                  : category
+                    ? categoryBlurb(category)
+                    : t("shop.allBlurb")}
+              </p>
             </div>
             <span className="page-banner__count">
               {filtered.length === 1
-                ? t('shop.itemOne', { count: filtered.length })
-                : t('shop.items', { count: filtered.length })}
+                ? t("shop.itemOne", { count: filtered.length })
+                : t("shop.items", { count: filtered.length })}
             </span>
           </div>
         </div>
@@ -131,15 +179,15 @@ export default function Shop() {
       <div className="container shop-layout section section--flush">
         <aside className="shop-sidebar" aria-label="Product filters">
           <div className="filter-block">
-            <h2>{t('shop.categories')}</h2>
+            <h2>{t("shop.categories")}</h2>
             <ul className="filter-list">
               <li>
                 <button
                   type="button"
-                  className={categoryId === 'all' ? 'is-active' : ''}
-                  onClick={() => updateParam('category', 'all')}
+                  className={categoryId === "all" ? "is-active" : ""}
+                  onClick={() => updateParam("category", "all")}
                 >
-                  <span aria-hidden="true">🧺</span> {t('shop.allProducts')}
+                  <span aria-hidden="true">🛍️</span> {t("shop.allProducts")}
                   <small>{products.length}</small>
                 </button>
               </li>
@@ -149,10 +197,10 @@ export default function Shop() {
                   <li key={item.id}>
                     <button
                       type="button"
-                      className={categoryId === item.id ? 'is-active' : ''}
-                      onClick={() => updateParam('category', item.id)}
+                      className={categoryId === item.id ? "is-active" : ""}
+                      onClick={() => updateParam("category", item.id)}
                     >
-                      <CategoryIcon category={item} className="filter-list__icon" />{' '}
+                      <CategoryIcon category={item} className="filter-list__icon" />{" "}
                       {categoryName(item)}
                       <small>{count}</small>
                     </button>
@@ -163,30 +211,22 @@ export default function Shop() {
           </div>
 
           <div className="filter-block">
-            <h2>{t('shop.refine')}</h2>
+            <h2>{t("shop.refine")}</h2>
             <label className="check-row">
-              <input
-                type="checkbox"
-                checked={offersOnly}
-                onChange={() => toggleParam('offers')}
-              />
-              <span>{t('shop.onlyDiscount')}</span>
+              <input type="checkbox" checked={offersOnly} onChange={() => toggleParam("offers")} />
+              <span>{t("shop.onlyDiscount")}</span>
             </label>
             <label className="check-row">
-              <input
-                type="checkbox"
-                checked={travellerOnly}
-                onChange={() => toggleParam('traveller')}
-              />
-              <span>{t('shop.travellerFav')}</span>
+              <input type="checkbox" checked={travellerOnly} onChange={() => toggleParam("traveller")} />
+              <span>{t("shop.travellerFav")}</span>
             </label>
           </div>
 
           <div className="filter-note">
             <Icon name="leaf" size={18} />
             <p>
-              {t('shop.cantFindA')} <a href="tel:+917895678378">+91 78956 78378</a>{' '}
-              {t('shop.cantFindB')}
+              {t("shop.cantFindA")} <a href="tel:+917895678378">+91 78956 78378</a>{" "}
+              {t("shop.cantFindB")}
             </p>
           </div>
         </aside>
@@ -194,18 +234,16 @@ export default function Shop() {
         <div className="shop-main">
           <div className="shop-toolbar">
             <div className="shop-toolbar__left">
-              <span className="muted small">
-                {t('shop.showing', { count: filtered.length })}
-              </span>
+              <span className="muted small">{t("shop.showing", { count: filtered.length })}</span>
               {hasFilters && (
                 <button type="button" className="text-button" onClick={clearFilters}>
-                  {t('shop.clearAll')}
+                  {t("shop.clearAll")}
                 </button>
               )}
             </div>
             <label className="sort-select">
-              <span>{t('shop.sortBy')}</span>
-              <select value={sort} onChange={(event) => updateParam('sort', event.target.value)}>
+              <span>{t("shop.sortBy")}</span>
+              <select value={sort} onChange={(event) => updateParam("sort", event.target.value)}>
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -218,9 +256,9 @@ export default function Shop() {
           {filtered.length === 0 ? (
             <EmptyState
               icon="search"
-              title={t('shop.emptyTitle')}
-              text={t('shop.emptyText')}
-              actionLabel={t('shop.clearFilters')}
+              title={t("shop.emptyTitle")}
+              text={t("shop.emptyText")}
+              actionLabel={t("shop.clearFilters")}
               onAction={clearFilters}
             />
           ) : (

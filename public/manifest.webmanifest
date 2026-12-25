@@ -1,7 +1,7 @@
-{
-  "name": "Shop Shravasti — श्रावस्ती की अपनी दुकान",
+﻿{
+  "name": "Shop Shravasti - Grocery, Shopping, Hotel & Real Estate in Shravasti",
   "short_name": "Shop Shravasti",
-  "description": "Everyday essentials, sacred keepsakes, hotel and travel bookings from Shop Shravasti, delivered across Shravasti.",
+  "description": "Shop Shravasti local online store for grocery, clothes, pooja items, souvenirs, hotel booking and real estate in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",
@@ -10,56 +10,19 @@
   "orientation": "any",
   "background_color": "#f1f3f6",
   "theme_color": "#6b1522",
-  "lang": "en",
+  "lang": "en-IN",
   "dir": "ltr",
-  "categories": ["shopping", "business", "lifestyle"],
+  "categories": ["shopping", "business", "lifestyle", "food"],
   "icons": [
-    {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    {
-      "name": "Shop all products",
-      "short_name": "Shop",
-      "description": "Browse the full Shop Shravasti catalogue",
-      "url": "/shop?source=pwa-shortcut",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Track an order",
-      "short_name": "Track",
-      "description": "Check your delivery status",
-      "url": "/track?source=pwa-shortcut",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "My cart",
-      "short_name": "Cart",
-      "description": "Open your cart",
-      "url": "/cart?source=pwa-shortcut",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
-    }
+    { "name": "Shop all products", "short_name": "Shop", "url": "/shop?source=pwa-shortcut", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Hotel & Travel Booking", "short_name": "Hotel", "url": "/shop?category=hotel&source=pwa-shortcut", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Real Estate", "short_name": "Property", "url": "/shop?category=realestate&source=pwa-shortcut", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Track an order", "short_name": "Track", "url": "/track?source=pwa-shortcut", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

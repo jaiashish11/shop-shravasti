@@ -11,6 +11,7 @@ import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { discountPercent, formatMoney } from '../lib/format';
+import { SITE, useJsonLd, useSeo } from '../lib/seo';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -21,6 +22,53 @@ export default function ProductDetail() {
   const { notify } = useToast();
 
   const product = products.find((item) => item.id === id);
+  const categoryForSeo = getCategory(product?.category);
+
+  useSeo({
+    title: product
+      ? `${product.name} - Buy in Shravasti, Ikauna & Nearby`
+      : 'Product not found',
+    description: product
+      ? `${product.name} (${product.unit}) at ₹${product.price} on Shop Shravasti.${product.desc ? ` ${product.desc}` : ''} Order online from Katra Bazar, Shravasti with local delivery.`
+      : undefined,
+    path: `/product/${id}`,
+    image: product?.image
+      ? product.image.startsWith('http')
+        ? product.image
+        : `${SITE}${product.image}`
+      : undefined,
+    noIndex: !product,
+  });
+
+  useJsonLd(
+    product
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          description: product.desc || `${product.name} from Shop Shravasti, Shravasti`,
+          image: product.image
+            ? product.image.startsWith('http')
+              ? product.image
+              : `${SITE}${product.image}`
+            : `${SITE}/icons/icon-512.png`,
+          brand: { '@type': 'Brand', name: 'Shop Shravasti' },
+          offers: {
+            '@type': 'Offer',
+            url: `${SITE}/product/${encodeURIComponent(product.id)}`,
+            priceCurrency: 'INR',
+            price: product.price,
+            availability:
+              product.stock > 0
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+            seller: { '@type': 'LocalBusiness', name: 'Shop Shravasti' },
+          },
+        }
+      : null,
+    'product-schema',
+  );
+
   const [size, setSize] = useState('');
   const [qty, setLocalQty] = useState(1);
 

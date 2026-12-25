@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { usePrivateSeo } from '../lib/seo';
 import AppPrompt from './AppPrompt';
 import BottomNav from './BottomNav';
 import Footer from './Footer';
@@ -14,6 +15,8 @@ function ScrollToTop() {
 }
 
 export default function SiteLayout() {
+  const { pathname } = useLocation();
+  usePrivateSeo(pathname);
   return (
     <>
       <a className="skip-link" href="#main">

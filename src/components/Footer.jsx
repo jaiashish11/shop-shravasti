@@ -64,6 +64,19 @@ export default function Footer() {
           </ul>
         </div>
 
+        <div className="footer-col">
+          <h3>Shop near me</h3>
+          <ul>
+            <li><Link to="/shop?area=Shravasti%20City">Shravasti City</Link></li>
+            <li><Link to="/shop?area=Ikauna">Ikauna</Link></li>
+            <li><Link to="/shop?area=Bhinga">Bhinga</Link></li>
+            <li><Link to="/shop?area=Balrampur">Balrampur</Link></li>
+            <li><Link to="/shop?area=Bahraich">Bahraich</Link></li>
+            <li><Link to="/shop?category=hotel">Hotel booking in Shravasti</Link></li>
+            <li><Link to="/shop?category=realestate">Real estate in Shravasti</Link></li>
+          </ul>
+        </div>
+
         <div className="footer-col footer-col--contact">
           <h3>{t('footer.visit')}</h3>
           <p>
