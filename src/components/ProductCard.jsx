@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useCategories } from '../context/CategoriesContext';
 import { useLanguage } from '../context/LanguageContext';
 import { discountPercent, formatMoney } from '../lib/format';
+import { resolveSubcategory, subcategoryHref } from '../lib/subcategories';
 import Icon from './Icons';
 import QuantityStepper from './QuantityStepper';
 
@@ -12,6 +13,7 @@ export default function ProductCard({ product, compact = false }) {
   const { getCategory } = useCategories();
   const { t } = useLanguage();
   const category = getCategory(product.category);
+  const subcategory = resolveSubcategory(product, getCategory);
   const qty = qtyFor(product.id);
   const off = discountPercent(product.price, product.mrp);
   const requiresSize = Boolean(product.sizes?.length);
@@ -68,6 +70,17 @@ export default function ProductCard({ product, compact = false }) {
           {product.unit}
           {product.colour ? ` · ${product.colour}` : ''}
         </p>
+        {subcategory?.name && (
+          <p className="product-card__subcategory">
+            {subcategory.id ? (
+              <Link to={subcategoryHref(product.category, subcategory)}>
+                {subcategory.name}
+              </Link>
+            ) : (
+              <span>{subcategory.name}</span>
+            )}
+          </p>
+        )}
         <h3 className="product-card__title">
           <Link to={`/product/${product.id}`}>{product.name}</Link>
         </h3>

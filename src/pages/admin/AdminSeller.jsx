@@ -24,10 +24,13 @@ import {
   cancelOrder,
   updateOrderStatus,
 } from '../../lib/orders';
+import { resolveSubcategory } from '../../lib/subcategories';
 
 const emptyForm = {
   name: '',
   category: 'grocery',
+  subcategoryId: '',
+  subcategory: '',
   colour: '',
   desc: '',
   price: '',
@@ -228,6 +231,7 @@ export default function AdminSeller() {
           sellerListings={sellerListings}
           addProduct={addProduct}
           notify={notify}
+          onManageSubcategories={() => setTab('subcategories')}
         />
       ) : tab === 'orders' ? (
         <OrdersPanel
@@ -919,11 +923,14 @@ function SubCategoriesPanel() {
   );
 }
 
-function ListProduct({ products, sellerListings, addProduct, notify }) {
+function ListProduct({ products, sellerListings, addProduct, notify, onManageSubcategories }) {
   const { categories, getCategory } = useCategories();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
+
+  const selectedCategory = getCategory(form.category);
+  const subcategories = selectedCategory?.subcategories || [];
 
   const update = (key) => (event) => {
     const value =
@@ -931,11 +938,36 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
+  // Changing the main category resets the sub category so a stale value from
+  // the previous category can never be published.
+  const handleCategoryChange = (event) => {
+    const nextCategory = event.target.value;
+    setForm((current) => ({
+      ...current,
+      category: nextCategory,
+      subcategoryId: '',
+      subcategory: '',
+    }));
+  };
+
+  const handleSubcategoryChange = (event) => {
+    const id = event.target.value;
+    const chosen = subcategories.find((sub) => sub.id === id);
+    setForm((current) => ({
+      ...current,
+      subcategoryId: chosen?.id || '',
+      subcategory: chosen?.name || '',
+    }));
+  };
+
   const applyDraft = (suggestions) => {
     setForm((current) => ({
       ...current,
       name: suggestions.name || current.name,
       category: suggestions.category || current.category,
+      ...(suggestions.category && suggestions.category !== current.category
+        ? { subcategoryId: '', subcategory: '' }
+        : {}),
       colour: suggestions.colour || current.colour,
       desc: suggestions.description || current.desc,
       unit: suggestions.unit || current.unit,
@@ -980,10 +1012,14 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
       return setError('A product with a very similar name already exists. Change the name slightly.');
     }
 
+    const chosenSub = subcategories.find((sub) => sub.id === form.subcategoryId);
+
     const product = {
       id,
       name: form.name.trim(),
       category: form.category,
+      subcategoryId: chosenSub?.id || '',
+      subcategory: chosenSub?.name || '',
       colour: form.colour.trim(),
       desc: form.desc.trim(),
       emoji: form.emoji.trim() || '🛍️',
@@ -1076,7 +1112,7 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
           </label>
           <label className="field">
             <span>Category *</span>
-            <select value={form.category} onChange={update('category')}>
+            <select value={form.category} onChange={handleCategoryChange}>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -1084,6 +1120,47 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
               ))}
             </select>
           </label>
+        </div>
+
+        <div className="form-row">
+          <label className="field">
+            <span>Sub category (under {selectedCategory?.name || 'category'})</span>
+            <select
+              value={form.subcategoryId}
+              onChange={handleSubcategoryChange}
+              disabled={subcategories.length === 0}
+            >
+              <option value="">
+                {subcategories.length
+                  ? 'No specific sub category'
+                  : 'No sub categories added yet'}
+              </option>
+              {subcategories.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {sub.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="field seller-subcategory-field">
+            <span className="fineprint">
+              {subcategories.length
+                ? `${subcategories.length} sub categor${subcategories.length === 1 ? 'y' : 'ies'} live for ${selectedCategory?.name} · published on the website instantly`
+                : 'Add sub categories under Categories → Sub Category and they appear here immediately.'}
+              {onManageSubcategories && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={onManageSubcategories}
+                  >
+                    Manage sub categories
+                  </button>
+                </>
+              )}
+            </span>
+          </div>
         </div>
 
         <div className="form-row">
@@ -1234,7 +1311,10 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
               )}
             </div>
             <div className="seller-preview__body">
-              <small>{getCategory(preview.category)?.name}</small>
+              <small>
+                {getCategory(preview.category)?.name}
+                {preview.subcategory ? ` · ${preview.subcategory}` : ''}
+              </small>
               <strong>{preview.name || 'Your product name'}</strong>
               <p>{preview.colour || 'Colour / finish appears here'}</p>
               <div>
@@ -1274,6 +1354,9 @@ function ListProduct({ products, sellerListings, addProduct, notify }) {
                     <Link to={`/product/${product.id}`}>{product.name}</Link>
                     <small>
                       {formatMoney(product.price)} · {product.stock} in stock
+                      {resolveSubcategory(product, getCategory)?.name
+                        ? ` · ${resolveSubcategory(product, getCategory).name}`
+                        : ''}
                     </small>
                   </div>
                 </li>

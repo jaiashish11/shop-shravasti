@@ -6,6 +6,7 @@ import { useCategories } from '../../context/CategoriesContext';
 import { useToast } from '../../context/ToastContext';
 import { seedProducts } from '../../data/products';
 import { discountPercent, formatMoney, makeId } from '../../lib/format';
+import { resolveSubcategory } from '../../lib/subcategories';
 
 const builtInIds = new Set(seedProducts.map((product) => product.id));
 
@@ -198,7 +199,12 @@ export default function AdminProducts() {
                           </div>
                         </div>
                       </td>
-                      <td>{getCategory(product.category)?.name}</td>
+                      <td>
+                        {getCategory(product.category)?.name}
+                        {resolveSubcategory(product, getCategory)?.name
+                          ? ` · ${resolveSubcategory(product, getCategory).name}`
+                          : ''}
+                      </td>
                       <td>
                         <strong>{formatMoney(product.price)}</strong>
                         <small className="muted">{formatMoney(product.mrp)} MRP</small>
@@ -293,13 +299,36 @@ export default function AdminProducts() {
 }
 
 function ProductModal({ mode, initial, products, onClose, onSave }) {
+  const { categories, getCategory } = useCategories();
   const [form, setForm] = useState(initial);
   const [error, setError] = useState('');
+
+  const subcategories = getCategory(form.category)?.subcategories || [];
 
   const update = (key) => (event) => {
     const value =
       event.target.type === 'checkbox' ? event.target.checked : event.target.value;
     setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const handleCategoryChange = (event) => {
+    const nextCategory = event.target.value;
+    setForm((current) => ({
+      ...current,
+      category: nextCategory,
+      subcategoryId: '',
+      subcategory: '',
+    }));
+  };
+
+  const handleSubcategoryChange = (event) => {
+    const id = event.target.value;
+    const chosen = subcategories.find((sub) => sub.id === id);
+    setForm((current) => ({
+      ...current,
+      subcategoryId: chosen?.id || '',
+      subcategory: chosen?.name || '',
+    }));
   };
 
   const submit = (event) => {
@@ -325,10 +354,14 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
       return setError('A product with a very similar name already exists. Tweak the name.');
     }
 
+    const chosenSub = subcategories.find((sub) => sub.id === form.subcategoryId);
+
     onSave({
       ...form,
       id,
       name: form.name.trim(),
+      subcategoryId: chosenSub?.id || '',
+      subcategory: chosenSub?.name || '',
       unit: form.unit.trim(),
       colour: String(form.colour || '').trim(),
       image: String(form.image || '').trim(),
@@ -368,17 +401,34 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
           </div>
         )}
 
-        <div className="form-row">
+        <div className="form-row form-row--three">
           <label className="field">
             <span>Product name</span>
             <input type="text" value={form.name} onChange={update('name')} required />
           </label>
           <label className="field">
             <span>Category</span>
-            <select value={form.category} onChange={update('category')}>
+            <select value={form.category} onChange={handleCategoryChange}>
               {categories.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Sub category</span>
+            <select
+              value={form.subcategoryId}
+              onChange={handleSubcategoryChange}
+              disabled={subcategories.length === 0}
+            >
+              <option value="">
+                {subcategories.length ? 'No specific sub category' : 'No sub categories yet'}
+              </option>
+              {subcategories.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {sub.name}
                 </option>
               ))}
             </select>

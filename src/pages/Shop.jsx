@@ -9,6 +9,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useProducts } from "../context/ProductsContext";
 import { discountPercent } from "../lib/format";
 import { useSeo } from "../lib/seo";
+import { findSubcategory, productMatchesSubcategory } from "../lib/subcategories";
 
 export default function Shop() {
   const { products } = useProducts();
@@ -27,10 +28,13 @@ export default function Shop() {
   const categoryId = params.get("category") || "all";
   const query = (params.get("q") || "").trim();
   const area = (params.get("area") || "").trim();
+  const subParam = (params.get("sub") || "").trim();
   const sort = params.get("sort") || "popular";
   const offersOnly = params.get("offers") === "1";
   const travellerOnly = params.get("traveller") === "1";
   const category = getCategory(categoryId);
+  const subcategories = category?.subcategories || [];
+  const activeSub = findSubcategory(subcategories, subParam);
 
   const seo = useMemo(() => {
     if (area) {
@@ -54,6 +58,13 @@ export default function Shop() {
         path: "/shop?category=realestate",
       };
     }
+    if (activeSub && category) {
+      return {
+        title: `${activeSub.name} in ${category.name} - Shravasti, Ikauna & Nearby`,
+        description: `Buy ${activeSub.name} from the ${category.name} collection at Shop Shravasti. Local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`,
+        path: `/shop?category=${encodeURIComponent(categoryId)}&sub=${encodeURIComponent(activeSub.id)}`,
+      };
+    }
     if (query) {
       return {
         title: `Buy ${query} in Shravasti`,
@@ -73,7 +84,7 @@ export default function Shop() {
       description: "Browse Shop Shravasti for groceries, snacks, clothing, pooja items, souvenirs, hotel booking and real estate in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.",
       path: "/shop",
     };
-  }, [categoryId, category, query, area]);
+  }, [categoryId, category, query, area, activeSub]);
 
   useSeo(seo);
 
@@ -91,20 +102,36 @@ export default function Shop() {
     setParams(next);
   };
 
+  const selectSubcategory = (sub) => {
+    const next = new URLSearchParams(params);
+    if (!sub) next.delete("sub");
+    else if (categoryId !== "all") next.set("category", categoryId);
+    if (sub) next.set("sub", sub.id);
+    setParams(next);
+  };
+
   const filtered = useMemo(() => {
     let list = [...products];
     if (categoryId !== "all") {
       list = list.filter((product) => product.category === categoryId);
     }
+    if (activeSub) {
+      list = list.filter((product) =>
+        productMatchesSubcategory(product, activeSub, getCategory),
+      );
+    }
     if (query) {
       const needle = query.toLowerCase();
       list = list.filter((product) => {
-        const name = getCategory(product.category)?.name || "";
+        const cat = getCategory(product.category);
+        const name = cat?.name || "";
+        const subs = (cat?.subcategories || []).map((sub) => sub.name).join(" ");
         return (
           product.name.toLowerCase().includes(needle) ||
           product.unit.toLowerCase().includes(needle) ||
           product.desc.toLowerCase().includes(needle) ||
-          name.toLowerCase().includes(needle)
+          name.toLowerCase().includes(needle) ||
+          subs.toLowerCase().includes(needle)
         );
       });
     }
@@ -134,10 +161,10 @@ export default function Shop() {
 
     list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
     return list;
-  }, [products, categoryId, query, sort, offersOnly, travellerOnly, getCategory]);
+  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, getCategory]);
 
   const clearFilters = () => setParams(new URLSearchParams());
-  const hasFilters = categoryId !== "all" || query || area || offersOnly || travellerOnly || sort !== "popular";
+  const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || sort !== "popular";
 
   return (
     <>
@@ -146,25 +173,29 @@ export default function Shop() {
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <Link to="/">{t("shop.home")}</Link>
             <span aria-hidden="true">/</span>
-            <span>{category ? categoryName(category) : t("shop.allProducts")}</span>
+            <span>{activeSub ? activeSub.name : category ? categoryName(category) : t("shop.allProducts")}</span>
           </nav>
           <div className="page-banner__row">
             <div>
               <h1>
-                {area
-                  ? `Shopping in ${area}`
-                  : query
-                    ? t("shop.resultsFor", { query })
-                    : category
-                      ? categoryName(category)
-                      : t("shop.fullShelf")}
+                {activeSub
+                  ? activeSub.name
+                  : area
+                    ? `Shopping in ${area}`
+                    : query
+                      ? t("shop.resultsFor", { query })
+                      : category
+                        ? categoryName(category)
+                        : t("shop.fullShelf")}
               </h1>
               <p>
-                {area
-                  ? `Shop Shravasti brings grocery, clothing, pooja essentials, souvenirs, hotel booking and real estate enquiries to ${area} and nearby areas from Katra Bazar, Shravasti.`
-                  : category
-                    ? categoryBlurb(category)
-                    : t("shop.allBlurb")}
+                {activeSub
+                  ? `${activeSub.name} from the ${categoryName(category)} collection at Shop Shravasti. Available for local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`
+                  : area
+                    ? `Shop Shravasti brings grocery, clothing, pooja essentials, souvenirs, hotel booking and real estate enquiries to ${area} and nearby areas from Katra Bazar, Shravasti.`
+                    : category
+                      ? categoryBlurb(category)
+                      : t("shop.allBlurb")}
               </p>
             </div>
             <span className="page-banner__count">
@@ -209,6 +240,43 @@ export default function Shop() {
               })}
             </ul>
           </div>
+
+          {subcategories.length > 0 && (
+            <div className="filter-block">
+              <h2>Sub categories</h2>
+              <ul className="filter-list">
+                <li>
+                  <button
+                    type="button"
+                    className={!activeSub ? "is-active" : ""}
+                    onClick={() => selectSubcategory(null)}
+                  >
+                    <span aria-hidden="true">✦</span> All {categoryName(category)}
+                    <small>
+                      {products.filter((p) => p.category === categoryId).length}
+                    </small>
+                  </button>
+                </li>
+                {subcategories.map((sub) => {
+                  const count = products.filter((p) =>
+                    productMatchesSubcategory(p, sub, getCategory),
+                  ).length;
+                  return (
+                    <li key={sub.id}>
+                      <button
+                        type="button"
+                        className={activeSub?.id === sub.id ? "is-active" : ""}
+                        onClick={() => selectSubcategory(sub)}
+                      >
+                        <span aria-hidden="true">›</span> {sub.name}
+                        <small>{count}</small>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           <div className="filter-block">
             <h2>{t("shop.refine")}</h2>

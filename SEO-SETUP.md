@@ -7,7 +7,7 @@ Target Google domain: `https://shopshravasti.ikauna.in`
 
 - English + Hindi/local keyword metadata, canonical `https://shopshravasti.ikauna.in/...`, Open Graph and Twitter cards.
 - Structured data (`application/ld+json`): `WebSite` with site search, `Store`/`GroceryStore`/`LocalBusiness` with NAP, geo, hours and service areas (Shravasti, Ikauna, Bhinga, Balrampur, Bahraich, Katra Bazar, Jamunaha, Jetavana), `FAQPage`, and dynamic `Product` offers on product pages.
-- Crawlable local landing pages for hotels, real estate, every product category, and 8 areas (`/shop?area=Ikauna`, etc.).
+- Crawlable local landing pages for hotels, real estate, every product category, live sub categories (`/shop?category=fashion&sub=saree`), and 8 areas (`/shop?area=Ikauna`, etc.).
 - Visible local shopping/hotel/property guide, FAQ and NAP block on the homepage; internal "Shop near me" links in the footer.
 - `public/robots.txt` blocks `/admin`, cart, checkout, login, signup, account, orders and order-success; points to `https://shopshravasti.ikauna.in/sitemap.xml`.
 - `public/sitemap.xml` lists 24 indexable URLs on `shopshravasti.ikauna.in`.

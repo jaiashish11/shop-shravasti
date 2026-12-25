@@ -503,6 +503,24 @@
   color: var(--ink-400);
 }
 
+.product-card__subcategory {
+  margin: 3px 0 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--wine-700);
+}
+
+.product-card__subcategory a,
+.product-detail__subcategory {
+  color: var(--wine-700);
+  text-decoration: none;
+}
+
+.product-card__subcategory a:hover,
+.product-detail__subcategory:hover {
+  text-decoration: underline;
+}
+
 .product-card__title {
   margin: 4px 0 5px;
   font-family: var(--font-body);
@@ -1252,6 +1270,14 @@
   flex-wrap: wrap;
   gap: 10px 14px;
   font-size: 0.8rem;
+}
+
+.product-detail__subcategory {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--cream-200);
+  font-weight: 700;
+  font-size: 0.74rem;
 }
 
 .rating-pill {

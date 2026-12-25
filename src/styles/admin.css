@@ -2454,6 +2454,15 @@ a.share-btn:hover {
   line-height: 1.4;
 }
 
+.seller-subcategory-field {
+  display: flex;
+  align-items: center;
+}
+
+.seller-subcategory-field .fineprint {
+  margin: 0;
+}
+
 .seller-subcategories-layout {
   max-width: 980px;
 }

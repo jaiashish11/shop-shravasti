@@ -12,6 +12,7 @@ import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { discountPercent, formatMoney } from '../lib/format';
 import { SITE, useJsonLd, useSeo } from '../lib/seo';
+import { resolveSubcategory, subcategoryHref } from '../lib/subcategories';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -99,6 +100,7 @@ export default function ProductDetail() {
   }
 
   const category = getCategory(product.category);
+  const subcategory = resolveSubcategory(product, getCategory);
   const off = discountPercent(product.price, product.mrp);
   const inCart = size ? qtyFor(product.id, size) : qtyFor(product.id);
   const outOfStock = product.stock <= 0;
@@ -136,6 +138,14 @@ export default function ProductDetail() {
           <Link to="/">Home</Link>
           <span aria-hidden="true">/</span>
           <Link to={`/shop?category=${product.category}`}>{category?.name}</Link>
+          {subcategory?.id && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link to={subcategoryHref(product.category, subcategory)}>
+                {subcategory.name}
+              </Link>
+            </>
+          )}
           <span aria-hidden="true">/</span>
           <span>{product.name}</span>
         </nav>
@@ -197,6 +207,18 @@ export default function ProductDetail() {
               ★ {product.rating} <span>({product.reviews} reviews)</span>
             </span>
             <span className="muted">{product.unit}</span>
+            {subcategory?.name && (
+              subcategory.id ? (
+                <Link
+                  className="product-detail__subcategory"
+                  to={subcategoryHref(product.category, subcategory)}
+                >
+                  {subcategory.name}
+                </Link>
+              ) : (
+                <span className="product-detail__subcategory">{subcategory.name}</span>
+              )
+            )}
             {product.colour && <span className="muted">{product.colour}</span>}
             {product.traveller && <span className="traveller-tag">Traveller favourite</span>}
           </div>
