@@ -6,6 +6,7 @@ import { useCategories } from '../../context/CategoriesContext';
 import { useToast } from '../../context/ToastContext';
 import { seedProducts } from '../../data/products';
 import { discountPercent, formatMoney, makeId } from '../../lib/format';
+import { retailMode } from '../../lib/retail';
 import { resolveSubcategory } from '../../lib/subcategories';
 
 const builtInIds = new Set(seedProducts.map((product) => product.id));
@@ -304,6 +305,13 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
   const [error, setError] = useState('');
 
   const subcategories = getCategory(form.category)?.subcategories || [];
+  const retail = retailMode(form.category);
+  const unitLabel =
+    retail?.mode === 'fashion'
+      ? 'Size / fit label'
+      : retail?.mode === 'electronics'
+        ? 'Variant / pack label'
+        : 'Pack size / unit';
 
   const update = (key) => (event) => {
     const value =
@@ -356,8 +364,39 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
 
     const chosenSub = subcategories.find((sub) => sub.id === form.subcategoryId);
 
+    const retailSpecs =
+      retail?.mode === 'grocery'
+        ? {
+            brand: String(form.brand || '').trim(),
+            foodType: form.foodType || 'Veg',
+            shelfLife: String(form.shelfLife || '').trim(),
+            storage: String(form.storage || '').trim(),
+            deliveryWindow: String(form.deliveryWindow || '').trim(),
+          }
+        : retail?.mode === 'fashion'
+          ? {
+              brand: String(form.brand || '').trim(),
+              fabric: String(form.fabric || '').trim(),
+              fit: String(form.fit || '').trim(),
+              pattern: String(form.pattern || '').trim(),
+              occasion: String(form.occasion || '').trim(),
+              washCare: String(form.washCare || '').trim(),
+            }
+          : retail?.mode === 'electronics'
+            ? {
+                brand: String(form.brand || '').trim(),
+                modelNumber: String(form.modelNumber || '').trim(),
+                ramStorage: String(form.ramStorage || '').trim(),
+                displaySize: String(form.displaySize || '').trim(),
+                battery: String(form.battery || '').trim(),
+                connectivity: String(form.connectivity || '').trim(),
+                warranty: String(form.warranty || '').trim(),
+              }
+            : {};
+
     onSave({
       ...form,
+      ...retailSpecs,
       id,
       name: form.name.trim(),
       subcategoryId: chosenSub?.id || '',
@@ -441,12 +480,18 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
             <input type="text" value={form.emoji} onChange={update('emoji')} maxLength={4} />
           </label>
           <label className="field">
-            <span>Pack size / unit</span>
+            <span>{unitLabel}</span>
             <input
               type="text"
               value={form.unit}
               onChange={update('unit')}
-              placeholder="e.g. 500 g"
+              placeholder={
+                retail?.mode === 'fashion'
+                  ? 'e.g. Women · Cotton / Men · Linen'
+                  : retail?.mode === 'electronics'
+                    ? 'e.g. 4 GB / 64 GB · Dual SIM'
+                    : 'e.g. 500 g'
+              }
             />
           </label>
           <label className="field">
@@ -455,7 +500,7 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
           </label>
         </div>
 
-                {form.category === 'realestate' && (
+        {form.category === 'realestate' && (
           <div className="seller-property-block">
             <p className="seller-property-block__title">Property details</p>
             <div className="form-row form-row--three">
@@ -502,7 +547,114 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
           </div>
         )}
 
-<div className="form-row form-row--three">
+        {retail?.mode === 'grocery' && (
+          <div className="seller-details-block">
+            <p className="seller-details-block__title">Grocery details (Blinkit-style)</p>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Brand</span>
+                <input type="text" value={form.brand || ''} onChange={update('brand')} placeholder="e.g. Amul, Aashirvaad, Local Farm" />
+              </label>
+              <label className="field">
+                <span>Food type</span>
+                <select value={form.foodType || 'Veg'} onChange={update('foodType')}>
+                  <option>Veg</option><option>Non-veg</option><option>Not applicable</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Shelf life</span>
+                <input type="text" value={form.shelfLife || ''} onChange={update('shelfLife')} placeholder="e.g. 3 months / 2 days" />
+              </label>
+            </div>
+            <div className="form-row">
+              <label className="field">
+                <span>Storage</span>
+                <input type="text" value={form.storage || ''} onChange={update('storage')} placeholder="e.g. Cool & dry / Refrigerate" />
+              </label>
+              <label className="field">
+                <span>Delivery window</span>
+                <input type="text" value={form.deliveryWindow || ''} onChange={update('deliveryWindow')} placeholder="e.g. 30-min local delivery" />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {retail?.mode === 'fashion' && (
+          <div className="seller-details-block">
+            <p className="seller-details-block__title">Apparel details (Flipkart-style)</p>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Brand / label</span>
+                <input type="text" value={form.brand || ''} onChange={update('brand')} placeholder="e.g. Jaiswal Vastralaya" />
+              </label>
+              <label className="field">
+                <span>Fabric</span>
+                <input type="text" value={form.fabric || ''} onChange={update('fabric')} placeholder="e.g. Pure Cotton, Chanderi" />
+              </label>
+              <label className="field">
+                <span>Fit</span>
+                <select value={form.fit || 'Regular Fit'} onChange={update('fit')}>
+                  <option>Regular Fit</option><option>Straight Fit</option><option>Slim Fit</option>
+                  <option>Relaxed Fit</option><option>Comfort Fit</option><option>Free Size</option>
+                </select>
+              </label>
+            </div>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Pattern / work</span>
+                <input type="text" value={form.pattern || ''} onChange={update('pattern')} placeholder="e.g. Hand Block Print, Zari Border" />
+              </label>
+              <label className="field">
+                <span>Occasion</span>
+                <input type="text" value={form.occasion || ''} onChange={update('occasion')} placeholder="e.g. Daily Wear, Festive" />
+              </label>
+              <label className="field">
+                <span>Wash care</span>
+                <input type="text" value={form.washCare || ''} onChange={update('washCare')} placeholder="e.g. Gentle machine wash" />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {retail?.mode === 'electronics' && (
+          <div className="seller-details-block">
+            <p className="seller-details-block__title">Electronics details (Flipkart-style)</p>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Brand</span>
+                <input type="text" value={form.brand || ''} onChange={update('brand')} placeholder="e.g. Xiaomi, Samsung, boAt" />
+              </label>
+              <label className="field">
+                <span>Model number</span>
+                <input type="text" value={form.modelNumber || ''} onChange={update('modelNumber')} placeholder="e.g. Redmi 12C" />
+              </label>
+              <label className="field">
+                <span>RAM / Storage</span>
+                <input type="text" value={form.ramStorage || ''} onChange={update('ramStorage')} placeholder="e.g. 4 GB RAM · 64 GB Storage" />
+              </label>
+            </div>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Display</span>
+                <input type="text" value={form.displaySize || ''} onChange={update('displaySize')} placeholder="e.g. 6.71 inch HD+" />
+              </label>
+              <label className="field">
+                <span>Battery</span>
+                <input type="text" value={form.battery || ''} onChange={update('battery')} placeholder="e.g. 5000 mAh" />
+              </label>
+              <label className="field">
+                <span>Connectivity</span>
+                <input type="text" value={form.connectivity || ''} onChange={update('connectivity')} placeholder="e.g. 4G · Dual SIM · Wi-Fi" />
+              </label>
+            </div>
+            <label className="field">
+              <span>Warranty</span>
+              <input type="text" value={form.warranty || ''} onChange={update('warranty')} placeholder="e.g. 1 year brand warranty" />
+            </label>
+          </div>
+        )}
+
+        <div className="form-row form-row--three">
           <label className="field">
             <span>{form.category === 'realestate' ? (form.transactionType === 'Rent' ? 'Monthly rent (₹)' : 'Expected price (₹)') : 'Selling price (₹)'}</span>
             <input type="number" min="1" value={form.price} onChange={update('price')} />

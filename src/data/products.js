@@ -4,7 +4,7 @@
  * panel can edit prices/stock without a backend. New seed items are merged in
  * on first load after a deploy.
  */
-export const seedProducts = [
+const baseSeedProducts = [
   // ---------------- Grocery & Staples ----------------
   {
     id: 'gr-atta',
@@ -1155,6 +1155,131 @@ export const seedProducts = [
     badge: 'English & Hindi',
     desc: 'A guided full-day tour of the Buddhist sites of Shravasti with an English/Hindi speaking guide, entry assistance and a vegetarian lunch. Transport can be bundled with the day taxi.',
   },
+];
+
+
+/**
+ * Blinkit / Flipkart-style retail metadata for the seed catalogue.
+ * Existing products are grouped into realistic sub categories and given brand,
+ * food-type and spec fields without removing any seller-created items.
+ */
+const GROCERY_DEFAULTS = {
+  foodType: 'Veg',
+  shelfLife: 'Best before 3 months',
+  storage: 'Store in a cool, dry place',
+  deliveryWindow: '30-min local delivery',
+};
+
+const RETAIL_PRODUCT_UPDATES = {
+  // Staples
+  'gr-atta': { subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', brand: 'Shravasti Mill', ...GROCERY_DEFAULTS },
+  'gr-rice': { subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', brand: 'India Gate', ...GROCERY_DEFAULTS },
+  'gr-besan': { subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', brand: 'Local Mill', ...GROCERY_DEFAULTS },
+  'gr-toor': { subcategoryId: 'dals-pulses', subcategory: 'Dals & Pulses', brand: 'Local Farm', ...GROCERY_DEFAULTS },
+  'gr-oil': { subcategoryId: 'oils-ghee', subcategory: 'Oils & Ghee', brand: 'Kachi Ghani', ...GROCERY_DEFAULTS },
+  'gr-sugar': { subcategoryId: 'spices-sugar', subcategory: 'Spices, Salt & Sugar', brand: 'Local', ...GROCERY_DEFAULTS },
+  'gr-salt': { subcategoryId: 'spices-sugar', subcategory: 'Spices, Salt & Sugar', brand: 'Tata Salt', ...GROCERY_DEFAULTS },
+  'gr-garam': { subcategoryId: 'spices-sugar', subcategory: 'Spices, Salt & Sugar', brand: 'Shravasti Spice Mill', ...GROCERY_DEFAULTS },
+  'gr-tea': { subcategoryId: 'tea-beverages', subcategory: 'Tea & Beverages', brand: 'Tata Tea', ...GROCERY_DEFAULTS },
+
+  // Snacks & drinks folded into Grocery
+  'sn-bhujia': { category: 'grocery', subcategoryId: 'snacks-biscuits', subcategory: 'Snacks & Biscuits', brand: 'Haldiram', ...GROCERY_DEFAULTS },
+  'sn-parle': { category: 'grocery', subcategoryId: 'snacks-biscuits', subcategory: 'Snacks & Biscuits', brand: 'Parle', ...GROCERY_DEFAULTS },
+  'sn-lays': { category: 'grocery', subcategoryId: 'snacks-biscuits', subcategory: 'Snacks & Biscuits', brand: "Lay's", ...GROCERY_DEFAULTS },
+  'sn-dairy-milk': { category: 'grocery', subcategoryId: 'snacks-biscuits', subcategory: 'Snacks & Biscuits', brand: 'Cadbury', ...GROCERY_DEFAULTS },
+  'sn-chana': { category: 'grocery', subcategoryId: 'snacks-biscuits', subcategory: 'Snacks & Biscuits', brand: 'Local', ...GROCERY_DEFAULTS },
+  'sn-frooti': { category: 'grocery', subcategoryId: 'tea-beverages', subcategory: 'Tea & Beverages', brand: 'Frooti', ...GROCERY_DEFAULTS, storage: 'Refrigerate after opening' },
+  'sn-bingo': { category: 'grocery', subcategoryId: 'snacks-biscuits', subcategory: 'Snacks & Biscuits', brand: 'Bingo', ...GROCERY_DEFAULTS },
+
+  // Dairy, bread & eggs
+  'dy-milk': { category: 'grocery', subcategoryId: 'dairy-eggs', subcategory: 'Dairy, Bread & Eggs', brand: 'Amul', ...GROCERY_DEFAULTS, storage: 'Refrigerate at 4°C', shelfLife: '2 days' },
+  'dy-curd': { category: 'grocery', subcategoryId: 'dairy-eggs', subcategory: 'Dairy, Bread & Eggs', brand: 'Local Dairy', ...GROCERY_DEFAULTS, storage: 'Refrigerate at 4°C', shelfLife: '3 days' },
+  'dy-paneer': { category: 'grocery', subcategoryId: 'dairy-eggs', subcategory: 'Dairy, Bread & Eggs', brand: 'Local Dairy', ...GROCERY_DEFAULTS, storage: 'Refrigerate at 4°C', shelfLife: '4 days' },
+  'dy-bread': { category: 'grocery', subcategoryId: 'dairy-eggs', subcategory: 'Dairy, Bread & Eggs', brand: 'Local Bakery', ...GROCERY_DEFAULTS, shelfLife: '3 days' },
+  'dy-eggs': { category: 'grocery', subcategoryId: 'dairy-eggs', subcategory: 'Dairy, Bread & Eggs', brand: 'Local Farm', foodType: 'Non-veg', shelfLife: '7 days', storage: 'Refrigerate', deliveryWindow: '30-min local delivery' },
+  'dy-ghee': { category: 'grocery', subcategoryId: 'oils-ghee', subcategory: 'Oils & Ghee', brand: 'Local Dairy', ...GROCERY_DEFAULTS },
+
+  // Personal care
+  'pc-soap': { category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', brand: 'Dove', ...GROCERY_DEFAULTS },
+  'pc-colgate': { category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', brand: 'Colgate', ...GROCERY_DEFAULTS },
+  'pc-shampoo': { category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', brand: 'Clinic Plus', ...GROCERY_DEFAULTS },
+  'pc-nivea': { category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', brand: 'Nivea', ...GROCERY_DEFAULTS },
+  'pc-pads': { category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', brand: 'Stayfree', ...GROCERY_DEFAULTS },
+  'pc-razor': { category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', brand: 'Gillette', ...GROCERY_DEFAULTS },
+
+  // Home & cleaning
+  'hh-surf': { category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', brand: 'Surf Excel', ...GROCERY_DEFAULTS },
+  'hh-vim': { category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', brand: 'Vim', ...GROCERY_DEFAULTS },
+  'hh-harpic': { category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', brand: 'Harpic', ...GROCERY_DEFAULTS },
+  'hh-odonil': { category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', brand: 'Odonil', ...GROCERY_DEFAULTS },
+  'hh-bags': { category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', brand: 'Local', ...GROCERY_DEFAULTS },
+  'hh-coil': { category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', brand: 'Good Knight', ...GROCERY_DEFAULTS },
+
+  // Pooja essentials
+  'pj-incense': { category: 'grocery', subcategoryId: 'pooja-essentials', subcategory: 'Pooja Essentials', brand: 'Mysore Sandal', ...GROCERY_DEFAULTS },
+  'pj-diya': { category: 'grocery', subcategoryId: 'pooja-essentials', subcategory: 'Pooja Essentials', brand: 'Local Craft', ...GROCERY_DEFAULTS },
+  'pj-thali': { category: 'grocery', subcategoryId: 'pooja-essentials', subcategory: 'Pooja Essentials', brand: 'Local Craft', ...GROCERY_DEFAULTS },
+  'pj-mala': { category: 'grocery', subcategoryId: 'pooja-essentials', subcategory: 'Pooja Essentials', brand: 'Local Craft', ...GROCERY_DEFAULTS },
+  'pj-jal': { category: 'grocery', subcategoryId: 'pooja-essentials', subcategory: 'Pooja Essentials', brand: 'Ganga Jal', ...GROCERY_DEFAULTS },
+  'pj-wicks': { category: 'grocery', subcategoryId: 'pooja-essentials', subcategory: 'Pooja Essentials', brand: 'Local', ...GROCERY_DEFAULTS },
+
+  // Clothing (Flipkart-style apparel specs)
+  'fa-kurta': { subcategoryId: 'kurtas-suits', subcategory: 'Kurtas & Suits', brand: 'Jaiswal Vastralaya', fabric: 'Pure Cotton', fit: 'Regular Fit', pattern: 'Hand Block Print', occasion: 'Daily Wear', washCare: 'Gentle machine wash', sizes: ['S', 'M', 'L', 'XL', 'XXL'], colour: 'Indigo' },
+  'fa-saree': { subcategoryId: 'saree', subcategory: 'Saree & Dupatta', brand: 'Banarasi', fabric: 'Cotton-Silk', fit: 'Free Size', pattern: 'Zari Border', occasion: 'Festive / Wedding', washCare: 'Dry clean only', sizes: ['Free Size'], colour: 'Maroon & Gold' },
+  'fa-frock': { subcategoryId: 'kids-wear', subcategory: 'Kids Wear', brand: 'Jaiswal Vastralaya', fabric: 'Soft Cotton', fit: 'Regular Fit', pattern: 'Floral Print', occasion: 'Casual', washCare: 'Gentle machine wash', sizes: ['2-3 yrs', '4-5 yrs', '6-7 yrs', '8-10 yrs'], colour: 'Pink' },
+  'fa-dupatta': { subcategoryId: 'saree', subcategory: 'Saree & Dupatta', brand: 'Chanderi', fabric: 'Chanderi Cotton', fit: 'Free Size', pattern: 'Woven Border', occasion: 'Festive', washCare: 'Dry clean only', sizes: ['Free Size'], colour: 'Cream' },
+  'fa-shirt': { subcategoryId: 'mens-wear', subcategory: 'Mens Wear', brand: 'Jaiswal Vastralaya', fabric: 'Linen Blend', fit: 'Regular Fit', pattern: 'Solid', occasion: 'Casual / Office', washCare: 'Machine wash cold', sizes: ['S', 'M', 'L', 'XL'], colour: 'Beige' },
+  'fa-palazzo': { subcategoryId: 'tops-palazzos', subcategory: 'Tops & Palazzos', brand: 'Jaiswal Vastralaya', fabric: 'Pure Cotton', fit: 'Relaxed Fit', pattern: 'Solid', occasion: 'Daily Wear', washCare: 'Machine wash', sizes: ['S', 'M', 'L', 'XL'], colour: 'White' },
+  'fa-stole': { subcategoryId: 'ethnic-stoles', subcategory: 'Stole & Accessories', brand: 'Shravasti Handloom', fabric: 'Handloom Cotton', fit: 'Free Size', pattern: 'Handwoven', occasion: 'Everyday / Gift', washCare: 'Hand wash', sizes: ['Free Size'], colour: 'Mustard' },
+};
+
+const RETAIL_NEW_PRODUCTS = [
+  // ---------------- Blinkit-style Grocery additions ----------------
+  { id: 'gr-atta-1kg', name: 'Aashirvaad Shudh Chakki Atta', category: 'grocery', subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', emoji: '🌾', unit: '1 kg pack', price: 62, mrp: 72, stock: 55, rating: 4.8, reviews: 188, popular: true, brand: 'Aashirvaad', ...GROCERY_DEFAULTS, desc: 'Soft, fresh chakki atta in a handy 1 kg pack for everyday rotis.' },
+  { id: 'gr-moong', name: 'Moong Dal (Yellow, Unpolished)', category: 'grocery', subcategoryId: 'dals-pulses', subcategory: 'Dals & Pulses', emoji: '🫘', unit: '1 kg', price: 145, mrp: 175, stock: 32, rating: 4.7, reviews: 92, brand: 'Local Farm', ...GROCERY_DEFAULTS, desc: 'Unpolished yellow moong dal, quick to cook and light on the stomach.' },
+  { id: 'gr-chana-dal', name: 'Chana Dal (Unpolished)', category: 'grocery', subcategoryId: 'dals-pulses', subcategory: 'Dals & Pulses', emoji: '🫘', unit: '1 kg', price: 118, mrp: 145, stock: 28, rating: 4.6, reviews: 64, brand: 'Local Farm', ...GROCERY_DEFAULTS, desc: 'Rich, nutty chana dal for tadka, dal fry and festive sweets.' },
+  { id: 'gr-sunflower-oil', name: 'Fortune Sunlite Sunflower Oil', category: 'grocery', subcategoryId: 'oils-ghee', subcategory: 'Oils & Ghee', emoji: '🫙', unit: '1 litre pouch', price: 145, mrp: 170, stock: 40, rating: 4.6, reviews: 140, brand: 'Fortune', ...GROCERY_DEFAULTS, desc: 'Light, refined sunflower oil for everyday cooking and frying.' },
+  { id: 'gr-turmeric', name: 'Haldi Powder (Turmeric)', category: 'grocery', subcategoryId: 'spices-sugar', subcategory: 'Spices, Salt & Sugar', emoji: '🟡', unit: '200 g', price: 55, mrp: 70, stock: 48, rating: 4.7, reviews: 86, brand: 'Shravasti Spice Mill', ...GROCERY_DEFAULTS, desc: 'Freshly ground turmeric with natural colour and earthy aroma.' },
+  { id: 'gr-coffee', name: 'Nescafé Classic Instant Coffee', category: 'grocery', subcategoryId: 'tea-beverages', subcategory: 'Tea & Beverages', emoji: '☕', unit: '100 g jar', price: 185, mrp: 220, stock: 24, rating: 4.8, reviews: 156, brand: 'Nescafé', ...GROCERY_DEFAULTS, desc: 'Rich aroma instant coffee for a quick morning cup.' },
+  { id: 'gr-goodday', name: 'Good Day Cashew Cookies', category: 'grocery', subcategoryId: 'snacks-biscuits', subcategory: 'Snacks & Biscuits', emoji: '🍪', unit: '200 g', price: 45, mrp: 55, stock: 50, rating: 4.5, reviews: 110, brand: 'Britannia', ...GROCERY_DEFAULTS, desc: 'Crunchy tea-time cookies loaded with cashew pieces.' },
+  { id: 'gr-amul-butter', name: 'Amul Pasteurised Butter', category: 'grocery', subcategoryId: 'dairy-eggs', subcategory: 'Dairy, Bread & Eggs', emoji: '🧈', unit: '100 g', price: 58, mrp: 62, stock: 36, rating: 4.8, reviews: 175, brand: 'Amul', ...GROCERY_DEFAULTS, storage: 'Refrigerate at 4°C', shelfLife: '15 days', desc: 'Creamy, fresh butter for toast, parathas and baking.' },
+  { id: 'gr-detergent', name: 'Surf Excel Matic Liquid Detergent', category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', emoji: '🧴', unit: '1 litre', price: 235, mrp: 280, stock: 22, rating: 4.6, reviews: 98, brand: 'Surf Excel', ...GROCERY_DEFAULTS, desc: 'Front-load and top-load liquid detergent for a clean, fresh wash.' },
+  { id: 'gr-toothbrush', name: 'Colgate Extra Clean Toothbrush', category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', emoji: '🪥', unit: '1 piece', price: 45, mrp: 60, stock: 65, rating: 4.5, reviews: 74, brand: 'Colgate', ...GROCERY_DEFAULTS, desc: 'Soft-bristle toothbrush with a comfortable grip for daily oral care.' },
+
+  // ---------------- Flipkart-style Clothing additions ----------------
+  { id: 'fa-kurta-teal', name: 'Women’s Printed Cotton Kurta', category: 'fashion', subcategoryId: 'kurtas-suits', subcategory: 'Kurtas & Suits', emoji: '👗', unit: 'Women · Cotton', price: 649, mrp: 999, stock: 26, rating: 4.6, reviews: 112, brand: 'Jaiswal Vastralaya', fabric: 'Pure Cotton', fit: 'Straight Fit', pattern: 'Block Print', occasion: 'Daily / Office', washCare: 'Machine wash cold', colour: 'Teal', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: 'Breathable cotton kurta with a flattering straight cut and hand-block motif.' },
+  { id: 'fa-men-shirt', name: 'Men’s Solid Cotton Casual Shirt', category: 'fashion', subcategoryId: 'shirts-tshirts', subcategory: 'Shirts & T-Shirts', emoji: '👔', unit: 'Men · Cotton', price: 599, mrp: 999, stock: 30, rating: 4.5, reviews: 89, brand: 'Jaiswal Vastralaya', fabric: 'Cotton', fit: 'Regular Fit', pattern: 'Solid', occasion: 'Casual / Office', washCare: 'Machine wash', colour: 'Sky Blue', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: 'Everyday cotton shirt with a neat collar and soft, comfortable feel.' },
+  { id: 'fa-men-tshirt', name: 'Men’s Round Neck Cotton T-Shirt', category: 'fashion', subcategoryId: 'shirts-tshirts', subcategory: 'Shirts & T-Shirts', emoji: '👕', unit: 'Men · Cotton Jersey', price: 349, mrp: 599, stock: 44, rating: 4.4, reviews: 134, brand: 'Jaiswal Vastralaya', fabric: 'Cotton Jersey', fit: 'Regular Fit', pattern: 'Solid', occasion: 'Casual', washCare: 'Machine wash', colour: 'Navy', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: 'Lightweight, breathable cotton tee built for Shravasti summers.' },
+  { id: 'fa-men-jeans', name: 'Men’s Slim Fit Denim Jeans', category: 'fashion', subcategoryId: 'mens-wear', subcategory: 'Mens Wear', emoji: '👖', unit: 'Men · Denim', price: 899, mrp: 1499, stock: 18, rating: 4.5, reviews: 76, brand: 'Jaiswal Vastralaya', fabric: 'Stretch Denim', fit: 'Slim Fit', pattern: 'Solid', occasion: 'Casual', washCare: 'Machine wash inside out', colour: 'Dark Blue', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: 'Classic five-pocket denim with just the right amount of stretch.' },
+  { id: 'fa-kids-set', name: 'Kids Cotton T-Shirt & Shorts Set', category: 'fashion', subcategoryId: 'kids-wear', subcategory: 'Kids Wear', emoji: '🧒', unit: 'Kids · 2-piece set', price: 399, mrp: 699, stock: 24, rating: 4.6, reviews: 68, brand: 'Jaiswal Vastralaya', fabric: 'Soft Cotton', fit: 'Comfort Fit', pattern: 'Printed', occasion: 'Daily / Play', washCare: 'Gentle machine wash', colour: 'Yellow', sizes: ['2-3 yrs', '4-5 yrs', '6-7 yrs', '8-10 yrs'], desc: 'Soft, skin-friendly cotton set made for all-day play.' },
+  { id: 'fa-winter-shawl', name: 'Wool Blend Winter Shawl', category: 'fashion', subcategoryId: 'ethnic-stoles', subcategory: 'Stole & Accessories', emoji: '🧣', unit: 'Free Size · 2 m', price: 799, mrp: 1299, stock: 14, rating: 4.7, reviews: 52, brand: 'Shravasti Handloom', fabric: 'Wool Blend', fit: 'Free Size', pattern: 'Woven Border', occasion: 'Winter / Gift', washCare: 'Dry clean', colour: 'Maroon', sizes: ['Free Size'], desc: 'Warm, soft shawl with a woven border for crisp winter mornings.' },
+  { id: 'fa-girls-kurti', name: 'Girls Printed Cotton Kurti', category: 'fashion', subcategoryId: 'girls', subcategory: 'Girls', emoji: '👧', unit: 'Girls · Cotton', price: 449, mrp: 699, stock: 22, rating: 4.6, reviews: 57, brand: 'Jaiswal Vastralaya', fabric: 'Pure Cotton', fit: 'Comfort Fit', pattern: 'Floral Print', occasion: 'Festive / Casual', washCare: 'Gentle machine wash', colour: 'Coral', sizes: ['2-3 yrs', '4-5 yrs', '6-7 yrs', '8-10 yrs'], desc: 'Bright, comfortable printed cotton kurti made for girls who love to dress up.' },
+  { id: 'fa-sandals', name: 'Everyday Comfort Sandals', category: 'fashion', subcategoryId: 'footwear', subcategory: 'Footwear', emoji: '👟', unit: '1 pair', price: 599, mrp: 899, stock: 20, rating: 4.4, reviews: 63, brand: 'Bata', fabric: 'Synthetic Leather', fit: 'Regular', pattern: 'Solid', occasion: 'Daily Wear', washCare: 'Wipe clean', colour: 'Brown', sizes: ['6', '7', '8', '9', '10'], desc: 'Cushioned sandals with a sturdy sole for daily errands and travel.' },
+
+  // ---------------- Flipkart-style Mobile & Electronics additions ----------------
+  { id: 'el-redmi-12c', name: 'Redmi 12C (4 GB RAM / 64 GB Storage)', category: 'toys', subcategoryId: 'smartphones', subcategory: 'Smartphones', emoji: '📱', unit: '4 GB / 64 GB · Dual SIM', price: 9999, mrp: 12999, stock: 12, rating: 4.5, reviews: 245, popular: true, brand: 'Xiaomi', modelNumber: 'Redmi 12C', ramStorage: '4 GB RAM · 64 GB Storage', displaySize: '6.71 inch HD+', battery: '5000 mAh', connectivity: '4G · Dual SIM · Wi-Fi', warranty: '1 year brand warranty', sizes: ['4 GB / 64 GB', '6 GB / 128 GB'], desc: 'Big 6.71-inch display, all-day 5000 mAh battery and a clean, dependable Android experience.' },
+  { id: 'el-galaxy-m14', name: 'Samsung Galaxy M14 5G (6 GB / 128 GB)', category: 'toys', subcategoryId: 'smartphones', subcategory: 'Smartphones', emoji: '📱', unit: '6 GB / 128 GB · 5G', price: 13499, mrp: 16999, stock: 9, rating: 4.6, reviews: 182, brand: 'Samsung', modelNumber: 'Galaxy M14 5G', ramStorage: '6 GB RAM · 128 GB Storage', displaySize: '6.6 inch FHD+', battery: '6000 mAh', connectivity: '5G · Dual SIM · Wi-Fi', warranty: '1 year brand warranty', sizes: ['4 GB / 64 GB', '6 GB / 128 GB'], desc: '5G ready with a 6000 mAh battery and Samsung’s bright, crisp display.' },
+  { id: 'el-nokia-105', name: 'Nokia 105 Dual SIM Feature Phone', category: 'toys', subcategoryId: 'feature-phones', subcategory: 'Feature Phones', emoji: '☎️', unit: 'Dual SIM · Keypad', price: 1199, mrp: 1499, stock: 26, rating: 4.4, reviews: 98, brand: 'Nokia', modelNumber: 'Nokia 105', battery: '800 mAh', connectivity: '2G · Dual SIM', warranty: '1 year brand warranty', desc: 'Long-lasting battery, loud speaker and sturdy keypad — built for everyday calls.' },
+  { id: 'el-jio-prime', name: 'Jio Phone Prime 4G', category: 'toys', subcategoryId: 'feature-phones', subcategory: 'Feature Phones', emoji: '☎️', unit: '4G · Dual SIM', price: 1999, mrp: 2499, stock: 18, rating: 4.3, reviews: 74, brand: 'Jio', modelNumber: 'Jio Phone Prime', battery: '2000 mAh', connectivity: '4G VoLTE · Dual SIM', warranty: '1 year brand warranty', desc: '4G keypad phone with Jio services, clear call quality and a removable battery.' },
+  { id: 'el-boat-rockerz', name: 'boAt Rockerz 255 Wireless Earphones', category: 'toys', subcategoryId: 'earbuds-headphones', subcategory: 'Earbuds & Headphones', emoji: '🎧', unit: 'Neckband · Bluetooth', price: 1499, mrp: 2990, stock: 22, rating: 4.5, reviews: 310, popular: true, brand: 'boAt', modelNumber: 'Rockerz 255', battery: 'Up to 18 hours', connectivity: 'Bluetooth 5.0', warranty: '1 year brand warranty', desc: 'Bass-rich wireless neckband with quick charge and a comfortable fit for long listening.' },
+  { id: 'el-noise-buds', name: 'Noise ColorFit Buds Pro TWS Earbuds', category: 'toys', subcategoryId: 'earbuds-headphones', subcategory: 'Earbuds & Headphones', emoji: '🎧', unit: 'TWS · Charging case', price: 1299, mrp: 2499, stock: 19, rating: 4.4, reviews: 156, brand: 'Noise', modelNumber: 'ColorFit Buds Pro', battery: 'Up to 24 hours with case', connectivity: 'Bluetooth 5.3', warranty: '1 year brand warranty', desc: 'True wireless earbuds with punchy bass, touch controls and a pocket-friendly case.' },
+  { id: 'el-sony-headphone', name: 'Sony WH-CH520 Wireless Headphones', category: 'toys', subcategoryId: 'earbuds-headphones', subcategory: 'Earbuds & Headphones', emoji: '🎧', unit: 'On-ear · Bluetooth', price: 3490, mrp: 4490, stock: 8, rating: 4.7, reviews: 64, brand: 'Sony', modelNumber: 'WH-CH520', battery: 'Up to 50 hours', connectivity: 'Bluetooth 5.2', warranty: '1 year brand warranty', desc: 'Lightweight on-ear headphones with Sony sound clarity and week-long battery life.' },
+  { id: 'el-mi-charger', name: 'Mi 18 W Fast Charger with USB-C Cable', category: 'toys', subcategoryId: 'chargers-cables', subcategory: 'Chargers & Cables', emoji: '🔌', unit: '18 W · USB-C cable', price: 649, mrp: 999, stock: 42, rating: 4.5, reviews: 204, brand: 'Xiaomi', modelNumber: 'Mi 18W Charger', connectivity: 'USB-C · Fast Charge', warranty: '6 months brand warranty', desc: 'Fast, safe charging for Android phones with a durable USB-C cable in the box.' },
+  { id: 'el-type-c-cable', name: 'Tozo 1 m USB-C Fast Charging Cable', category: 'toys', subcategoryId: 'chargers-cables', subcategory: 'Chargers & Cables', emoji: '🔌', unit: '1 metre · Braided', price: 199, mrp: 399, stock: 70, rating: 4.4, reviews: 128, brand: 'Tozo', modelNumber: 'Tozo USB-C 1m', connectivity: 'USB-A to USB-C', warranty: '6 months brand warranty', desc: 'Tangle-free braided cable for charging and data transfer.' },
+  { id: 'el-powerbank', name: 'boAt 20,000 mAh Power Bank', category: 'toys', subcategoryId: 'power-banks', subcategory: 'Power Banks', emoji: '🔋', unit: '20,000 mAh · 22.5 W', price: 1799, mrp: 2990, stock: 16, rating: 4.5, reviews: 142, brand: 'boAt', modelNumber: 'PB200', battery: '20,000 mAh', connectivity: 'USB-C + Dual USB-A', warranty: '1 year brand warranty', desc: 'Charge your phone multiple times with fast, safe output and LED indicator.' },
+  { id: 'el-smartwatch', name: 'Noise ColorFit Pulse 3 Smartwatch', category: 'toys', subcategoryId: 'smartwatches', subcategory: 'Smartwatches', emoji: '⌚', unit: '1.96" display · BT calling', price: 1999, mrp: 3999, stock: 14, rating: 4.4, reviews: 118, brand: 'Noise', modelNumber: 'ColorFit Pulse 3', displaySize: '1.96 inch AMOLED', battery: 'Up to 7 days', connectivity: 'Bluetooth calling', warranty: '1 year brand warranty', desc: 'Fitness tracking, Bluetooth calling and a bright display at a local-friendly price.' },
+  { id: 'el-smart-tv', name: 'Samsung 32" HD Smart LED TV', category: 'toys', subcategoryId: 'tv-home-appliances', subcategory: 'TV & Home Appliances', emoji: '📺', unit: '32 inch · Smart TV', price: 13990, mrp: 17900, stock: 6, rating: 4.6, reviews: 58, brand: 'Samsung', modelNumber: '32" HD Smart', displaySize: '32 inch HD', connectivity: 'HDMI · USB · Wi-Fi', warranty: '1 year brand warranty', desc: 'Crisp HD viewing with built-in streaming apps and multiple HDMI/USB ports.' },
+  { id: 'el-mixer', name: 'Philips HL7756 750 W Mixer Grinder', category: 'toys', subcategoryId: 'tv-home-appliances', subcategory: 'TV & Home Appliances', emoji: '🥤', unit: '750 W · 3 jars', price: 2899, mrp: 3995, stock: 11, rating: 4.5, reviews: 96, brand: 'Philips', modelNumber: 'HL7756', warranty: '1 year brand warranty', desc: 'Powerful 750 W motor with three sturdy jars for daily grinding and blending.' },
+  { id: 'el-back-cover', name: 'Shockproof Mobile Back Cover', category: 'toys', subcategoryId: 'mobile-accessories', subcategory: 'Mobile Accessories', emoji: '🛡️', unit: '1 cover · select model', price: 249, mrp: 499, stock: 60, rating: 4.3, reviews: 81, brand: 'Local', warranty: 'Store exchange', sizes: ['Redmi 12C', 'Galaxy M14 5G', 'Nokia 105'], desc: 'Grip-friendly protective cover that absorbs drops and keeps your phone looking new.' },
+];
+
+export const seedProducts = [
+  ...baseSeedProducts.map((product) =>
+    RETAIL_PRODUCT_UPDATES[product.id]
+      ? { ...product, ...RETAIL_PRODUCT_UPDATES[product.id] }
+      : product,
+  ),
+  ...RETAIL_NEW_PRODUCTS,
 ];
 
 export const popularProducts = seedProducts.filter((p) => p.popular).slice(0, 8);

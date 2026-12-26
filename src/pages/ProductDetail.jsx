@@ -11,6 +11,7 @@ import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { discountPercent, formatMoney } from '../lib/format';
+import { retailMode, specRows } from '../lib/retail';
 import { SITE, useJsonLd, useSeo } from '../lib/seo';
 import { resolveSubcategory, subcategoryHref } from '../lib/subcategories';
 
@@ -55,7 +56,7 @@ export default function ProductDetail() {
               ? product.image
               : `${SITE}${product.image}`
             : `${SITE}/icons/icon-512.png`,
-          brand: { '@type': 'Brand', name: 'Shop Shravasti' },
+          brand: { '@type': 'Brand', name: product.brand || 'Shop Shravasti' },
           offers: {
             '@type': 'Offer',
             url: `${SITE}/product/${encodeURIComponent(product.id)}`,
@@ -109,6 +110,8 @@ export default function ProductDetail() {
   const isProperty = product.category === 'realestate';
   const isHotel = product.category === 'hotel';
   const isEnquiry = isProperty || isHotel;
+  const mode = retailMode(product.category);
+  const specs = specRows(product);
   const enquiryLink = `${store.whatsappUrl}?text=${encodeURIComponent(
     isHotel
       ? `Namaste! I would like to book "${product.name}" (${product.unit}) on Shop Shravasti. Please share availability, total price and payment details.`
@@ -273,11 +276,33 @@ export default function ProductDetail() {
             </div>
           )}
 
+          {mode && specs.length > 0 && (
+            <div className="retail-specs" aria-label="Product specifications">
+              <p className="retail-specs__title">{mode.mode === 'grocery' ? 'Product details' : 'Specifications'}</p>
+              <div className="retail-specs__grid">
+                {specs.map(([label, value]) => (
+                  <div key={label} className="retail-specs__row">
+                    <span>{label}</span>
+                    <strong>{value}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {mode && (
+            <div className="retail-promise" aria-label="Store promise">
+              {mode.promise.map((item) => (
+                <span key={item}>✓ {item}</span>
+              ))}
+            </div>
+          )}
+
           <p className="product-detail__desc">{product.desc}</p>
 
           {product.sizes?.length > 0 && (
             <fieldset className="size-picker">
-              <legend>Choose a size</legend>
+              <legend>{mode?.mode === 'electronics' ? 'Choose a variant' : 'Choose a size'}</legend>
               <div className="size-picker__options">
                 {product.sizes.map((option) => (
                   <button

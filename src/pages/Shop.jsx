@@ -1,13 +1,21 @@
 ﻿import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import EmptyState from "../components/EmptyState";
 import CategoryIcon from "../components/CategoryIcon";
+import CategoryShowcase from "../components/CategoryShowcase";
+import EmptyState from "../components/EmptyState";
 import Icon from "../components/Icons";
 import ProductCard from "../components/ProductCard";
 import { useCategories } from "../context/CategoriesContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useProducts } from "../context/ProductsContext";
 import { discountPercent } from "../lib/format";
+import {
+  APPAREL_SIZES,
+  PRICE_BUCKETS,
+  priceBucketMatches,
+  retailMode,
+  uniqueBrands,
+} from "../lib/retail";
 import { useSeo } from "../lib/seo";
 import { findSubcategory, productMatchesSubcategory } from "../lib/subcategories";
 
@@ -35,6 +43,7 @@ export default function Shop() {
   const category = getCategory(categoryId);
   const subcategories = category?.subcategories || [];
   const activeSub = findSubcategory(subcategories, subParam);
+  const mode = retailMode(categoryId);
 
   const seo = useMemo(() => {
     if (area) {
@@ -56,6 +65,18 @@ export default function Shop() {
         title: "Real Estate & Property in Shravasti, Ikauna, Balrampur",
         description: "Find homes, land, plots and shops for sale or rent in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Contact Shop Shravasti for local property enquiries.",
         path: "/shop?category=realestate",
+      };
+    }
+    if (mode && category) {
+      const descriptions = {
+        grocery: 'Order groceries, staples, snacks, dairy and daily essentials online from Shop Shravasti. Fast local delivery in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.',
+        fashion: 'Shop cotton sarees, kurtas, shirts, kidswear and handloom clothing at Shop Shravasti. Local delivery and easy size exchange in Shravasti and nearby towns.',
+        electronics: 'Buy smartphones, feature phones, earbuds, chargers, power banks, smartwatches and home appliances with warranty from Shop Shravasti, Shravasti.',
+      };
+      return {
+        title: `${category.name} Online in Shravasti, Ikauna & Nearby`,
+        description: descriptions[mode.mode],
+        path: `/shop?category=${encodeURIComponent(categoryId)}`,
       };
     }
     if (activeSub && category) {
@@ -88,12 +109,17 @@ export default function Shop() {
       description: "Browse Shop Shravasti for groceries, snacks, clothing, pooja items, souvenirs, hotel booking and real estate in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.",
       path: "/shop",
     };
-  }, [categoryId, category, query, area, activeSub]);
+  }, [categoryId, category, query, area, activeSub, mode]);
 
   useSeo(seo);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(params);
+    if (key === "category") {
+      ["sub", "price", "size", "brand", "rating4", "veg", "txn", "bhk", "postedBy"].forEach(
+        (name) => next.delete(name),
+      );
+    }
     if (!value || value === "all" || value === "popular") next.delete(key);
     else next.set(key, value);
     setParams(next);
@@ -118,6 +144,17 @@ export default function Shop() {
   const txn = params.get("txn") || "all"; // Buy | Rent | all
   const bhk = params.get("bhk") || "all";
   const postedBy = params.get("postedBy") || "all";
+  const priceBucket = params.get("price") || "all";
+  const sizeFilter = params.get("size") || "all";
+  const brandFilter = params.get("brand") || "all";
+  const rating4 = params.get("rating4") === "1";
+  const vegOnly = params.get("veg") === "1";
+
+  const categoryProducts = useMemo(
+    () => products.filter((p) => categoryId === "all" || p.category === categoryId),
+    [products, categoryId],
+  );
+  const brands = useMemo(() => uniqueBrands(categoryProducts), [categoryProducts]);
 
   const filtered = useMemo(() => {
     let list = [...products];
@@ -138,6 +175,23 @@ export default function Shop() {
     if (propertyMode && postedBy !== "all") {
       list = list.filter((p) => (p.postedBy || "Owner") === postedBy);
     }
+    if (mode && priceBucket !== "all") {
+      list = list.filter((p) => priceBucketMatches(p.price, priceBucket));
+    }
+    if (mode?.mode === "fashion" && sizeFilter !== "all") {
+      list = list.filter((p) =>
+        (p.sizes || []).some((s) => s.toLowerCase() === sizeFilter.toLowerCase()),
+      );
+    }
+    if (mode && brandFilter !== "all") {
+      list = list.filter((p) => String(p.brand || "") === brandFilter);
+    }
+    if (mode && rating4) {
+      list = list.filter((p) => Number(p.rating) >= 4);
+    }
+    if (mode?.mode === "grocery" && vegOnly) {
+      list = list.filter((p) => (p.foodType || "Veg") === "Veg");
+    }
     if (query) {
       const needle = query.toLowerCase();
       list = list.filter((product) => {
@@ -147,7 +201,9 @@ export default function Shop() {
         const hay = [
           product.name, product.unit, product.desc, product.colour,
           product.propertyType, product.bhk, product.area, product.furnishing,
-          product.possession, product.postedBy, name, subs,
+          product.possession, product.postedBy, product.brand, product.fabric,
+          product.modelNumber, product.ramStorage, product.pattern, product.occasion,
+          product.foodType, name, subs,
         ].filter(Boolean).join(" ").toLowerCase();
         return hay.includes(needle);
       });
@@ -178,10 +234,10 @@ export default function Shop() {
 
     list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
     return list;
-  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, propertyMode, txn, bhk, postedBy, getCategory]);
+  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, propertyMode, txn, bhk, postedBy, mode, priceBucket, sizeFilter, brandFilter, rating4, vegOnly, getCategory]);
 
   const clearFilters = () => setParams(new URLSearchParams());
-  const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || sort !== "popular" || txn !== "all" || bhk !== "all" || postedBy !== "all";
+  const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || sort !== "popular" || txn !== "all" || bhk !== "all" || postedBy !== "all" || priceBucket !== "all" || sizeFilter !== "all" || brandFilter !== "all" || rating4 || vegOnly;
 
   return (
     <>
@@ -300,9 +356,89 @@ export default function Shop() {
             </div>
           )}
 
+          {mode && (
+            <div className="filter-block retail-filter-block">
+              <h2>{mode.mode === "grocery" ? "Shop by budget" : "Filters"}</h2>
+              <div className="retail-chip-group" role="group" aria-label="Price range">
+                {PRICE_BUCKETS.map((bucket) => (
+                  <button
+                    key={bucket.value}
+                    type="button"
+                    className={`retail-chip${priceBucket === bucket.value ? " is-active" : ""}`}
+                    onClick={() => updateParam("price", priceBucket === bucket.value ? "all" : bucket.value)}
+                  >
+                    {bucket.label}
+                  </button>
+                ))}
+              </div>
+
+              {mode.mode === "fashion" && (
+                <>
+                  <h3 className="retail-filter-title">Size</h3>
+                  <div className="retail-chip-group" role="group" aria-label="Size">
+                    {APPAREL_SIZES.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`retail-chip${sizeFilter === option ? " is-active" : ""}`}
+                        onClick={() => updateParam("size", sizeFilter === option ? "all" : option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {brands.length > 0 && (
+                <>
+                  <h3 className="retail-filter-title">Brand</h3>
+                  <div className="retail-brand-list">
+                    {brands.map((brand) => (
+                      <label key={brand} className="check-row">
+                        <input
+                          type="radio"
+                          name="brand"
+                          checked={brandFilter === brand}
+                          onChange={() => updateParam("brand", brandFilter === brand ? "all" : brand)}
+                        />
+                        <span>{brand}</span>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={rating4}
+                  onChange={() => toggleParam("rating4")}
+                />
+                <span>4★ &amp; above</span>
+              </label>
+              {mode.mode === "grocery" && (
+                <label className="check-row">
+                  <input type="checkbox" checked={vegOnly} onChange={() => toggleParam("veg")} />
+                  <span>Veg only</span>
+                </label>
+              )}
+            </div>
+          )}
+
           {subcategories.length > 0 && (
             <div className="filter-block">
-              <h2>{propertyMode ? "Property type" : "Sub categories"}</h2>
+              <h2>
+                {propertyMode
+                  ? "Property type"
+                  : mode
+                    ? mode.mode === "grocery"
+                      ? "Grocery aisles"
+                      : mode.mode === "fashion"
+                        ? "Clothing types"
+                        : "Electronics categories"
+                    : "Sub categories"}
+              </h2>
               <ul className="filter-list">
                 <li>
                   <button
@@ -312,14 +448,15 @@ export default function Shop() {
                   >
                     <span aria-hidden="true">✦</span> All {categoryName(category)}
                     <small>
-                      {products.filter((p) => p.category === categoryId).length}
+                      {categoryProducts.length}
                     </small>
                   </button>
                 </li>
-                {subcategories.map((sub) => {
+                {subcategories.map((sub, index) => {
                   const count = products.filter((p) =>
                     productMatchesSubcategory(p, sub, getCategory),
                   ).length;
+                  const icon = mode?.subcategoryIcons[sub.id] || ["✨", "🛍️", "⭐"][index % 3];
                   return (
                     <li key={sub.id}>
                       <button
@@ -327,7 +464,7 @@ export default function Shop() {
                         className={activeSub?.id === sub.id ? "is-active" : ""}
                         onClick={() => selectSubcategory(sub)}
                       >
-                        <span aria-hidden="true">›</span> {sub.name}
+                        <span aria-hidden="true">{mode ? icon : "›"}</span> {sub.name}
                         <small>{count}</small>
                       </button>
                     </li>
@@ -359,6 +496,15 @@ export default function Shop() {
         </aside>
 
         <div className="shop-main">
+          {mode && (
+            <CategoryShowcase
+              categoryId={categoryId}
+              categoryName={categoryName(category)}
+              subcategories={subcategories}
+              activeSub={activeSub}
+              productCount={categoryProducts.length}
+            />
+          )}
           <div className="shop-toolbar">
             <div className="shop-toolbar__left">
               <span className="muted small">{t("shop.showing", { count: filtered.length })}</span>

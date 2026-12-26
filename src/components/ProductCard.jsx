@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useCategories } from '../context/CategoriesContext';
 import { useLanguage } from '../context/LanguageContext';
 import { discountPercent, formatMoney } from '../lib/format';
+import { retailMode } from '../lib/retail';
 import { resolveSubcategory, subcategoryHref } from '../lib/subcategories';
 import Icon from './Icons';
 import QuantityStepper from './QuantityStepper';
@@ -33,8 +34,16 @@ export default function ProductCard({ product, compact = false }) {
   const isProperty = product.category === 'realestate';
   const isHotel = product.category === 'hotel';
   const isEnquiry = isProperty || isHotel;
+  const mode = retailMode(product.category);
   const pMeta = propertyMeta(product);
   const off = isEnquiry ? 0 : discountPercent(product.price, product.mrp);
+  const retailHighlights = mode
+    ? [
+        mode.mode === 'grocery' ? product.brand : '',
+        mode.mode === 'electronics' ? product.ramStorage || product.modelNumber || product.brand : '',
+        mode.mode === 'fashion' ? product.fabric || product.brand : '',
+      ].filter(Boolean)
+    : [];
 
   const tintStyle = useMemo(
     () => ({
@@ -83,6 +92,15 @@ export default function ProductCard({ product, compact = false }) {
         {isProperty && product.badge && (
           <span className="badge badge--property">{product.badge}</span>
         )}
+        {mode?.mode === 'electronics' && (
+          <span className="badge badge--assured">✓ Assured</span>
+        )}
+        {mode?.mode === 'grocery' && (
+          <span className={`diet-mark${product.foodType === 'Non-veg' ? ' diet-mark--nonveg' : ''}`}>
+            <span aria-hidden="true" />
+            <span className="sr-only">{product.foodType === 'Non-veg' ? 'Non-veg' : 'Veg'}</span>
+          </span>
+        )}
         {!isEnquiry && product.stock <= 5 && product.stock > 0 && (
           <span className="badge badge--low">{t('product.onlyLeft', { n: product.stock })}</span>
         )}
@@ -111,6 +129,13 @@ export default function ProductCard({ product, compact = false }) {
         {pMeta && pMeta.length > 0 && (
           <div className="product-card__specs" aria-label="Property details">
             {pMeta.map((item) => (
+              <span key={item} className="product-card__spec">{item}</span>
+            ))}
+          </div>
+        )}
+        {retailHighlights.length > 0 && (
+          <div className="product-card__specs" aria-label="Product highlights">
+            {retailHighlights.map((item) => (
               <span key={item} className="product-card__spec">{item}</span>
             ))}
           </div>

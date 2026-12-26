@@ -11,6 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { DELIVERY_PARTNERS } from '../../data/store';
 import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
+import { retailMode } from '../../lib/retail';
 import {
   buildTrackingMessage,
   emailCustomerTracking,
@@ -54,6 +55,22 @@ const emptyForm = {
   furnishing: 'Semi-furnished',
   possession: 'Ready to move',
   postedBy: 'Owner',
+  brand: '',
+  foodType: 'Veg',
+  shelfLife: '',
+  storage: 'Cool & dry place',
+  deliveryWindow: '30-min local delivery',
+  fabric: '',
+  fit: 'Regular Fit',
+  pattern: '',
+  occasion: '',
+  washCare: 'Gentle machine wash',
+  modelNumber: '',
+  ramStorage: '',
+  displaySize: '',
+  battery: '',
+  connectivity: '',
+  warranty: '1 year brand warranty',
 };
 
 const emptyCategory = {
@@ -940,10 +957,33 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
   const subcategories = selectedCategory?.subcategories || [];
   const isRentalCategory = form.category === 'hotel';
   const isProperty = form.category === 'realestate';
-  const stockLabel = isProperty ? 'Listings available *' : isRentalCategory ? 'Rooms / slots available *' : 'Stock quantity *';
+  const mode = retailMode(form.category);
+  const stockLabel = isProperty
+    ? 'Listings available *'
+    : isRentalCategory
+      ? 'Rooms / slots available *'
+      : mode?.mode === 'grocery'
+        ? 'Stock quantity *'
+        : mode?.mode === 'fashion'
+          ? 'Pieces in stock *'
+          : mode?.mode === 'electronics'
+            ? 'Units in stock *'
+            : 'Stock quantity *';
   const priceLabel = isProperty
     ? (form.transactionType === 'Rent' ? 'Monthly rent (₹) *' : 'Expected price (₹) *')
     : isRentalCategory ? 'Price per night (₹) *' : 'Selling price (₹) *';
+  const unitLabel = isProperty
+    ? 'Configuration / size label *'
+    : mode?.mode === 'fashion'
+      ? 'Size / fit label *'
+      : mode?.mode === 'electronics'
+        ? 'Variant / pack label *'
+        : 'Pack size / unit *';
+  const sizesLabel = mode?.mode === 'fashion'
+    ? 'Sizes (comma separated, e.g. S, M, L, XL)'
+    : mode?.mode === 'electronics'
+      ? 'Variants (e.g. 4 GB / 64 GB, 6 GB / 128 GB)'
+      : 'Sizes / variants (optional)';
 
   const update = (key) => (event) => {
     const value =
@@ -1063,6 +1103,30 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
         furnishing: form.furnishing,
         possession: String(form.possession || '').trim(),
         postedBy: form.postedBy,
+      } : {}),
+      ...(mode?.mode === 'grocery' ? {
+        brand: String(form.brand || '').trim(),
+        foodType: form.foodType,
+        shelfLife: String(form.shelfLife || '').trim(),
+        storage: String(form.storage || '').trim(),
+        deliveryWindow: String(form.deliveryWindow || '').trim(),
+      } : {}),
+      ...(mode?.mode === 'fashion' ? {
+        brand: String(form.brand || '').trim(),
+        fabric: String(form.fabric || '').trim(),
+        fit: String(form.fit || '').trim(),
+        pattern: String(form.pattern || '').trim(),
+        occasion: String(form.occasion || '').trim(),
+        washCare: String(form.washCare || '').trim(),
+      } : {}),
+      ...(mode?.mode === 'electronics' ? {
+        brand: String(form.brand || '').trim(),
+        modelNumber: String(form.modelNumber || '').trim(),
+        ramStorage: String(form.ramStorage || '').trim(),
+        displaySize: String(form.displaySize || '').trim(),
+        battery: String(form.battery || '').trim(),
+        connectivity: String(form.connectivity || '').trim(),
+        warranty: String(form.warranty || '').trim(),
       } : {}),
     };
 
@@ -1247,9 +1311,116 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
           </div>
         )}
 
+        {mode?.mode === 'grocery' && (
+          <div className="seller-details-block">
+            <p className="seller-details-block__title">Grocery details (Blinkit-style)</p>
+            <div className="form-row">
+              <label className="field">
+                <span>Brand</span>
+                <input type="text" value={form.brand} onChange={update('brand')} placeholder="e.g. Amul, Aashirvaad, Local Farm" />
+              </label>
+              <label className="field">
+                <span>Food type</span>
+                <select value={form.foodType} onChange={update('foodType')}>
+                  <option>Veg</option><option>Non-veg</option><option>Not applicable</option>
+                </select>
+              </label>
+            </div>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Shelf life</span>
+                <input type="text" value={form.shelfLife} onChange={update('shelfLife')} placeholder="e.g. 3 months / 2 days" />
+              </label>
+              <label className="field">
+                <span>Storage</span>
+                <input type="text" value={form.storage} onChange={update('storage')} placeholder="e.g. Cool & dry / Refrigerate" />
+              </label>
+              <label className="field">
+                <span>Delivery window</span>
+                <input type="text" value={form.deliveryWindow} onChange={update('deliveryWindow')} placeholder="e.g. 30-min local delivery" />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {mode?.mode === 'fashion' && (
+          <div className="seller-details-block">
+            <p className="seller-details-block__title">Apparel details (Flipkart-style)</p>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Brand / label</span>
+                <input type="text" value={form.brand} onChange={update('brand')} placeholder="e.g. Jaiswal Vastralaya" />
+              </label>
+              <label className="field">
+                <span>Fabric</span>
+                <input type="text" value={form.fabric} onChange={update('fabric')} placeholder="e.g. Pure Cotton, Chanderi" />
+              </label>
+              <label className="field">
+                <span>Fit</span>
+                <select value={form.fit} onChange={update('fit')}>
+                  <option>Regular Fit</option><option>Straight Fit</option><option>Slim Fit</option>
+                  <option>Relaxed Fit</option><option>Comfort Fit</option><option>Free Size</option>
+                </select>
+              </label>
+            </div>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Pattern / work</span>
+                <input type="text" value={form.pattern} onChange={update('pattern')} placeholder="e.g. Hand Block Print, Zari Border" />
+              </label>
+              <label className="field">
+                <span>Occasion</span>
+                <input type="text" value={form.occasion} onChange={update('occasion')} placeholder="e.g. Daily Wear, Festive" />
+              </label>
+              <label className="field">
+                <span>Wash care</span>
+                <input type="text" value={form.washCare} onChange={update('washCare')} placeholder="e.g. Gentle machine wash" />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {mode?.mode === 'electronics' && (
+          <div className="seller-details-block">
+            <p className="seller-details-block__title">Electronics details (Flipkart-style)</p>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Brand</span>
+                <input type="text" value={form.brand} onChange={update('brand')} placeholder="e.g. Xiaomi, Samsung, boAt" />
+              </label>
+              <label className="field">
+                <span>Model number</span>
+                <input type="text" value={form.modelNumber} onChange={update('modelNumber')} placeholder="e.g. Redmi 12C" />
+              </label>
+              <label className="field">
+                <span>RAM / Storage</span>
+                <input type="text" value={form.ramStorage} onChange={update('ramStorage')} placeholder="e.g. 4 GB RAM · 64 GB Storage" />
+              </label>
+            </div>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Display</span>
+                <input type="text" value={form.displaySize} onChange={update('displaySize')} placeholder="e.g. 6.71 inch HD+" />
+              </label>
+              <label className="field">
+                <span>Battery</span>
+                <input type="text" value={form.battery} onChange={update('battery')} placeholder="e.g. 5000 mAh" />
+              </label>
+              <label className="field">
+                <span>Connectivity</span>
+                <input type="text" value={form.connectivity} onChange={update('connectivity')} placeholder="e.g. 4G · Dual SIM · Wi-Fi" />
+              </label>
+            </div>
+            <label className="field">
+              <span>Warranty</span>
+              <input type="text" value={form.warranty} onChange={update('warranty')} placeholder="e.g. 1 year brand warranty" />
+            </label>
+          </div>
+        )}
+
         <div className="form-row">
           <label className="field">
-            <span>{form.category==='realestate' ? 'Locality / area *' : 'Colour / finish'}</span>
+            <span>{form.category==='realestate' ? 'Locality / area *' : mode?.mode === 'fashion' ? 'Colour / shade' : mode?.mode === 'electronics' ? 'Colour / finish' : 'Colour / finish'}</span>
             <input
               type="text"
               value={form.colour}
@@ -1296,22 +1467,22 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
 
         <div className="form-row">
           <label className="field">
-            <span>{form.category==='realestate' ? 'Configuration / size label *' : 'Pack size / unit *'}</span>
+            <span>{unitLabel}</span>
             <input
               type="text"
               value={form.unit}
               onChange={update('unit')}
-              placeholder="e.g. 1 piece, 500 g, 1 litre"
+              placeholder={mode?.mode === 'fashion' ? 'e.g. Women · Cotton / Men · Linen' : mode?.mode === 'electronics' ? 'e.g. 4 GB / 64 GB · Dual SIM' : 'e.g. 1 piece, 500 g, 1 litre'}
               required
             />
           </label>
           <label className="field">
-            <span>{form.category==='realestate' ? 'Sizes / variants (optional, for products)' : 'Sizes / variants (optional)'}</span>
+            <span>{sizesLabel}</span>
             <input
               type="text"
               value={form.sizes}
               onChange={update('sizes')}
-              placeholder="S, M, L, XL"
+              placeholder={mode?.mode === 'electronics' ? '4 GB / 64 GB, 6 GB / 128 GB' : 'S, M, L, XL'}
             />
           </label>
         </div>
