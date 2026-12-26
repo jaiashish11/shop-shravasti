@@ -4,6 +4,21 @@
  * panel can edit prices/stock without a backend. New seed items are merged in
  * on first load after a deploy.
  */
+import {
+  BLINKIT_LEGACY_COMPLETIONS,
+  BLINKIT_EXTRA_PRODUCTS,
+  SUPERSEDED_LEGACY_IDS,
+} from './blinkitCatalog.js';
+import { SEARCH_LEGACY_COMPLETIONS } from './blinkitSearchExtras.js';
+
+const SUPERSEDED = new Set(SUPERSEDED_LEGACY_IDS);
+const withCompletions = (product) => ({
+  ...product,
+  ...(RETAIL_PRODUCT_UPDATES[product.id] || {}),
+  ...(BLINKIT_LEGACY_COMPLETIONS[product.id] || {}),
+  ...(SEARCH_LEGACY_COMPLETIONS[product.id] || {}),
+});
+
 const baseSeedProducts = [
   // ---------------- Grocery & Staples ----------------
   {
@@ -1250,6 +1265,15 @@ const RETAIL_PRODUCT_UPDATES = {
   'fa-shirt': { subcategoryId: 'mens-wear', subcategory: 'Mens Wear', brand: 'Jaiswal Vastralaya', fabric: 'Linen Blend', fit: 'Regular Fit', pattern: 'Solid', occasion: 'Casual / Office', washCare: 'Machine wash cold', sizes: ['S', 'M', 'L', 'XL'], colour: 'Beige' },
   'fa-palazzo': { subcategoryId: 'tops-palazzos', subcategory: 'Tops & Palazzos', brand: 'Jaiswal Vastralaya', fabric: 'Pure Cotton', fit: 'Relaxed Fit', pattern: 'Solid', occasion: 'Daily Wear', washCare: 'Machine wash', sizes: ['S', 'M', 'L', 'XL'], colour: 'White' },
   'fa-stole': { subcategoryId: 'ethnic-stoles', subcategory: 'Stole & Accessories', brand: 'Shravasti Handloom', fabric: 'Handloom Cotton', fit: 'Free Size', pattern: 'Handwoven', occasion: 'Everyday / Gift', washCare: 'Hand wash', sizes: ['Free Size'], colour: 'Mustard' },
+
+  // Legacy kids' toys kept under their own subcategory in the renamed section
+  'ty-rings': { category: 'toys', subcategoryId: 'kids-toys', subcategory: 'Kids Toys & Games' },
+  'ty-teddy': { category: 'toys', subcategoryId: 'kids-toys', subcategory: 'Kids Toys & Games' },
+  'ty-carrom': { category: 'toys', subcategoryId: 'kids-toys', subcategory: 'Kids Toys & Games' },
+  'ty-blocks': { category: 'toys', subcategoryId: 'kids-toys', subcategory: 'Kids Toys & Games' },
+  'ty-bat': { category: 'toys', subcategoryId: 'kids-toys', subcategory: 'Kids Toys & Games' },
+  'ty-ludo': { category: 'toys', subcategoryId: 'kids-toys', subcategory: 'Kids Toys & Games' },
+  'ty-rc': { category: 'toys', subcategoryId: 'kids-toys', subcategory: 'Kids Toys & Games' },
 };
 
 const RETAIL_NEW_PRODUCTS = [
@@ -1360,12 +1384,9 @@ const RETAIL_NEW_PRODUCTS = [
 ];
 
 export const seedProducts = [
-  ...baseSeedProducts.map((product) =>
-    RETAIL_PRODUCT_UPDATES[product.id]
-      ? { ...product, ...RETAIL_PRODUCT_UPDATES[product.id] }
-      : product,
-  ),
-  ...RETAIL_NEW_PRODUCTS,
+  ...baseSeedProducts.filter((product) => !SUPERSEDED.has(product.id)).map(withCompletions),
+  ...RETAIL_NEW_PRODUCTS.filter((product) => !SUPERSEDED.has(product.id)).map(withCompletions),
+  ...BLINKIT_EXTRA_PRODUCTS,
 ];
 
 export const popularProducts = seedProducts.filter((p) => p.popular).slice(0, 8);

@@ -21,6 +21,11 @@ export const seedCategories = [
       { id: 'personal-care', name: 'Personal Care' },
       { id: 'home-cleaning', name: 'Home & Cleaning' },
       { id: 'pooja-essentials', name: 'Pooja Essentials' },
+      { id: 'drinks-juices', name: 'Drinks & Juices' },
+      { id: 'sweets-chocolates', name: 'Sweets & Chocolates' },
+      { id: 'dry-fruits-cereals', name: 'Dry Fruits & Cereals' },
+      { id: 'instant-food', name: 'Instant Food' },
+      { id: 'sauces-spreads', name: 'Sauces & Spreads' },
     ],
   },
   {
@@ -102,6 +107,10 @@ export const seedCategories = [
       { id: 'smartwatches', name: 'Smartwatches' },
       { id: 'tv-home-appliances', name: 'TV & Home Appliances' },
       { id: 'mobile-accessories', name: 'Mobile Accessories' },
+      { id: 'speakers-audio', name: 'Speakers & Soundbars' },
+      { id: 'batteries-power', name: 'Batteries' },
+      { id: 'grooming-trimmers', name: 'Trimmers & Grooming' },
+      { id: 'kids-toys', name: 'Kids Toys & Games' },
     ],
   },
   {
