@@ -37,7 +37,20 @@ function mergeSeed(stored) {
   const missing = seedCategories.filter(
     (category) => !existing.has(category.id) && !deleted.has(category.id),
   );
-  return missing.length ? [...list, ...missing.map(normalise)] : list;
+  let merged = missing.length ? [...list, ...missing.map(normalise)] : list;
+
+  // Add any new seed subcategories that don't exist yet (keeps user-added ones).
+  const seedById = new Map(seedCategories.map((c) => [c.id, c]));
+  merged = merged.map((category) => {
+    const seed = seedById.get(category.id);
+    const seedSubs = normaliseSubcategories(seed?.subcategories);
+    if (!seedSubs.length) return category;
+    const have = new Set((category.subcategories || []).map((s) => s.id));
+    const extras = seedSubs.filter((s) => !have.has(s.id));
+    return extras.length ? { ...category, subcategories: [...category.subcategories, ...extras] } : category;
+  });
+
+  return merged;
 }
 
 function rememberDeleted(id) {
@@ -49,6 +62,24 @@ function rememberDeleted(id) {
 function forgetDeleted(id) {
   const deleted = new Set(readJSON(DELETED_KEY, []));
   if (deleted.delete(id)) writeJSON(DELETED_KEY, [...deleted]);
+}
+
+// Merge new seed subcategories into the shared list (non-destructive: keeps
+// seller-added/renamed subcategories, only appends missing seed ones).
+function mergeSeedSubcategories(categories) {
+  const seedById = new Map(seedCategories.map((c) => [c.id, c]));
+  let changed = false;
+  const merged = categories.map((category) => {
+    const seed = seedById.get(category.id);
+    const seedSubs = normaliseSubcategories(seed?.subcategories);
+    if (!seedSubs.length) return category;
+    const have = new Set((category.subcategories || []).map((s) => s.id));
+    const extras = seedSubs.filter((s) => !have.has(s.id));
+    if (!extras.length) return category;
+    changed = true;
+    return { ...category, subcategories: [...(category.subcategories || []), ...extras] };
+  });
+  return { categories: merged, changed };
 }
 
 // The shared list is the source of truth. Remember any built-in category the
@@ -129,10 +160,18 @@ export function CategoriesProvider({ children }) {
     const applyRemote = (shared) => {
       if (!active) return;
       syncDeletedMarkers(shared);
-      categoriesRef.current = shared;
-      setCategories(shared);
-      writeJSON(KEY, shared);
+      const { categories: next, changed } = mergeSeedSubcategories(shared);
+      categoriesRef.current = next;
+      setCategories(next);
+      writeJSON(KEY, next);
       setSync({ status: 'live', error: '', at: Date.now() });
+      // Persist newly added seed subcategories (e.g. real estate) to shared store.
+      if (changed && !savingRef.current) {
+        const seedIds = new Set(seedCategories.map((c) => c.id));
+        const toSave = next.filter((c) => seedIds.has(c.id) && (c.subcategories || []).length);
+        savingRef.current = true;
+        Promise.all(toSave.map((c, index) => saveSharedCategory(c, Number.isFinite(c.order) ? c.order : index))).catch(() => {}).finally(() => { savingRef.current = false; });
+      }
     };
 
     const handleSnapshot = async (shared) => {

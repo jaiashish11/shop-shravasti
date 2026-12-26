@@ -4,6 +4,11 @@
   <url><loc>https://shopshravasti.ikauna.in/shop</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://shopshravasti.ikauna.in/shop?category=hotel</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://shopshravasti.ikauna.in/shop?category=realestate</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://shopshravasti.ikauna.in/shop?category=realestate&amp;sub=buy-residential</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shopshravasti.ikauna.in/shop?category=realestate&amp;sub=rent-residential</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shopshravasti.ikauna.in/shop?category=realestate&amp;sub=plots-land</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shopshravasti.ikauna.in/shop?category=realestate&amp;sub=commercial</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shopshravasti.ikauna.in/shop?category=realestate&amp;sub=pg-hostel</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://shopshravasti.ikauna.in/shop?category=grocery</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://shopshravasti.ikauna.in/shop?category=snacks</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://shopshravasti.ikauna.in/shop?category=dairy</loc><changefreq>daily</changefreq><priority>0.7</priority></url>

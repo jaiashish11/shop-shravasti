@@ -27,7 +27,9 @@ export default function ProductDetail() {
 
   useSeo({
     title: product
-      ? `${product.name} - Buy in Shravasti, Ikauna & Nearby`
+      ? `${product.name} - ${product.category === 'realestate'
+          ? (product.transactionType === 'Rent' ? 'For Rent' : 'For Sale')
+          : 'Buy'} in Shravasti, Ikauna & Nearby`
       : 'Product not found',
     description: product
       ? `${product.name} (${product.unit}) at ₹${product.price} on Shop Shravasti.${product.desc ? ` ${product.desc}` : ''} Order online from Katra Bazar, Shravasti with local delivery.`
@@ -186,7 +188,10 @@ export default function ProductDetail() {
               Photo: {product.imageCredit}
             </a>
           )}
-          {off > 0 && <span className="badge badge--discount">{off}% off</span>}
+          {!isEnquiry && off > 0 && <span className="badge badge--discount">{off}% off</span>}
+          {isProperty && product.badge && (
+            <span className="badge badge--property">{product.badge}</span>
+          )}
           <div className="product-detail__media-note">
             <Icon name="leaf" size={15} />
             {isProperty
@@ -224,8 +229,12 @@ export default function ProductDetail() {
           </div>
 
           <div className="product-detail__price">
-            <span className="product-detail__now">{formatMoney(product.price)}</span>
-            {product.mrp > product.price && (
+            <span className="product-detail__now">
+              {isProperty && product.transactionType === 'Rent'
+                ? `${formatMoney(product.price)}/month`
+                : formatMoney(product.price)}
+            </span>
+            {!isEnquiry && product.mrp > product.price && (
               <>
                 <span className="product-detail__was">{formatMoney(product.mrp)}</span>
                 <span className="product-detail__save">
@@ -236,11 +245,33 @@ export default function ProductDetail() {
           </div>
           <p className="fineprint">
             {isProperty
-              ? 'Price negotiable · registry & mutation support · site visit by appointment'
+              ? product.transactionType === 'Rent'
+                ? 'Monthly rent · deposit/terms on enquiry · site visit by appointment'
+                : 'Price negotiable · registry & mutation support · site visit by appointment'
               : isHotel
                 ? 'Best rate when you book direct · free cancellation up to 24 hours'
                 : 'Inclusive of all taxes · Delivery calculated at checkout'}
           </p>
+
+          {isProperty && (
+            <div className="property-facts" aria-label="Property facts">
+              {[
+                ['Property type', product.propertyType || subcategory?.name || 'Property'],
+                ['Transaction', product.transactionType || '—'],
+                ['Configuration', product.bhk || product.unit],
+                ['Area', product.area || '—'],
+                ['Furnishing', product.furnishing || '—'],
+                ['Status', product.possession || '—'],
+                ['Posted by', product.postedBy || 'Owner'],
+                ['Locality', product.colour || 'Shravasti'],
+              ].filter(([, v]) => v && v !== '—').map(([label, value]) => (
+                <div key={label} className="property-facts__item">
+                  <span className="property-facts__label">{label}</span>
+                  <strong className="property-facts__value">{value}</strong>
+                </div>
+              ))}
+            </div>
+          )}
 
           <p className="product-detail__desc">{product.desc}</p>
 
@@ -434,21 +465,33 @@ export default function ProductDetail() {
           {isProperty ? (
             <>
               <article className="info-card">
-                <h2>About this property</h2>
+                <h2>Property overview</h2>
                 <p>{product.desc}</p>
                 <ul className="tick-list">
-                  <li>Listed by Shop Shravasti, Katra Bazar, Shravasti.</li>
-                  <li>{product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
+                  <li>{[product.bhk, product.area, product.propertyType].filter(Boolean).join(' · ') || product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
+                  <li>{product.transactionType === 'Rent' ? `Monthly rent ${formatMoney(product.price)} (negotiable).` : `Expected price ${formatMoney(product.price)} (negotiable).`}</li>
+                  <li>Listed by {product.postedBy || 'owner'} via Shop Shravasti, Katra Bazar.</li>
                   <li>Site visits available during {store.hours}.</li>
                 </ul>
               </article>
               <article className="info-card">
-                <h2>Buying &amp; paperwork</h2>
+                <h2>{product.transactionType === 'Rent' ? 'Rent & enquiry' : 'Buying & paperwork'}</h2>
                 <ul className="tick-list">
-                  <li>Clear title and revenue records checked before listing.</li>
-                  <li>Registry, mutation and khata transfer support available.</li>
-                  <li>Token amount and payment schedule discussed on enquiry.</li>
-                  <li>Local advocate coordination can be arranged on request.</li>
+                  {product.transactionType === 'Rent' ? (
+                    <>
+                      <li>Rent, deposit and move-in date confirmed on enquiry.</li>
+                      <li>Owner/agent contact shared after verification.</li>
+                      <li>Visit the property before paying any token amount.</li>
+                      <li>Local support from Shop Shravasti for scheduling.</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>Clear title and revenue records checked before listing.</li>
+                      <li>Registry, mutation and khata transfer support available.</li>
+                      <li>Token amount and payment schedule discussed on enquiry.</li>
+                      <li>Local advocate coordination can be arranged on request.</li>
+                    </>
+                  )}
                   <li>Call or WhatsApp us to book a site visit.</li>
                 </ul>
               </article>

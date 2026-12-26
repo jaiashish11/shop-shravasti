@@ -100,6 +100,13 @@ export const seedCategories = [
     blurb: 'Homes, land & shops in Shravasti & nearby',
     tint: '#e8f0fe',
     accent: '#1565c0',
+    subcategories: [
+      { id: 'buy-residential', name: 'Buy Residential' },
+      { id: 'rent-residential', name: 'Rent Residential' },
+      { id: 'plots-land', name: 'Plots & Land' },
+      { id: 'commercial', name: 'Commercial Property' },
+      { id: 'pg-hostel', name: 'PG / Hostel' },
+    ],
   },
   {
     id: 'hotel',
@@ -110,6 +117,12 @@ export const seedCategories = [
     blurb: 'Hotels, dharamshalas, taxis & tours',
     tint: '#e6f7f8',
     accent: '#00695c',
+    subcategories: [
+      { id: 'hotels-rooms', name: 'Hotels & Rooms' },
+      { id: 'dharamshala', name: 'Dharamshala' },
+      { id: 'taxi-travel', name: 'Taxi & Travel' },
+      { id: 'tour-packages', name: 'Tour Packages' },
+    ],
   },
 ];
 

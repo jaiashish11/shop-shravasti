@@ -47,6 +47,13 @@ const emptyForm = {
   traveller: false,
   new: true,
   badge: '',
+  propertyType: 'Independent House',
+  transactionType: 'Buy',
+  bhk: '2 BHK',
+  area: '',
+  furnishing: 'Semi-furnished',
+  possession: 'Ready to move',
+  postedBy: 'Owner',
 };
 
 const emptyCategory = {
@@ -931,6 +938,12 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
 
   const selectedCategory = getCategory(form.category);
   const subcategories = selectedCategory?.subcategories || [];
+  const isRentalCategory = form.category === 'hotel';
+  const isProperty = form.category === 'realestate';
+  const stockLabel = isProperty ? 'Listings available *' : isRentalCategory ? 'Rooms / slots available *' : 'Stock quantity *';
+  const priceLabel = isProperty
+    ? (form.transactionType === 'Rent' ? 'Monthly rent (₹) *' : 'Expected price (₹) *')
+    : isRentalCategory ? 'Price per night (₹) *' : 'Selling price (₹) *';
 
   const update = (key) => (event) => {
     const value =
@@ -1042,6 +1055,15 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
       badge: form.badge.trim(),
       sellerListed: true,
       listedAt: new Date().toISOString(),
+      ...(form.category === 'realestate' ? {
+        propertyType: form.propertyType,
+        transactionType: form.transactionType,
+        bhk: form.bhk,
+        area: String(form.area || '').trim(),
+        furnishing: form.furnishing,
+        possession: String(form.possession || '').trim(),
+        postedBy: form.postedBy,
+      } : {}),
     };
 
     try {
@@ -1163,14 +1185,76 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
           </div>
         </div>
 
+        {form.category === 'realestate' && (
+          <div className="seller-property-block">
+            <p className="seller-property-block__title">Property details (Magicbricks-style)</p>
+            <div className="form-row">
+              <label className="field">
+                <span>Listing type *</span>
+                <select value={form.transactionType} onChange={update('transactionType')}>
+                  <option value="Buy">Buy / Sale</option>
+                  <option value="Rent">Rent</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Property type *</span>
+                <select value={form.propertyType} onChange={update('propertyType')}>
+                  <option>Independent House</option>
+                  <option>Apartment / Flat</option>
+                  <option>Residential Plot</option>
+                  <option>Agricultural Land</option>
+                  <option>Shop / Commercial</option>
+                  <option>PG / Hostel</option>
+                </select>
+              </label>
+            </div>
+            <div className="form-row">
+              <label className="field">
+                <span>BHK / configuration</span>
+                <select value={form.bhk} onChange={update('bhk')}>
+                  <option>1 BHK</option><option>2 BHK</option><option>3 BHK</option><option>4+ BHK</option>
+                  <option>Plot</option><option>Commercial</option><option>PG</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Carpet / plot area</span>
+                <input type="text" value={form.area} onChange={update('area')} placeholder="e.g. 1,450 sq ft / 1 acre" />
+              </label>
+            </div>
+            <div className="form-row">
+              <label className="field">
+                <span>Furnishing</span>
+                <select value={form.furnishing} onChange={update('furnishing')}>
+                  <option>Unfurnished</option><option>Semi-furnished</option><option>Furnished</option><option>—</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Possession / availability</span>
+                <input type="text" value={form.possession} onChange={update('possession')} placeholder="e.g. Ready to move / Available now" />
+              </label>
+            </div>
+            <div className="form-row">
+              <label className="field">
+                <span>Posted by</span>
+                <select value={form.postedBy} onChange={update('postedBy')}>
+                  <option>Owner</option><option>Dealer</option><option>Builder</option>
+                </select>
+              </label>
+              <div className="field">
+                <span className="fineprint">Use sub categories like Buy Residential, Rent Residential, Plots &amp; Land, Commercial Property and PG / Hostel for Magicbricks-style browsing.</span>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="form-row">
           <label className="field">
-            <span>Colour / finish</span>
+            <span>{form.category==='realestate' ? 'Locality / area *' : 'Colour / finish'}</span>
             <input
               type="text"
               value={form.colour}
               onChange={update('colour')}
-              placeholder="e.g. Maroon, gold, natural wood"
+              placeholder={form.category==='realestate' ? 'e.g. Jetavana Road, Shravasti' : 'e.g. Maroon, gold, natural wood'}
             />
           </label>
           <label className="field">
@@ -1197,7 +1281,7 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
 
         <div className="form-row form-row--three">
           <label className="field">
-            <span>Selling price (₹) *</span>
+            <span>{priceLabel}</span>
             <input type="number" min="1" value={form.price} onChange={update('price')} required />
           </label>
           <label className="field">
@@ -1205,14 +1289,14 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
             <input type="number" min="1" value={form.mrp} onChange={update('mrp')} />
           </label>
           <label className="field">
-            <span>Stock *</span>
+            <span>{stockLabel}</span>
             <input type="number" min="0" value={form.stock} onChange={update('stock')} required />
           </label>
         </div>
 
         <div className="form-row">
           <label className="field">
-            <span>Pack size / unit *</span>
+            <span>{form.category==='realestate' ? 'Configuration / size label *' : 'Pack size / unit *'}</span>
             <input
               type="text"
               value={form.unit}
@@ -1222,7 +1306,7 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
             />
           </label>
           <label className="field">
-            <span>Sizes / variants (optional)</span>
+            <span>{form.category==='realestate' ? 'Sizes / variants (optional, for products)' : 'Sizes / variants (optional)'}</span>
             <input
               type="text"
               value={form.sizes}

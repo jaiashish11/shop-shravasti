@@ -455,9 +455,56 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
           </label>
         </div>
 
-        <div className="form-row form-row--three">
+                {form.category === 'realestate' && (
+          <div className="seller-property-block">
+            <p className="seller-property-block__title">Property details</p>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Listing type</span>
+                <select value={form.transactionType || 'Buy'} onChange={update('transactionType')}>
+                  <option value="Buy">Buy / Sale</option><option value="Rent">Rent</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Property type</span>
+                <select value={form.propertyType || 'Independent House'} onChange={update('propertyType')}>
+                  <option>Independent House</option><option>Apartment / Flat</option>
+                  <option>Residential Plot</option><option>Agricultural Land</option>
+                  <option>Shop / Commercial</option><option>PG / Hostel</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>BHK / configuration</span>
+                <select value={form.bhk || '2 BHK'} onChange={update('bhk')}>
+                  <option>1 BHK</option><option>2 BHK</option><option>3 BHK</option><option>4+ BHK</option>
+                  <option>Plot</option><option>Commercial</option><option>PG</option>
+                </select>
+              </label>
+            </div>
+            <div className="form-row form-row--three">
+              <label className="field">
+                <span>Area</span>
+                <input type="text" value={form.area || ''} onChange={update('area')} placeholder="e.g. 1,450 sq ft" />
+              </label>
+              <label className="field">
+                <span>Furnishing</span>
+                <select value={form.furnishing || 'Unfurnished'} onChange={update('furnishing')}>
+                  <option>Unfurnished</option><option>Semi-furnished</option><option>Furnished</option><option>—</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Posted by</span>
+                <select value={form.postedBy || 'Owner'} onChange={update('postedBy')}>
+                  <option>Owner</option><option>Dealer</option><option>Builder</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        )}
+
+<div className="form-row form-row--three">
           <label className="field">
-            <span>Selling price (₹)</span>
+            <span>{form.category === 'realestate' ? (form.transactionType === 'Rent' ? 'Monthly rent (₹)' : 'Expected price (₹)') : 'Selling price (₹)'}</span>
             <input type="number" min="1" value={form.price} onChange={update('price')} />
           </label>
           <label className="field">

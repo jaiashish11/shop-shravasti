@@ -8,6 +8,20 @@ import { resolveSubcategory, subcategoryHref } from '../lib/subcategories';
 import Icon from './Icons';
 import QuantityStepper from './QuantityStepper';
 
+function propertyPriceLabel(product) {
+  if (product.category !== 'realestate') return formatMoney(product.price);
+  return product.transactionType === 'Rent'
+    ? `${formatMoney(product.price)}/mo`
+    : formatMoney(product.price);
+}
+
+function propertyMeta(product) {
+  if (product.category !== 'realestate') return null;
+  return [product.bhk, product.area, product.furnishing, product.postedBy].filter(
+    (v) => v && v !== '—',
+  );
+}
+
 export default function ProductCard({ product, compact = false }) {
   const { addItem, qtyFor, setQty } = useCart();
   const { getCategory } = useCategories();
@@ -15,11 +29,12 @@ export default function ProductCard({ product, compact = false }) {
   const category = getCategory(product.category);
   const subcategory = resolveSubcategory(product, getCategory);
   const qty = qtyFor(product.id);
-  const off = discountPercent(product.price, product.mrp);
   const requiresSize = Boolean(product.sizes?.length);
   const isProperty = product.category === 'realestate';
   const isHotel = product.category === 'hotel';
   const isEnquiry = isProperty || isHotel;
+  const pMeta = propertyMeta(product);
+  const off = isEnquiry ? 0 : discountPercent(product.price, product.mrp);
 
   const tintStyle = useMemo(
     () => ({
@@ -59,7 +74,15 @@ export default function ProductCard({ product, compact = false }) {
         )}
         <span className="product-card__arch" aria-hidden="true" />
         {off > 0 && <span className="badge badge--discount">{t('product.off', { n: off })}</span>}
-        {label && !off && <span className="badge badge--soft">{label}</span>}
+        {label && !off && !isProperty && <span className="badge badge--soft">{label}</span>}
+        {isProperty && product.transactionType && (
+          <span className={`badge badge--txn badge--txn-${product.transactionType.toLowerCase()}`}>
+            {product.transactionType === 'Rent' ? 'FOR RENT' : 'FOR SALE'}
+          </span>
+        )}
+        {isProperty && product.badge && (
+          <span className="badge badge--property">{product.badge}</span>
+        )}
         {!isEnquiry && product.stock <= 5 && product.stock > 0 && (
           <span className="badge badge--low">{t('product.onlyLeft', { n: product.stock })}</span>
         )}
@@ -84,6 +107,15 @@ export default function ProductCard({ product, compact = false }) {
         <h3 className="product-card__title">
           <Link to={`/product/${product.id}`}>{product.name}</Link>
         </h3>
+
+        {pMeta && pMeta.length > 0 && (
+          <div className="product-card__specs" aria-label="Property details">
+            {pMeta.map((item) => (
+              <span key={item} className="product-card__spec">{item}</span>
+            ))}
+          </div>
+        )}
+
         <div className="product-card__rating">
           <span className="product-card__star" aria-hidden="true">
             ★
@@ -94,10 +126,15 @@ export default function ProductCard({ product, compact = false }) {
         </div>
 
         <div className="product-card__footer">
-          <div className="price">
-            <span className="price__now">{formatMoney(product.price)}</span>
-            {product.mrp > product.price && (
+          <div className="price" aria-label={`Price ${propertyPriceLabel(product)}`}>
+            <span className="price__now">{propertyPriceLabel(product)}</span>
+            {!isEnquiry && product.mrp > product.price && (
               <span className="price__was">{formatMoney(product.mrp)}</span>
+            )}
+            {isProperty && (
+              <span className="price__suffix">
+                {product.transactionType === 'Rent' ? 'monthly rent' : 'total price'}
+              </span>
             )}
           </div>
 

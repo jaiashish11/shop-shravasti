@@ -60,8 +60,12 @@ export default function Shop() {
     }
     if (activeSub && category) {
       return {
-        title: `${activeSub.name} in ${category.name} - Shravasti, Ikauna & Nearby`,
-        description: `Buy ${activeSub.name} from the ${category.name} collection at Shop Shravasti. Local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`,
+        title: categoryId === "realestate"
+          ? `${activeSub.name} in Shravasti, Ikauna & Balrampur - Property`
+          : `${activeSub.name} in ${category.name} - Shravasti, Ikauna & Nearby`,
+        description: categoryId === "realestate"
+          ? `Explore ${activeSub.name} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich on Shop Shravasti. Verified listings, transparent prices, site visits and paperwork support.`
+          : `Buy ${activeSub.name} from the ${category.name} collection at Shop Shravasti. Local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`,
         path: `/shop?category=${encodeURIComponent(categoryId)}&sub=${encodeURIComponent(activeSub.id)}`,
       };
     }
@@ -110,6 +114,11 @@ export default function Shop() {
     setParams(next);
   };
 
+  const propertyMode = categoryId === "realestate";
+  const txn = params.get("txn") || "all"; // Buy | Rent | all
+  const bhk = params.get("bhk") || "all";
+  const postedBy = params.get("postedBy") || "all";
+
   const filtered = useMemo(() => {
     let list = [...products];
     if (categoryId !== "all") {
@@ -120,19 +129,27 @@ export default function Shop() {
         productMatchesSubcategory(product, activeSub, getCategory),
       );
     }
+    if (propertyMode && txn !== "all") {
+      list = list.filter((p) => (p.transactionType || "Buy") === txn);
+    }
+    if (propertyMode && bhk !== "all") {
+      list = list.filter((p) => (p.bhk || "").toLowerCase().includes(bhk.toLowerCase()));
+    }
+    if (propertyMode && postedBy !== "all") {
+      list = list.filter((p) => (p.postedBy || "Owner") === postedBy);
+    }
     if (query) {
       const needle = query.toLowerCase();
       list = list.filter((product) => {
         const cat = getCategory(product.category);
         const name = cat?.name || "";
         const subs = (cat?.subcategories || []).map((sub) => sub.name).join(" ");
-        return (
-          product.name.toLowerCase().includes(needle) ||
-          product.unit.toLowerCase().includes(needle) ||
-          product.desc.toLowerCase().includes(needle) ||
-          name.toLowerCase().includes(needle) ||
-          subs.toLowerCase().includes(needle)
-        );
+        const hay = [
+          product.name, product.unit, product.desc, product.colour,
+          product.propertyType, product.bhk, product.area, product.furnishing,
+          product.possession, product.postedBy, name, subs,
+        ].filter(Boolean).join(" ").toLowerCase();
+        return hay.includes(needle);
       });
     }
     if (offersOnly) {
@@ -161,10 +178,10 @@ export default function Shop() {
 
     list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
     return list;
-  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, getCategory]);
+  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, propertyMode, txn, bhk, postedBy, getCategory]);
 
   const clearFilters = () => setParams(new URLSearchParams());
-  const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || sort !== "popular";
+  const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || sort !== "popular" || txn !== "all" || bhk !== "all" || postedBy !== "all";
 
   return (
     <>
@@ -190,7 +207,9 @@ export default function Shop() {
               </h1>
               <p>
                 {activeSub
-                  ? `${activeSub.name} from the ${categoryName(category)} collection at Shop Shravasti. Available for local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`
+                  ? propertyMode
+                    ? `${activeSub.name} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Verified listings with transparent pricing, site visits and registry support from Shop Shravasti.`
+                    : `${activeSub.name} from the ${categoryName(category)} collection at Shop Shravasti. Available for local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`
                   : area
                     ? `Shop Shravasti brings grocery, clothing, pooja essentials, souvenirs, hotel booking and real estate enquiries to ${area} and nearby areas from Katra Bazar, Shravasti.`
                     : category
@@ -241,9 +260,49 @@ export default function Shop() {
             </ul>
           </div>
 
+          {propertyMode && (
+            <div className="filter-block re-filter-block">
+              <h2>Property search</h2>
+              <div className="re-txn-toggle" role="group" aria-label="Transaction type">
+                {["all", "Buy", "Rent"].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    className={txn === v ? "is-active" : ""}
+                    onClick={() => updateParam("txn", v)}
+                  >
+                    {v === "all" ? "All" : v}
+                  </button>
+                ))}
+              </div>
+              <label className="re-filter-field">
+                <span>BHK / Type</span>
+                <select value={bhk} onChange={(e) => updateParam("bhk", e.target.value)}>
+                  <option value="all">Any</option>
+                  <option value="1 BHK">1 BHK</option>
+                  <option value="2 BHK">2 BHK</option>
+                  <option value="3 BHK">3 BHK</option>
+                  <option value="4 BHK">4+ BHK</option>
+                  <option value="Plot">Plot / Land</option>
+                  <option value="Commercial">Commercial</option>
+                  <option value="PG">PG / Hostel</option>
+                </select>
+              </label>
+              <label className="re-filter-field">
+                <span>Posted by</span>
+                <select value={postedBy} onChange={(e) => updateParam("postedBy", e.target.value)}>
+                  <option value="all">Anyone</option>
+                  <option value="Owner">Owner</option>
+                  <option value="Dealer">Dealer</option>
+                  <option value="Builder">Builder</option>
+                </select>
+              </label>
+            </div>
+          )}
+
           {subcategories.length > 0 && (
             <div className="filter-block">
-              <h2>Sub categories</h2>
+              <h2>{propertyMode ? "Property type" : "Sub categories"}</h2>
               <ul className="filter-list">
                 <li>
                   <button
