@@ -211,9 +211,11 @@ export default function ProductDetail() {
           <p className="eyebrow">{category?.hindi} · {category?.name}</p>
           <h1>{product.name}</h1>
           <div className="product-detail__meta">
-            <span className="rating-pill">
-              ★ {product.rating} <span>({product.reviews} reviews)</span>
-            </span>
+            {product.reviews > 0 && (
+              <span className="rating-pill">
+                ★ {product.rating} <span>({product.reviews} reviews)</span>
+              </span>
+            )}
             <span className="muted">{product.unit}</span>
             {subcategory?.name && (
               subcategory.id ? (

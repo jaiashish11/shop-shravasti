@@ -141,14 +141,20 @@ export default function ProductCard({ product, compact = false }) {
           </div>
         )}
 
-        <div className="product-card__rating">
-          <span className="product-card__star" aria-hidden="true">
-            ★
-          </span>
-          {product.rating}
-          <span className="muted">({product.reviews})</span>
-          {product.traveller && <span className="traveller-tag">{t('product.traveller')}</span>}
-        </div>
+        {(product.reviews > 0 || product.traveller) && (
+          <div className="product-card__rating">
+            {product.reviews > 0 && (
+              <>
+                <span className="product-card__star" aria-hidden="true">
+                  ★
+                </span>
+                {product.rating}
+                <span className="muted">({product.reviews})</span>
+              </>
+            )}
+            {product.traveller && <span className="traveller-tag">{t('product.traveller')}</span>}
+          </div>
+        )}
 
         <div className="product-card__footer">
           <div className="price" aria-label={`Price ${propertyPriceLabel(product)}`}>
