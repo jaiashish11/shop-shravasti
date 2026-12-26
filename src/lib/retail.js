@@ -1,7 +1,6 @@
 /**
- * Shared Blinkit / Flipkart-style retail configuration used by the storefront
- * and the admin seller forms, so category modes, filters and spec fields stay
- * consistent on both sides.
+ * Shared retail configuration used by the storefront and admin seller forms,
+ * so category modes, filters and spec fields stay consistent on both sides.
  */
 
 export const RETAIL_MODES = {
@@ -9,7 +8,7 @@ export const RETAIL_MODES = {
     mode: 'grocery',
     label: 'Grocery',
     accent: '#0c831f',
-    short: 'Blinkit-style essentials',
+    short: 'Fresh daily essentials',
     bannerTitle: 'Everyday grocery, delivered fast in Shravasti',
     bannerText: 'Fresh staples, snacks, dairy & home care from Katra Bazar. Pay on delivery.',
     promise: ['30-min local delivery', 'Fresh daily stock', 'Pay on delivery'],

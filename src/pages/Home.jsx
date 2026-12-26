@@ -59,91 +59,14 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero">
-        <div className="container hero__inner">
-          <div className="hero__copy">
-            <p className="eyebrow">
-              <span className="eyebrow__dot" aria-hidden="true" />
-              {t('hero.eyebrow')}
-            </p>
-            <h1>
-              {t('hero.title')} <em>{t('hero.titleEm')}</em>
-            </h1>
-            <p className="hero__lede">{t('hero.lede', { time: store.deliveryPromise })}</p>
-
-            <div className="hero__actions">
-              <Link to="/shop" className="btn btn--primary btn--lg">
-                {t('hero.shopEssentials')} <Icon name="arrow" size={18} />
-              </Link>
-              <Link to="/shop?category=souvenirs" className="btn btn--ghost btn--lg">
-                {t('hero.exploreSouvenirs')}
-              </Link>
-            </div>
-
-            <div className="hero__meta">
-              <span>
-                <Icon name="clock" size={16} /> {t('hero.fifteen')}
-              </span>
-              <span>
-                <Icon name="leaf" size={16} /> {t('hero.locally')}
-              </span>
-              <span>
-                <Icon name="shield" size={16} /> {t('hero.cod')}
-              </span>
-            </div>
-
-            <dl className="hero__stats">
-              <div>
-                <dt>{categories.length}</dt>
-                <dd>{t('hero.statCategories')}</dd>
-              </div>
-              <div>
-                <dt>₹{store.freeDeliveryAbove}+</dt>
-                <dd>{t('hero.statFree')}</dd>
-              </div>
-              <div>
-                <dt>100%</dt>
-                <dd>{t('hero.statSupport')}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="hero__visual">
-            <HeroArt />
-          </div>
+      <section className="hero hero--compact">
+        <div className="hero__visual hero__visual--full">
+          <HeroArt />
         </div>
-
         <div className="container">
-          <div className="trust-strip">
-            <div className="trust-strip__item">
-              <Icon name="clock" size={22} />
-              <div>
-                <strong>{t('trust.delivery')}</strong>
-                <span>{t('trust.deliverySub')}</span>
-              </div>
-            </div>
-            <div className="trust-strip__item">
-              <Icon name="leaf" size={22} />
-              <div>
-                <strong>{t('trust.local')}</strong>
-                <span>{t('trust.localSub')}</span>
-              </div>
-            </div>
-            <div className="trust-strip__item">
-              <Icon name="truck" size={22} />
-              <div>
-                <strong>{t('trust.free', { amount: store.freeDeliveryAbove })}</strong>
-                <span>{t('trust.freeSub', { fee: store.deliveryFee })}</span>
-              </div>
-            </div>
-            <div className="trust-strip__item">
-              <Icon name="shield" size={22} />
-              <div>
-                <strong>{t('trust.pay')}</strong>
-                <span>{t('trust.paySub')}</span>
-              </div>
-            </div>
-          </div>
+          <p className="hero__quickline">
+            Your city&apos;s own quick store, Delivering to you at your Doorstep in 15 Minutes
+          </p>
         </div>
       </section>
 

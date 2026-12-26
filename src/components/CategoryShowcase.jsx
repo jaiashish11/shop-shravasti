@@ -3,7 +3,7 @@ import { retailMode } from '../lib/retail';
 import { subcategoryHref } from '../lib/subcategories';
 
 /**
- * Blinkit / Flipkart-inspired storefront header for the three retail sections:
+ * Flipkart-inspired storefront header for the three retail sections:
  * Grocery, Clothing and Mobile & Electronics.
  */
 export default function CategoryShowcase({

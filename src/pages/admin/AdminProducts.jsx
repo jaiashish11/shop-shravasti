@@ -549,7 +549,7 @@ function ProductModal({ mode, initial, products, onClose, onSave }) {
 
         {retail?.mode === 'grocery' && (
           <div className="seller-details-block">
-            <p className="seller-details-block__title">Grocery details (Blinkit-style)</p>
+            <p className="seller-details-block__title">Grocery details</p>
             <div className="form-row form-row--three">
               <label className="field">
                 <span>Brand</span>

@@ -1159,7 +1159,7 @@ const baseSeedProducts = [
 
 
 /**
- * Blinkit / Flipkart-style retail metadata for the seed catalogue.
+ * Retail metadata for the seed catalogue.
  * Existing products are grouped into realistic sub categories and given brand,
  * food-type and spec fields without removing any seller-created items.
  */
@@ -1234,7 +1234,7 @@ const RETAIL_PRODUCT_UPDATES = {
 };
 
 const RETAIL_NEW_PRODUCTS = [
-  // ---------------- Blinkit-style Grocery additions ----------------
+  // ---------------- Grocery additions ----------------
   { id: 'gr-atta-1kg', name: 'Aashirvaad Shudh Chakki Atta', category: 'grocery', subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', emoji: '🌾', unit: '1 kg pack', price: 62, mrp: 72, stock: 55, rating: 4.8, reviews: 188, popular: true, brand: 'Aashirvaad', ...GROCERY_DEFAULTS, desc: 'Soft, fresh chakki atta in a handy 1 kg pack for everyday rotis.' },
   { id: 'gr-moong', name: 'Moong Dal (Yellow, Unpolished)', category: 'grocery', subcategoryId: 'dals-pulses', subcategory: 'Dals & Pulses', emoji: '🫘', unit: '1 kg', price: 145, mrp: 175, stock: 32, rating: 4.7, reviews: 92, brand: 'Local Farm', ...GROCERY_DEFAULTS, desc: 'Unpolished yellow moong dal, quick to cook and light on the stomach.' },
   { id: 'gr-chana-dal', name: 'Chana Dal (Unpolished)', category: 'grocery', subcategoryId: 'dals-pulses', subcategory: 'Dals & Pulses', emoji: '🫘', unit: '1 kg', price: 118, mrp: 145, stock: 28, rating: 4.6, reviews: 64, brand: 'Local Farm', ...GROCERY_DEFAULTS, desc: 'Rich, nutty chana dal for tadka, dal fry and festive sweets.' },
