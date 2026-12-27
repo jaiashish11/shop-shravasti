@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import CategoryIcon from '../components/CategoryIcon';
-import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icons';
 import LocalSeo from '../components/LocalSeo';
 import ProductCard from '../components/ProductCard';
@@ -60,9 +59,6 @@ export default function Home() {
   return (
     <>
       <section className="hero hero--compact">
-        <div className="hero__visual hero__visual--full">
-          <HeroArt />
-        </div>
         <div className="container">
           <p className="hero__quickline">
             Your city&apos;s own quick store, Delivering to you at your Doorstep in 15 Minutes
