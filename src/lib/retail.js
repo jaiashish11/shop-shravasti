@@ -49,13 +49,29 @@ export const RETAIL_MODES = {
     mode: 'electronics',
     label: 'Mobile & Electronics',
     accent: '#2874f0',
-    short: 'Flipkart-style electronics',
+    short: 'Mobiles by brand & category',
     bannerTitle: 'Mobiles, audio & home electronics you can trust',
-    bannerText: 'Assured products with warranty, local support and quick delivery across Shravasti.',
+    bannerText: 'Shop 5G, budget & flagship phones by brand with warranty, local support and quick delivery across Shravasti.',
     promise: ['1-year brand warranty', 'Assured quality', 'Easy store support'],
     subcategoryIcons: {
       smartphones: '📱',
+      '5g-smartphones': '🚀',
+      'budget-mobiles': '💰',
+      'flagship-mobiles': '👑',
       'feature-phones': '☎️',
+      'mobiles-samsung': '📲',
+      'mobiles-apple': '🍎',
+      'mobiles-xiaomi': '⚡',
+      'mobiles-oneplus': '1️⃣',
+      'mobiles-realme': '💙',
+      'mobiles-vivo': '💜',
+      'mobiles-oppo': '💚',
+      'mobiles-motorola': '🔵',
+      'mobiles-nothing': '◉',
+      'mobiles-google-pixel': '🔍',
+      'mobiles-iqoo': '🏁',
+      'mobiles-infinix': '🟠',
+      'mobiles-tecno': '🔷',
       'earbuds-headphones': '🎧',
       'chargers-cables': '🔌',
       'power-banks': '🔋',
@@ -75,13 +91,20 @@ export const PRICE_BUCKETS = [
   { value: '1000-plus', label: '₹1,000 & above', min: 1000, max: Infinity },
 ];
 
+export const MOBILE_PRICE_BUCKETS = [
+  { value: 'under-15000', label: 'Under ₹15,000', min: 0, max: 15000 },
+  { value: '15000-25000', label: '₹15,000 – ₹25,000', min: 15000, max: 25000 },
+  { value: '25000-40000', label: '₹25,000 – ₹40,000', min: 25000, max: 40000 },
+  { value: '40000-plus', label: '₹40,000 & above', min: 40000, max: Infinity },
+];
+
 export const APPAREL_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
 
-export function priceBucketMatches(price, value) {
-  const bucket = PRICE_BUCKETS.find((item) => item.value === value);
+export function priceBucketMatches(price, value, buckets = PRICE_BUCKETS) {
+  const bucket = buckets.find((item) => item.value === value);
   if (!bucket) return true;
   const n = Number(price) || 0;
-  return n >= bucket.min && (bucket.value === 'under-100' ? n < bucket.max : n <= bucket.max);
+  return n >= bucket.min && n < bucket.max;
 }
 
 /** Unique brands represented in a product list, sorted for sidebar filters. */

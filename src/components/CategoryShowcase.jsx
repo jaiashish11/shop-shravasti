@@ -2,8 +2,16 @@ import { Link } from 'react-router-dom';
 import { retailMode } from '../lib/retail';
 import { subcategoryHref } from '../lib/subcategories';
 
+const MOBILE_TYPE_IDS = new Set([
+  'smartphones',
+  '5g-smartphones',
+  'budget-mobiles',
+  'flagship-mobiles',
+  'feature-phones',
+]);
+
 /**
- * Flipkart-inspired storefront header for the three retail sections:
+ * Flipkart/Amazon-inspired storefront header for the three retail sections:
  * Grocery, Clothing and Mobile & Electronics.
  */
 export default function CategoryShowcase({
@@ -21,6 +29,26 @@ export default function CategoryShowcase({
 
   const shellHref = (sub) =>
     sub ? subcategoryHref(categoryId, sub) : `/shop?category=${encodeURIComponent(categoryId)}`;
+
+  const groups =
+    mode.mode === 'electronics'
+      ? [
+          {
+            label: 'Shop mobiles by type',
+            subs: subcategories.filter((sub) => MOBILE_TYPE_IDS.has(sub.id)),
+          },
+          {
+            label: 'Shop mobiles by brand',
+            subs: subcategories.filter((sub) => sub.id.startsWith('mobiles-')),
+          },
+          {
+            label: 'Accessories, audio & more',
+            subs: subcategories.filter(
+              (sub) => !MOBILE_TYPE_IDS.has(sub.id) && !sub.id.startsWith('mobiles-'),
+            ),
+          },
+        ].filter((group) => group.subs.length)
+      : [{ label: '', subs: subcategories }];
 
   return (
     <section
@@ -50,25 +78,36 @@ export default function CategoryShowcase({
       </div>
 
       {subcategories.length > 0 && (
-        <div className="retail-showcase__tiles" role="navigation" aria-label={`${mode.label} sub categories`}>
-          <Link
-            to={shellHref(null)}
-            className={`retail-tile${!activeSub ? ' is-active' : ''}`}
-          >
-            <span className="retail-tile__icon" aria-hidden="true">✦</span>
-            <span className="retail-tile__name">All {mode.label}</span>
-          </Link>
-          {subcategories.map((sub, index) => (
+        <div role="navigation" aria-label={`${mode.label} sub categories`}>
+          <div className="retail-showcase__tiles">
             <Link
-              key={sub.id}
-              to={shellHref(sub)}
-              className={`retail-tile${activeSub?.id === sub.id ? ' is-active' : ''}`}
+              to={shellHref(null)}
+              className={`retail-tile${!activeSub ? ' is-active' : ''}`}
             >
-              <span className="retail-tile__icon" aria-hidden="true">
-                {iconFor(sub, index)}
-              </span>
-              <span className="retail-tile__name">{sub.name}</span>
+              <span className="retail-tile__icon" aria-hidden="true">✦</span>
+              <span className="retail-tile__name">All {mode.label}</span>
             </Link>
+          </div>
+          {groups.map((group) => (
+            <div key={group.label || 'all'} className="retail-showcase__group">
+              {group.label && (
+                <h3 className="retail-showcase__group-title">{group.label}</h3>
+              )}
+              <div className="retail-showcase__tiles">
+                {group.subs.map((sub, index) => (
+                  <Link
+                    key={sub.id}
+                    to={shellHref(sub)}
+                    className={`retail-tile${activeSub?.id === sub.id ? ' is-active' : ''}`}
+                  >
+                    <span className="retail-tile__icon" aria-hidden="true">
+                      {iconFor(sub, index)}
+                    </span>
+                    <span className="retail-tile__name">{sub.name}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}

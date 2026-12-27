@@ -11,6 +11,7 @@ import { useProducts } from "../context/ProductsContext";
 import { discountPercent } from "../lib/format";
 import {
   APPAREL_SIZES,
+  MOBILE_PRICE_BUCKETS,
   PRICE_BUCKETS,
   priceBucketMatches,
   retailMode,
@@ -44,6 +45,7 @@ export default function Shop() {
   const subcategories = category?.subcategories || [];
   const activeSub = findSubcategory(subcategories, subParam);
   const mode = retailMode(categoryId);
+  const priceBuckets = mode?.mode === "electronics" ? MOBILE_PRICE_BUCKETS : PRICE_BUCKETS;
 
   const seo = useMemo(() => {
     if (area) {
@@ -176,7 +178,7 @@ export default function Shop() {
       list = list.filter((p) => (p.postedBy || "Owner") === postedBy);
     }
     if (mode && priceBucket !== "all") {
-      list = list.filter((p) => priceBucketMatches(p.price, priceBucket));
+      list = list.filter((p) => priceBucketMatches(p.price, priceBucket, priceBuckets));
     }
     if (mode?.mode === "fashion" && sizeFilter !== "all") {
       list = list.filter((p) =>
@@ -234,7 +236,7 @@ export default function Shop() {
 
     list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
     return list;
-  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, propertyMode, txn, bhk, postedBy, mode, priceBucket, sizeFilter, brandFilter, rating4, vegOnly, getCategory]);
+  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, propertyMode, txn, bhk, postedBy, mode, priceBuckets, priceBucket, sizeFilter, brandFilter, rating4, vegOnly, getCategory]);
 
   const clearFilters = () => setParams(new URLSearchParams());
   const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || sort !== "popular" || txn !== "all" || bhk !== "all" || postedBy !== "all" || priceBucket !== "all" || sizeFilter !== "all" || brandFilter !== "all" || rating4 || vegOnly;
@@ -358,9 +360,15 @@ export default function Shop() {
 
           {mode && (
             <div className="filter-block retail-filter-block">
-              <h2>{mode.mode === "grocery" ? "Shop by budget" : "Filters"}</h2>
+              <h2>
+                {mode.mode === "grocery"
+                  ? "Shop by budget"
+                  : mode.mode === "electronics"
+                    ? "Mobile price range"
+                    : "Filters"}
+              </h2>
               <div className="retail-chip-group" role="group" aria-label="Price range">
-                {PRICE_BUCKETS.map((bucket) => (
+                {priceBuckets.map((bucket) => (
                   <button
                     key={bucket.value}
                     type="button"

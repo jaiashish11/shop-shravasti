@@ -11,6 +11,7 @@ import {
 } from './blinkitCatalog.js';
 import { SEARCH_LEGACY_COMPLETIONS } from './blinkitSearchExtras.js';
 import { AMAZON_CLOTHING_PRODUCTS } from './amazonClothing.js';
+import { AMAZON_MOBILE_PRODUCTS } from './amazonMobiles.js';
 
 const SUPERSEDED = new Set(SUPERSEDED_LEGACY_IDS);
 const withCompletions = (product) => ({
@@ -1404,6 +1405,7 @@ export const seedProducts = [
   ...RETAIL_NEW_PRODUCTS.filter((product) => !SUPERSEDED.has(product.id)).map(withCompletions),
   ...BLINKIT_EXTRA_PRODUCTS,
   ...AMAZON_CLOTHING_PRODUCTS,
+  ...AMAZON_MOBILE_PRODUCTS,
 ];
 
 export const popularProducts = seedProducts.filter((p) => p.popular).slice(0, 8);

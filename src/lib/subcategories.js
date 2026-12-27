@@ -38,9 +38,10 @@ export function findSubcategory(subs, value) {
 export function productMatchesSubcategory(product, sub, getCategory) {
   if (!sub) return true;
   const resolved = resolveSubcategory(product, getCategory);
-  if (!resolved) return false;
-  return (
-    (sub.id && resolved.id === sub.id) ||
-    resolved.name.toLowerCase() === sub.name.toLowerCase()
+  const linkedIds = Array.isArray(product?.subcategoryIds) ? product.subcategoryIds : [];
+  const idMatch = Boolean(sub.id && (linkedIds.includes(sub.id) || resolved?.id === sub.id));
+  const nameMatch = Boolean(
+    resolved && resolved.name.toLowerCase() === sub.name.toLowerCase(),
   );
+  return idMatch || nameMatch;
 }

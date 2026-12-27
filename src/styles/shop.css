@@ -3950,6 +3950,15 @@
   gap: 8px;
   padding: 14px 16px 16px;
 }
+.retail-showcase__group .retail-showcase__tiles { padding-top: 6px; }
+.retail-showcase__group-title {
+  margin: 4px 16px 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #334155;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
 .retail-tile {
   display: flex;
   flex-direction: column;
