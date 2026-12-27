@@ -70,6 +70,11 @@ async function request(url, options) {
   const response = await fetch(url, { cache: 'no-store', ...options });
   if (!response.ok) {
     let message = `Store server responded with ${response.status}.`;
+    if (response.status === 429) {
+      const error = new Error('Store server quota exceeded (429). Retrying with cached data.');
+      error.status = 429;
+      throw error;
+    }
     try {
       const body = await response.json();
       message = body?.error?.message || message;
@@ -95,7 +100,7 @@ export async function getDocument(path) {
 }
 
 /** Read every document in a collection (small store catalogue). */
-export async function listDocuments(collection, pageSize = 300) {
+export async function listDocuments(collection, pageSize = 1000) {
   const documents = [];
   let token = '';
   do {
@@ -169,6 +174,68 @@ export async function commitDocuments(operations) {
   }
 }
 
+
+/**
+ * Compact catalogue snapshot. Reading 809 individual product documents on
+ * every page load exhausts the Spark-plan daily document-read quota, so the
+ * full product list is also kept in a few chunked documents under `store/`.
+ * One or three reads replace hundreds, while the `products` collection stays
+ * the authoritative per-product store for admin edits.
+ */
+const SNAPSHOT_MANIFEST = 'store/catalogSnapshot';
+const SNAPSHOT_PART = (index) => `store/catalogPart${index}`;
+const SNAPSHOT_CHUNK = 240000;
+
+export async function readCatalogSnapshot() {
+  const manifest = await getDocument(SNAPSHOT_MANIFEST);
+  if (!manifest || !Number(manifest.parts)) return null;
+  const parts = Number(manifest.parts);
+  const chunks = await Promise.all(
+    Array.from({ length: parts }, (_, index) => getDocument(SNAPSHOT_PART(index))),
+  );
+  const json = chunks.map((chunk) => chunk?.text || '').join('');
+  if (!json) return null;
+  const products = JSON.parse(json);
+  if (!Array.isArray(products)) return null;
+  return { products, productsAt: Number(manifest.productsAt || 0), count: Number(manifest.count || products.length) };
+}
+
+export async function writeCatalogSnapshot(products, productsAt) {
+  const json = JSON.stringify(products);
+  const parts = Math.max(1, Math.ceil(json.length / SNAPSHOT_CHUNK));
+  const operations = Array.from({ length: parts }, (_, index) => ({
+    type: 'set',
+    path: SNAPSHOT_PART(index),
+    fields: {
+      text: json.slice(index * SNAPSHOT_CHUNK, (index + 1) * SNAPSHOT_CHUNK),
+      part: index,
+      productsAt,
+    },
+  }));
+  operations.push({
+    type: 'set',
+    path: SNAPSHOT_MANIFEST,
+    fields: {
+      productsAt,
+      parts,
+      count: products.length,
+      bytes: json.length,
+      updatedAt: Date.now(),
+    },
+  });
+  // Delete leftover chunks if the catalogue shrank.
+  const stale = await listDocuments('store', 1000);
+  for (const doc of stale) {
+    const match = /^catalogPart(\d+)$/.exec(doc.id);
+    if (match && Number(match[1]) >= parts) {
+      operations.push({ type: 'delete', path: `store/${doc.id}` });
+    }
+  }
+  for (let index = 0; index < operations.length; index += 20) {
+    await commitDocuments(operations.slice(index, index + 20));
+  }
+}
+
 /**
  * `store/sync` holds one timestamp per shared collection. Every device polls
  * this tiny document and reloads the collection that changed, which is how a
@@ -214,7 +281,8 @@ export async function ensureSyncDoc() {
   return ensurePromise;
 }
 
-const POLL_MS = 10000;
+const POLL_MS = 30000;
+let pollBackoffUntil = 0;
 const changeListeners = new Set();
 let pollTimer = null;
 let pollBusy = false;
@@ -223,6 +291,7 @@ let visibilityBound = false;
 
 async function pollOnce() {
   if (pollBusy || !changeListeners.size) return;
+  if (Date.now() < pollBackoffUntil) return;
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
   pollBusy = true;
   try {
@@ -240,8 +309,11 @@ async function pollOnce() {
         }
       }
     }
-  } catch {
-    /* offline: keep the last known data and try again */
+  } catch (error) {
+    /* offline or quota-limited: keep the last known data and back off on 429 */
+    if (error?.status === 429 || /429|quota exceeded/i.test(String(error?.message || ''))) {
+      pollBackoffUntil = Date.now() + 5 * 60 * 1000;
+    }
   } finally {
     pollBusy = false;
   }

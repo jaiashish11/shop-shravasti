@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import EmptyState from './components/EmptyState';
 import ProtectedRoute from './components/ProtectedRoute';
 import SiteLayout from './components/SiteLayout';
@@ -44,7 +44,7 @@ export default function App() {
         <Route path="signup" element={<Signup />} />
         <Route path="track" element={<TrackOrder />} />
         <Route path="privacy" element={<LegalPage topic="privacy" />} />
-        <Route path="data-security" element={<LegalPage topic="security" />} />
+        <Route path="data-security" element={<Navigate to="/privacy" replace />} />
         <Route path="order-success/:id" element={<OrderSuccess />} />
         <Route
           path="account"

@@ -4,9 +4,11 @@ import {
   commitDocuments,
   ensureSyncDoc,
   listDocuments,
+  readCatalogSnapshot,
   readSync,
   subscribeSync,
   SYNC_PATH,
+  writeCatalogSnapshot,
 } from '../lib/firestoreRest';
 import { syncCatalogToGit } from '../lib/gitSync';
 import { readJSON, writeJSON } from '../lib/storage';
@@ -71,7 +73,28 @@ function parseRemote(documents) {
 }
 
 async function fetchRemoteProducts() {
-  return parseRemote(await listDocuments(COLLECTION));
+  // Prefer the compact snapshot (a handful of reads) over reading 800+
+  // individual product documents on every browser load.
+  try {
+    const sync = await readSync();
+    const snapshot = await readCatalogSnapshot();
+    if (
+      snapshot &&
+      Number(snapshot.productsAt) >= Number(sync.productsAt || 0) &&
+      snapshot.products.length
+    ) {
+      return [...snapshot.products].sort(bySort);
+    }
+  } catch (error) {
+    if (error?.status === 429) throw error;
+    console.warn('Catalogue snapshot unavailable, falling back to collection:', error?.message || error);
+  }
+  const remote = parseRemote(await listDocuments(COLLECTION));
+  if (remote.length) {
+    const sync = await readSync();
+    writeCatalogSnapshot(remote, Number(sync.productsAt) || Date.now()).catch(() => {});
+  }
+  return remote;
 }
 
 const syncOp = (field, extra = {}) => ({
@@ -80,20 +103,28 @@ const syncOp = (field, extra = {}) => ({
   fields: { [field]: Date.now(), ...extra },
 });
 
-async function saveRemoteProduct(product) {
+async function saveRemoteProduct(product, nextList) {
   await ensureSyncDoc();
+  const productsAt = Date.now();
   await commitDocuments([
     { type: 'set', path: `${COLLECTION}/${product.id}`, fields: remotePayload(product) },
-    syncOp('productsAt'),
+    { type: 'update', path: SYNC_PATH, fields: { productsAt } },
   ]);
+  if (Array.isArray(nextList)) {
+    await writeCatalogSnapshot(nextList, productsAt).catch(() => {});
+  }
 }
 
-async function removeRemoteProduct(id) {
+async function removeRemoteProduct(id, nextList) {
   await ensureSyncDoc();
+  const productsAt = Date.now();
   await commitDocuments([
     { type: 'delete', path: `${COLLECTION}/${id}` },
-    syncOp('productsAt'),
+    { type: 'update', path: SYNC_PATH, fields: { productsAt } },
   ]);
+  if (Array.isArray(nextList)) {
+    await writeCatalogSnapshot(nextList, productsAt).catch(() => {});
+  }
 }
 
 async function replaceAllRemote(products, { initialise = false } = {}) {
@@ -115,9 +146,15 @@ async function replaceAllRemote(products, { initialise = false } = {}) {
   for (let index = 0; index < operations.length; index += 20) {
     await commitDocuments(operations.slice(index, index + 20));
   }
+  const productsAt = Date.now();
   await commitDocuments([
-    syncOp('productsAt', initialise ? { productsInitialisedAt: Date.now() } : {}),
+    {
+      type: 'update',
+      path: SYNC_PATH,
+      fields: { productsAt, ...(initialise ? { productsInitialisedAt: productsAt } : {}) },
+    },
   ]);
+  await writeCatalogSnapshot(products, productsAt).catch(() => {});
 }
 
 export function ProductsProvider({ children }) {
@@ -257,7 +294,7 @@ export function ProductsProvider({ children }) {
     productsRef.current = next;
     setProducts(next);
     const updated = next.find((product) => product.id === id);
-    if (updated) void saveRemoteProduct(updated).catch(() => {});
+    if (updated) void saveRemoteProduct(updated, next).catch(() => {});
     scheduleGitProductsSync(`product updated: ${id}`);
   }, [scheduleGitProductsSync]);
 
@@ -270,7 +307,7 @@ export function ProductsProvider({ children }) {
     const next = [{ ...product, sort: top + 1 }, ...current];
     productsRef.current = next;
     setProducts(next);
-    void saveRemoteProduct({ ...product, sort: top + 1 }).catch(() => {});
+    void saveRemoteProduct({ ...product, sort: top + 1 }, next).catch(() => {});
     const deleted = readDeleted();
     if (deleted.has(product.id)) {
       deleted.delete(product.id);
@@ -283,7 +320,7 @@ export function ProductsProvider({ children }) {
     const next = productsRef.current.filter((product) => product.id !== id);
     productsRef.current = next;
     setProducts(next);
-    void removeRemoteProduct(id).catch(() => {});
+    void removeRemoteProduct(id, next).catch(() => {});
     const deleted = readDeleted();
     if (!deleted.has(id)) {
       deleted.add(id);

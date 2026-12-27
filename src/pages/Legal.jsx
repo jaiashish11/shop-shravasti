@@ -16,7 +16,7 @@ const Section = ({ id, title, children }) => (
 /**
  * Privacy and data-security notice for Shop Shravasti.
  *
- * The same document is served at /privacy and /data-security so every footer
+ * The same document is served at /privacy (and /data-security redirects there) so every footer
  * link leads to the full notice. India's DPDP Act 2023, IT Act 2000 / IT Rules
  * 2021 and the Consumer Protection (E-Commerce) Rules 2020 are reflected here.
  */
@@ -26,6 +26,7 @@ export function LegalPage({ topic = 'privacy' }) {
     title: topic === 'security' ? 'User Data Security' : 'Privacy Policy',
     description: 'How Shop Shravasti collects, uses and protects customer data in accordance with India’s DPDP Act 2023 and IT Rules 2021.',
     path: topic === 'security' ? '/data-security' : '/privacy',
+    robots: topic === 'security' ? 'noindex, follow' : 'index, follow, max-image-preview:large',
   });
 
   useEffect(() => {
@@ -283,7 +284,7 @@ export function LegalPage({ topic = 'privacy' }) {
         <p className="legal__foot-links">
           <Link to="/privacy">Privacy policy</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/data-security">User data security</Link>
+          <a href="/privacy#security">User data security</a>
           <span aria-hidden="true">·</span>
           <Link to="/">Back to the store</Link>
         </p>
