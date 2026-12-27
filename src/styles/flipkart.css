@@ -529,6 +529,20 @@ body::before {
   vertical-align: -3px;
   margin-right: 5px;
 }
+.filter-list__icon--image {
+  width: 26px;
+  height: 20px;
+  padding: 1px 2px;
+  border: 1px solid #e7edf5;
+  border-radius: 4px;
+  background: #fff;
+  object-fit: contain;
+  vertical-align: -5px;
+}
+.filter-list__icon--brand {
+  width: 30px;
+  height: 20px;
+}
 
 /* ---------- Buttons, chips & accents ---------- */
 

@@ -94,7 +94,7 @@ export const seedCategories = [
     name: 'Mobile & Electronics',
     hindi: 'मोबाइल व इलेक्ट्रॉनिक्स',
     emoji: '📱',
-    image: '/categories/toys.jpg',
+    image: 'https://m.media-amazon.com/images/S/al-eu-726f4d26-7fdb/805dfb25-5bf1-4d9d-b75d-9e8c7b6c7257._CR0,0,1200,628_SX920_CB1169409_QL70_.jpg',
     blurb: 'Smartphones, earbuds, chargers, power banks & home electronics',
     tint: '#eaf2ff',
     accent: '#2874f0',

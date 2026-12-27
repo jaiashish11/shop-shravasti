@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { retailMode } from '../lib/retail';
+import { retailMode, subcategoryVisual } from '../lib/retail';
 import { subcategoryHref } from '../lib/subcategories';
 
 const MOBILE_TYPE_IDS = new Set([
@@ -24,8 +24,22 @@ export default function CategoryShowcase({
   const mode = retailMode(categoryId);
   if (!mode) return null;
 
-  const iconFor = (sub, index) =>
-    mode.subcategoryIcons[sub.id] || ['✨', '🛍️', '⭐', '🎁'][index % 4];
+  const visualFor = (sub, index = 0) => subcategoryVisual(mode, sub, index);
+
+  const tileIcon = (visual) =>
+    visual.image ? (
+      <img
+        className={`retail-tile__icon retail-tile__icon--image${visual.isBrandLogo ? ' retail-tile__icon--brand' : ''}`}
+        src={visual.image}
+        alt=""
+        loading="lazy"
+        aria-hidden="true"
+      />
+    ) : (
+      <span className="retail-tile__icon" aria-hidden="true">
+        {visual.emoji}
+      </span>
+    );
 
   const shellHref = (sub) =>
     sub ? subcategoryHref(categoryId, sub) : `/shop?category=${encodeURIComponent(categoryId)}`;
@@ -84,7 +98,7 @@ export default function CategoryShowcase({
               to={shellHref(null)}
               className={`retail-tile${!activeSub ? ' is-active' : ''}`}
             >
-              <span className="retail-tile__icon" aria-hidden="true">✦</span>
+              {tileIcon(visualFor({ id: 'all' }))}
               <span className="retail-tile__name">All {mode.label}</span>
             </Link>
           </div>
@@ -100,9 +114,7 @@ export default function CategoryShowcase({
                     to={shellHref(sub)}
                     className={`retail-tile${activeSub?.id === sub.id ? ' is-active' : ''}`}
                   >
-                    <span className="retail-tile__icon" aria-hidden="true">
-                      {iconFor(sub, index)}
-                    </span>
+                    {tileIcon(visualFor(sub, index))}
                     <span className="retail-tile__name">{sub.name}</span>
                   </Link>
                 ))}

@@ -15,6 +15,7 @@ import {
   PRICE_BUCKETS,
   priceBucketMatches,
   retailMode,
+  subcategoryVisual,
   uniqueBrands,
 } from "../lib/retail";
 import { useSeo } from "../lib/seo";
@@ -454,7 +455,21 @@ export default function Shop() {
                     className={!activeSub ? "is-active" : ""}
                     onClick={() => selectSubcategory(null)}
                   >
-                    <span aria-hidden="true">✦</span> All {categoryName(category)}
+                    {(() => {
+                      const v = subcategoryVisual(mode, { id: "all" });
+                      return v.image ? (
+                        <img
+                          className="filter-list__icon filter-list__icon--image"
+                          src={v.image}
+                          alt=""
+                          loading="lazy"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <span aria-hidden="true">✦</span>
+                      );
+                    })()}{" "}
+                    All {categoryName(category)}
                     <small>
                       {categoryProducts.length}
                     </small>
@@ -464,7 +479,7 @@ export default function Shop() {
                   const count = products.filter((p) =>
                     productMatchesSubcategory(p, sub, getCategory),
                   ).length;
-                  const icon = mode?.subcategoryIcons[sub.id] || ["✨", "🛍️", "⭐"][index % 3];
+                  const visual = subcategoryVisual(mode, sub, index);
                   return (
                     <li key={sub.id}>
                       <button
@@ -472,7 +487,18 @@ export default function Shop() {
                         className={activeSub?.id === sub.id ? "is-active" : ""}
                         onClick={() => selectSubcategory(sub)}
                       >
-                        <span aria-hidden="true">{mode ? icon : "›"}</span> {sub.name}
+                        {visual.image ? (
+                          <img
+                            className={`filter-list__icon filter-list__icon--image${visual.isBrandLogo ? " filter-list__icon--brand" : ""}`}
+                            src={visual.image}
+                            alt=""
+                            loading="lazy"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span aria-hidden="true">{mode ? visual.emoji : "›"}</span>
+                        )}{" "}
+                        {sub.name}
                         <small>{count}</small>
                       </button>
                     </li>
