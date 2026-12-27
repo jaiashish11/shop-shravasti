@@ -4,7 +4,7 @@ import Icon from '../../components/Icons';
 import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
-import { formatDate, formatMoney } from '../../lib/format';
+import { formatDate, formatMoney, formatPayment } from '../../lib/format';
 import { updateOrderStatus } from '../../lib/orders';
 
 const statusFilters = [
@@ -39,9 +39,9 @@ export default function AdminOrders() {
       list = list.filter(
         (order) =>
           order.id.toLowerCase().includes(needle) ||
-          order.customer.name.toLowerCase().includes(needle) ||
-          order.customer.phone.includes(needle) ||
-          order.address.area.toLowerCase().includes(needle),
+          (order.customer.name || '').toLowerCase().includes(needle) ||
+          (order.customer.phone || '').includes(needle) ||
+          (order.address.area || '').toLowerCase().includes(needle),
       );
     }
 
@@ -70,10 +70,10 @@ export default function AdminOrders() {
         formatDate(order.createdAt),
         order.customer.name,
         order.customer.phone,
-        order.address.area,
-        order.items.reduce((sum, item) => sum + item.qty, 0),
-        order.totals.total,
-        order.payment,
+        order.address?.area || '',
+        (order.items || []).reduce((sum, item) => sum + item.qty, 0),
+        order.totals?.total || 0,
+        formatPayment(order.payment),
         order.status,
       ]),
     ];
@@ -207,7 +207,7 @@ export default function AdminOrders() {
                         <strong>{formatMoney(order.totals.total)}</strong>
                       </td>
                       <td>
-                        <span className="payment-tag">{order.payment}</span>
+                        <span className="payment-tag">{formatPayment(order.payment)}</span>
                       </td>
                       <td>
                         <StatusChip status={order.status} size="sm" />

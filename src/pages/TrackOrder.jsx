@@ -5,7 +5,7 @@ import OrderTimeline, { TrackingCard } from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
 import { useOrders } from '../hooks/useOrders';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney, formatPayment } from '../lib/format';
 import { findGuestOrder } from '../lib/orders';
 import { useSeo } from '../lib/seo';
 
@@ -139,7 +139,7 @@ export default function TrackOrder() {
               </div>
               <p className="muted small">
                 Placed {formatDate(result.createdAt)} · {formatMoney(result.totals.total)} ·{' '}
-                {result.payment}
+                {formatPayment(result.payment)}
               </p>
 
               <TrackingCard order={result} />

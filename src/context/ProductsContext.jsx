@@ -8,6 +8,7 @@ import {
   subscribeSync,
   SYNC_PATH,
 } from '../lib/firestoreRest';
+import { syncCatalogToGit } from '../lib/gitSync';
 import { readJSON, writeJSON } from '../lib/storage';
 
 const ProductsContext = createContext(null);
@@ -130,6 +131,14 @@ export function ProductsProvider({ children }) {
   const startedRef = useRef(false);
   const initialisedRef = useRef(false);
   const busyRef = useRef(false);
+  const gitTimerRef = useRef(0);
+
+  const scheduleGitProductsSync = useCallback((reason) => {
+    window.clearTimeout(gitTimerRef.current);
+    gitTimerRef.current = window.setTimeout(() => {
+      void syncCatalogToGit({ products: productsRef.current, reason });
+    }, 1200);
+  }, []);
 
   useEffect(() => {
     productsRef.current = products;
@@ -249,7 +258,8 @@ export function ProductsProvider({ children }) {
     setProducts(next);
     const updated = next.find((product) => product.id === id);
     if (updated) void saveRemoteProduct(updated).catch(() => {});
-  }, []);
+    scheduleGitProductsSync(`product updated: ${id}`);
+  }, [scheduleGitProductsSync]);
 
   const addProduct = useCallback((product) => {
     const current = productsRef.current;
@@ -266,7 +276,8 @@ export function ProductsProvider({ children }) {
       deleted.delete(product.id);
       writeJSON(DELETED_KEY, [...deleted]);
     }
-  }, []);
+    scheduleGitProductsSync(`product added: ${product.id}`);
+  }, [scheduleGitProductsSync]);
 
   const removeProduct = useCallback((id) => {
     const next = productsRef.current.filter((product) => product.id !== id);
@@ -278,7 +289,8 @@ export function ProductsProvider({ children }) {
       deleted.add(id);
       writeJSON(DELETED_KEY, [...deleted]);
     }
-  }, []);
+    scheduleGitProductsSync(`product removed: ${id}`);
+  }, [scheduleGitProductsSync]);
 
   const resetCatalogue = useCallback(() => {
     writeJSON(DELETED_KEY, []);
@@ -286,7 +298,8 @@ export function ProductsProvider({ children }) {
     productsRef.current = next;
     setProducts(next);
     void replaceAllRemote(next, { initialise: true }).catch(() => {});
-  }, []);
+    scheduleGitProductsSync('catalogue reset to seed');
+  }, [scheduleGitProductsSync]);
 
   const getProduct = useCallback(
     (id) => products.find((product) => product.id === id) || null,

@@ -5,7 +5,7 @@ import OrderTimeline from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
 import { useOrders } from '../hooks/useOrders';
-import { formatDate, formatMoney, landmarkText } from '../lib/format';
+import { formatDate, formatMoney, formatPayment, landmarkText } from '../lib/format';
 
 export default function OrderSuccess() {
   const { id } = useParams();
@@ -59,7 +59,7 @@ export default function OrderSuccess() {
           </div>
           <div>
             <span>Payment</span>
-            <strong>{order.payment}</strong>
+            <strong>{formatPayment(order.payment)}</strong>
           </div>
           <div>
             <span>Total</span>

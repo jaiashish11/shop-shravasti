@@ -8,6 +8,7 @@ import {
   saveSharedCategory,
   subscribeSharedCategories,
 } from '../lib/catalogApi';
+import { syncCatalogToGit } from '../lib/gitSync';
 import { readJSON, writeJSON } from '../lib/storage';
 
 const CategoriesContext = createContext(null);
@@ -146,6 +147,14 @@ export function CategoriesProvider({ children }) {
   const categoriesRef = useRef(categories);
   const startedRef = useRef(false);
   const savingRef = useRef(false);
+  const gitTimerRef = useRef(0);
+
+  const scheduleGitCategoriesSync = useCallback((reason) => {
+    window.clearTimeout(gitTimerRef.current);
+    gitTimerRef.current = window.setTimeout(() => {
+      void syncCatalogToGit({ categories: categoriesRef.current, reason });
+    }, 1200);
+  }, []);
 
   useEffect(() => {
     categoriesRef.current = categories;
@@ -303,8 +312,9 @@ export function CategoriesProvider({ children }) {
         category.id === id ? normalise({ ...category, ...patch, id: category.id }) : category,
       );
       commit(next, [id]);
+      scheduleGitCategoriesSync(`category updated: ${id}`);
     },
-    [commit],
+    [commit, scheduleGitCategoriesSync],
   );
 
   const addCategory = useCallback(
@@ -314,8 +324,9 @@ export function CategoriesProvider({ children }) {
       }
       forgetDeleted(category.id);
       commit([...categoriesRef.current, normalise(category)], [category.id]);
+      scheduleGitCategoriesSync(`category added: ${category.id}`);
     },
-    [commit],
+    [commit, scheduleGitCategoriesSync],
   );
 
   const deleteCategory = useCallback((id) => {
@@ -330,6 +341,7 @@ export function CategoriesProvider({ children }) {
     categoriesRef.current = next;
     setCategories(next);
     writeJSON(KEY, next);
+    scheduleGitCategoriesSync(`category deleted: ${id}`);
 
     savingRef.current = true;
     setSync((currentSync) => ({ ...currentSync, status: 'saving', error: '' }));
@@ -350,7 +362,7 @@ export function CategoriesProvider({ children }) {
       .finally(() => {
         savingRef.current = false;
       });
-  }, []);
+  }, [scheduleGitCategoriesSync]);
 
   const moveCategory = useCallback(
     (id, direction) => {
@@ -361,8 +373,9 @@ export function CategoriesProvider({ children }) {
       const next = [...current];
       [next[index], next[target]] = [next[target], next[index]];
       commit(next, [next[index].id, next[target].id]);
+      scheduleGitCategoriesSync(`category moved: ${id}`);
     },
-    [commit],
+    [commit, scheduleGitCategoriesSync],
   );
 
   const resetCategories = useCallback(() => {
@@ -371,6 +384,7 @@ export function CategoriesProvider({ children }) {
     categoriesRef.current = next;
     setCategories(next);
     writeJSON(KEY, next);
+    scheduleGitCategoriesSync('categories reset to seed');
     savingRef.current = true;
     setSync((current) => ({ ...current, status: 'saving', error: '' }));
     saveAllSharedCategories(next)
@@ -388,7 +402,7 @@ export function CategoriesProvider({ children }) {
       .finally(() => {
         savingRef.current = false;
       });
-  }, []);
+  }, [scheduleGitCategoriesSync]);
 
   const retrySync = useCallback(() => {
     const current = categoriesRef.current;

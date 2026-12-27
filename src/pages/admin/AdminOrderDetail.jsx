@@ -7,7 +7,7 @@ import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { store, DELIVERY_PARTNERS } from '../../data/store';
-import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
+import { formatDate, formatMoney, formatPayment, landmarkText, makeId } from '../../lib/format';
 import {
   buildTrackingMessage,
   emailCustomerTracking,
@@ -229,7 +229,7 @@ function OrderAdminView({ order, onChanged }) {
           </div>
           <p className="muted small">
             Placed {formatDate(order.createdAt)} · {itemCount} items ·{' '}
-            {order.payment}
+            {formatPayment(order.payment)}
           </p>
         </div>
         <div className="admin-page__actions">
@@ -286,7 +286,7 @@ function OrderAdminView({ order, onChanged }) {
               </div>
               <div>
                 <span className="admin-label">Payment</span>
-                <strong>{order.payment}</strong>
+                <strong>{formatPayment(order.payment)}</strong>
                 <p>{formatMoney(order.totals.total)} to collect</p>
                 <span className="tag tag--green">Pay on delivery</span>
               </div>
@@ -818,7 +818,7 @@ function InvoicePrint({ order }) {
             <strong>Date:</strong> {formatDate(order.createdAt)}
           </p>
           <p>
-            <strong>Payment:</strong> {order.payment}
+            <strong>Payment:</strong> {formatPayment(order.payment)}
           </p>
         </div>
       </header>

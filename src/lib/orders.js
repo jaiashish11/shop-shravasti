@@ -1,6 +1,6 @@
 import { commitDocuments, ensureSyncDoc, listDocuments, subscribeSync, SYNC_PATH } from './firestoreRest';
 import { readJSON, writeJSON } from './storage';
-import { makeId } from './format';
+import { formatPayment, makeId } from './format';
 
 export const STATUS_FLOW = ['Placed', 'Accepted', 'Packed', 'Out for delivery', 'Delivered'];
 
@@ -19,12 +19,28 @@ const ORDERS_KEY = 'orders_v1';
 const COLLECTION = 'orders';
 export const ORDERS_EVENT = 'ss-orders-updated';
 
+/** Normalise legacy/foreign order shapes so no page can crash on unexpected fields. */
+export function normalizeOrder(order) {
+  if (!order || typeof order !== 'object' || !order.id) return null;
+  return {
+    ...order,
+    customer: { name: '', phone: '', email: '', ...(order.customer || {}) },
+    address: { line1: '', area: '', city: '', state: '', pincode: '', ...(order.address || {}) },
+    items: Array.isArray(order.items) ? order.items : [],
+    totals: { subtotal: 0, delivery: 0, total: 0, ...(order.totals || {}) },
+    payment: formatPayment(order.payment),
+    timeline: Array.isArray(order.timeline) ? order.timeline : [],
+    status: String(order.status || 'Placed'),
+  };
+}
+
 export function readOrders() {
   const orders = readJSON(ORDERS_KEY, []);
   if (!Array.isArray(orders)) return [];
-  return [...orders].sort(
-    (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-  );
+  return orders
+    .map(normalizeOrder)
+    .filter(Boolean)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
 function saveOrders(orders) {
@@ -79,8 +95,7 @@ async function pullOrders() {
   const remote = documents
     .map((item) => {
       try {
-        const order = JSON.parse(item.json || '{}');
-        return order && order.id ? order : null;
+        return normalizeOrder(JSON.parse(item.json || '{}'));
       } catch {
         return null;
       }
@@ -166,7 +181,7 @@ export function createOrder({
       qty: item.qty,
     })),
     totals,
-    payment,
+    payment: formatPayment(payment),
     orderNote,
     status: 'Placed',
     tracking: null,

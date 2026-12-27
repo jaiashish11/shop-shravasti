@@ -10,7 +10,7 @@ import { useProducts } from '../../context/ProductsContext';
 import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { DELIVERY_PARTNERS } from '../../data/store';
-import { formatDate, formatMoney, landmarkText, makeId } from '../../lib/format';
+import { formatDate, formatMoney, formatPayment, landmarkText, makeId } from '../../lib/format';
 import { retailMode } from '../../lib/retail';
 import {
   buildTrackingMessage,
@@ -1781,7 +1781,7 @@ function SellerOrderCard({ order, emailing, onAdvance, onDispatch, onCancel, onE
             {order.id}
           </Link>
           <span className="muted small">
-            {formatDate(order.createdAt)} · {itemCount} items · {order.payment}
+            {formatDate(order.createdAt)} · {itemCount} items · {formatPayment(order.payment)}
           </span>
         </div>
         <div className="seller-order__head-right">

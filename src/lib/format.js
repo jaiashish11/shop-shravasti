@@ -6,6 +6,15 @@ const inr = new Intl.NumberFormat('en-IN', {
 
 export const formatMoney = (value) => inr.format(Number(value) || 0);
 
+/** Orders created by older apps may store payment as { mode: '...' } instead of a string. */
+export const formatPayment = (payment) => {
+  if (typeof payment === 'string') return payment.trim() || 'Cash on Delivery';
+  if (payment && typeof payment === 'object') {
+    return String(payment.mode || payment.method || payment.label || 'Cash on Delivery').trim();
+  }
+  return 'Cash on Delivery';
+};
+
 export const formatNumber = (value) =>
   new Intl.NumberFormat('en-IN').format(Number(value) || 0);
 

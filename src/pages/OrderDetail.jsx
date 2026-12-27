@@ -9,7 +9,7 @@ import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
 import { useOrders } from '../hooks/useOrders';
-import { formatDate, formatMoney, landmarkText } from '../lib/format';
+import { formatDate, formatMoney, formatPayment, landmarkText } from '../lib/format';
 import { CANCELLABLE, cancelOrder } from '../lib/orders';
 
 export default function OrderDetail() {
@@ -145,7 +145,7 @@ export default function OrderDetail() {
                 </dd>
               </div>
               <div className="receipt-totals__grand">
-                <dt>Total ({order.payment})</dt>
+                <dt>Total ({formatPayment(order.payment)})</dt>
                 <dd>{formatMoney(order.totals.total)}</dd>
               </div>
             </dl>
