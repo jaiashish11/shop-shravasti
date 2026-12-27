@@ -234,6 +234,7 @@ export function ProductsProvider({ children }) {
                 })),
                 syncOp('productsAt'),
               ]);
+              await writeCatalogSnapshot(remote.filter((product) => !deleted.has(product.id)), Date.now()).catch(() => {});
             } catch {
               /* try again on a later load */
             }
@@ -259,6 +260,7 @@ export function ProductsProvider({ children }) {
                 await commitDocuments(writes.slice(index, index + 20));
               }
               await commitDocuments([syncOp('productsAt')]);
+              await writeCatalogSnapshot([...remote, ...localOnly].sort(bySort), Date.now()).catch(() => {});
             } catch {
               /* the next change will retry through the live listener */
             }
