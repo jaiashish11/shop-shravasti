@@ -129,6 +129,33 @@ async function safePost(payload) {
   }
 }
 
+
+
+export async function sendPasswordResetEmail({ to, name, code, expiresAt }) {
+  const email = String(to || '').trim();
+  if (!email) return { ok: false, skipped: true, message: 'No email address on account.' };
+  const minutes = Math.max(1, Math.round((Number(expiresAt || Date.now()) - Date.now()) / 60000));
+  const subject = STORE_NAME + ' password recovery code';
+  const text = [
+    'Hi ' + (name || 'Customer') + ',',
+    '',
+    'Your password recovery code is: ' + code,
+    'This code expires in ' + minutes + ' minutes.',
+    '',
+    'If you did not request this, you can ignore this email.',
+  ].join('\n');
+  const html = shell(
+    'Password recovery code',
+    '<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Hi ' + esc(name || 'Customer') + ', use this code to reset your ' + esc(STORE_NAME) + ' password.</p>' +
+    '<div style="background:#fbf8f1;border:1px solid #eadfbe;border-radius:14px;padding:22px 20px;margin:22px 0;text-align:center;">' +
+      '<p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#7a5a1a;">Recovery code</p>' +
+      '<p style="margin:0;font-size:34px;letter-spacing:8px;font-weight:800;color:#1f2937;">' + esc(code) + '</p>' +
+      '<p style="margin:10px 0 0;font-size:13px;color:#6b7280;">Expires in ' + minutes + ' minutes.</p>' +
+    '</div>' +
+    '<p style="margin:0;font-size:14px;color:#6b7280;">If you did not request this, you can ignore this email.</p>'
+  );
+  return post({ type: 'password_reset', to: email, subject, text, html, notifyOwner: false });
+}
 export async function sendOrderConfirmation(order) {
   const to = String(order?.customer?.email || '').trim();
   const info = orderPayload(order);

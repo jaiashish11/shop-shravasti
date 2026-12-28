@@ -79,7 +79,7 @@ export const RETAIL_MODES = {
       'tv-home-appliances': '📺',
       'mobile-accessories': '🛡️',
     },
-    // Real brand logos & product photos sourced from Amazon.in, replacing emoji
+    // Real brand logos & product photos sourced from online listings, replacing emoji
     // icons on the Mobile & Electronics category and brand tiles.
     subcategoryImages: {
       all: 'https://m.media-amazon.com/images/I/61135j8fPJL.jpg',
@@ -94,11 +94,11 @@ export const RETAIL_MODES = {
       'mobiles-oneplus': 'https://m.media-amazon.com/images/S/al-eu-726f4d26-7fdb/a719f6e4-e213-49eb-aff2-2f1a0d0f9171._CR0,0,1000,1000_AC_SX278_SY200_CB1169409_QL70_.png',
       'mobiles-oppo': 'https://m.media-amazon.com/images/S/al-eu-726f4d26-7fdb/468933f3-3ceb-4317-a118-76d8b1212200._CR0,0,400,400_AC_SX278_SY200_CB1169409_QL70_.jpg',
       'mobiles-iqoo': 'https://m.media-amazon.com/images/S/al-eu-726f4d26-7fdb/92685d41-ef3f-4865-9c1a-b40afca9a8c6._CR0,0,400,400_AC_SX278_SY200_CB1169409_QL70_.jpg',
-      // Brand wordmarks from Amazon.in brand stores.
+      // Brand wordmarks from brand stores.
       'mobiles-realme': 'https://m.media-amazon.com/images/S/al-eu-726f4d26-7fdb/9982d5db-5ffd-473e-a3a8-96eda3e73e78._CR0%2C143%2C400%2C80_SX1500_.png',
       'mobiles-vivo': 'https://m.media-amazon.com/images/S/al-eu-726f4d26-7fdb/d8262df9-47f1-411f-9d46-4a50330bd66f._CR372%2C74%2C2256%2C452_SX1500_.jpg',
       'mobiles-tecno': 'https://m.media-amazon.com/images/S/al-eu-726f4d26-7fdb/52c53bda-8380-4831-930b-6261149816e3._CR0%2C0%2C3000%2C600_SX1500_.jpg',
-      // Real Amazon.in product photos for brands without a square logo tile.
+      // Real product photos for brands without a square logo tile.
       'mobiles-motorola': 'https://m.media-amazon.com/images/I/710Xo0A-OPL.jpg',
       'mobiles-nothing': 'https://m.media-amazon.com/images/I/51gtdr2AaoL.jpg',
       'mobiles-google-pixel': 'https://m.media-amazon.com/images/I/41rjOIqU5pL.jpg',

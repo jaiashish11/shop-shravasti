@@ -30,6 +30,7 @@ function doPost(e) {
     var type = String(body.type || '').trim();
     if (type === 'signup_sms') return handleSignupSms_(body);
     if (type === 'order_sms') return handleOrderSms_(body);
+    if (type === 'reset_sms' || type === 'password_reset_sms') return handleResetSms_(body);
     return json_({ ok: false, error: 'Unknown SMS type: ' + type });
   } catch (err) {
     return json_({ ok: false, error: String((err && err.message) || err) });
@@ -121,6 +122,15 @@ function handleSignupSms_(body) {
   return sendMsg91_(property_('MSG91_SIGNUP_TEMPLATE_ID', ''), mobile, message, 'signup_sms');
 }
 
+
+
+function handleResetSms_(body) {
+  var mobile = cleanMobile_(body.phone);
+  var code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
+  var templateId = PropertiesService.getScriptProperties().getProperty('MSG91_RESET_TEMPLATE_ID') || property_('MSG91_SIGNUP_TEMPLATE_ID', '');
+  var message = 'Shop Shravasti password recovery code is ' + code + '. It expires in 10 minutes.';
+  return sendMsg91_(templateId, mobile, message, 'reset_sms');
+}
 function handleOrderSms_(body) {
   var mobile = cleanMobile_(body.phone);
   var orderId = String(body.orderId || '').trim().slice(0, 30);

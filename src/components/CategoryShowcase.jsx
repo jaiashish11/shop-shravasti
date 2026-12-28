@@ -11,7 +11,7 @@ const MOBILE_TYPE_IDS = new Set([
 ]);
 
 /**
- * Flipkart/Amazon-inspired storefront header for the three retail sections:
+ * Marketplace-inspired storefront header for the three retail sections:
  * Grocery, Clothing and Mobile & Electronics.
  */
 export default function CategoryShowcase({

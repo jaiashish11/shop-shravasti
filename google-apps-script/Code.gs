@@ -33,6 +33,9 @@ function doPost(e) {
     if (type === 'order_confirmation') {
       return json_(handleOrder_(body));
     }
+    if (type === 'password_reset') {
+      return json_(handlePasswordReset_(body));
+    }
 
     return json_({ ok: false, error: 'Unknown type: ' + type });
   } catch (err) {
@@ -93,6 +96,28 @@ function handleSignup_(body) {
   return { ok: true, sent: true, to: to };
 }
 
+
+
+function handlePasswordReset_(body) {
+  var to = cleanEmail_(body.to);
+  if (!to) return { ok: false, skipped: true, reason: 'No recipient email' };
+  var name = esc_(body.name || 'Customer');
+  var code = esc_(body.code || (body.text || '').match(/\b(\d{6})\b/) && (body.text || '').match(/\b(\d{6})\b/)[1] || '');
+  // If the website sent a prebuilt subject/html/text (generic post), just forward it.
+  var subject = String(body.subject || (STORE_NAME + ' password recovery code'));
+  var html = String(body.html || '') || layout_('Password recovery code',
+    '<h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;color:#1f2937;">Password recovery</h1>' +
+    '<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#4b5563;">Hi ' + name + ', use this code to reset your password.</p>' +
+    '<div style="background:#fbf8f1;border:1px solid #eadfbe;border-radius:14px;padding:22px 20px;margin:22px 0;text-align:center;">' +
+      '<p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#7a5a1a;">Recovery code</p>' +
+      '<p style="margin:0;font-size:34px;letter-spacing:8px;font-weight:800;color:#1f2937;">' + code + '</p>' +
+      '<p style="margin:10px 0 0;font-size:13px;color:#6b7280;">This code expires in 10 minutes.</p>' +
+    '</div>');
+  var plain = String(body.text || ('Your ' + STORE_NAME + ' password recovery code is: ' + (body.code || '') + '. It expires in 10 minutes.'));
+  GmailApp.sendEmail(to, subject, plain, { name: STORE_NAME, replyTo: STORE_EMAIL, htmlBody: html });
+  log_('password_reset', to, '', 'sent');
+  return { ok: true, sent: true, to: to };
+}
 function handleOrder_(body) {
   var to = cleanEmail_(body.to);
   if (!to) return { ok: false, skipped: true, reason: 'No recipient email' };

@@ -5,19 +5,19 @@
  * on first load after a deploy.
  */
 import {
-  BLINKIT_LEGACY_COMPLETIONS,
-  BLINKIT_EXTRA_PRODUCTS,
+  QUICK_LEGACY_COMPLETIONS,
+  QUICK_EXTRA_PRODUCTS,
   SUPERSEDED_LEGACY_IDS,
-} from './blinkitCatalog.js';
-import { SEARCH_LEGACY_COMPLETIONS } from './blinkitSearchExtras.js';
-import { AMAZON_CLOTHING_PRODUCTS } from './amazonClothing.js';
-import { AMAZON_MOBILE_PRODUCTS } from './amazonMobiles.js';
+} from './quickCatalog.js';
+import { SEARCH_LEGACY_COMPLETIONS } from './quickSearchExtras.js';
+import { CLOTHING_PRODUCTS } from './catalogClothing.js';
+import { MOBILE_PRODUCTS } from './catalogMobiles.js';
 
 const SUPERSEDED = new Set(SUPERSEDED_LEGACY_IDS);
 const withCompletions = (product) => ({
   ...product,
   ...(RETAIL_PRODUCT_UPDATES[product.id] || {}),
-  ...(BLINKIT_LEGACY_COMPLETIONS[product.id] || {}),
+  ...(QUICK_LEGACY_COMPLETIONS[product.id] || {}),
   ...(SEARCH_LEGACY_COMPLETIONS[product.id] || {}),
 });
 
@@ -1298,7 +1298,7 @@ const RETAIL_NEW_PRODUCTS = [
   { id: 'gr-detergent', name: 'Surf Excel Matic Liquid Detergent', category: 'grocery', subcategoryId: 'home-cleaning', subcategory: 'Home & Cleaning', emoji: '🧴', unit: '1 litre', price: 235, mrp: 280, stock: 22, rating: 4.6, reviews: 98, brand: 'Surf Excel', ...GROCERY_DEFAULTS, desc: 'Front-load and top-load liquid detergent for a clean, fresh wash.' },
   { id: 'gr-toothbrush', name: 'Colgate Extra Clean Toothbrush', category: 'grocery', subcategoryId: 'personal-care', subcategory: 'Personal Care', emoji: '🪥', unit: '1 piece', price: 45, mrp: 60, stock: 65, rating: 4.5, reviews: 74, brand: 'Colgate', ...GROCERY_DEFAULTS, desc: 'Soft-bristle toothbrush with a comfortable grip for daily oral care.' },
 
-  // ---------------- Exact Blinkit grocery catalogue (name, price, image) ----------------
+  // ---------------- Exact quick-commerce grocery catalogue (name, price, image) ----------------
   { id: 'bl-1', name: 'Nandi Sharbati Chokar Sahit High Fibre Chakki Atta', category: 'grocery', subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', emoji: '🌾', unit: '5 kg', image: 'https://cdn.grofers.com/da/cms-assets/cms/product/182440fa-5723-4b99-98f9-2b1f42939b5f.png', price: 224, mrp: 300, stock: 40, brand: 'Nandi', foodType: 'Veg', shelfLife: 'Best before 3 months', storage: 'Store in a cool, dry place', deliveryWindow: '15-min local delivery', sellerListed: true, desc: 'Nandi Sharbati Chokar Sahit High Fibre Chakki Atta (5 kg) from Nandi, available for quick delivery in Shravasti.' },
   { id: 'bl-2', name: 'Aashirvaad Shudh Chakki Atta (100% Atta, 0% Maida, 5 Kg)', category: 'grocery', subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', emoji: '🌾', unit: '5 kg', image: 'https://cdn.grofers.com/da/cms-assets/cms/product/5cbf25bd-cc94-4480-9b2f-280c3c76b400.png', price: 244, mrp: 267, stock: 40, brand: 'Aashirvaad', foodType: 'Veg', shelfLife: 'Best before 3 months', storage: 'Store in a cool, dry place', deliveryWindow: '15-min local delivery', sellerListed: true, desc: 'Aashirvaad Shudh Chakki Atta (100% Atta, 0% Maida, 5 Kg) (5 kg) from Aashirvaad, available for quick delivery in Shravasti.' },
   { id: 'bl-3', name: 'Whole Farm Chakki Atta (100% Atta, 0% Maida)', category: 'grocery', subcategoryId: 'atta-rice', subcategory: 'Atta, Rice & Grains', emoji: '🌾', unit: '5 kg', image: 'https://cdn.grofers.com/da/cms-assets/cms/product/63708712-d1dd-4676-9da1-8ad476fe29ac.png', price: 199, mrp: 290, stock: 40, brand: 'Whole Farm', foodType: 'Veg', shelfLife: 'Best before 3 months', storage: 'Store in a cool, dry place', deliveryWindow: '15-min local delivery', sellerListed: true, desc: 'Whole Farm Chakki Atta (100% Atta, 0% Maida) (5 kg) from Whole Farm, available for quick delivery in Shravasti.' },
@@ -1370,7 +1370,7 @@ const RETAIL_NEW_PRODUCTS = [
     image: 'https://m.media-amazon.com/images/I/61r67q9q9FL.jpg'},
   { id: 'fa-men-shirt', name: 'GLESTO Men\'s Plain 100% Cotton Regular Fit Full Sleeve Shirt', category: 'fashion', subcategoryId: 'shirts-tshirts', subcategory: 'Shirts & T-Shirts', emoji: '👔', unit: 'Men · Cotton', price: 999, mrp: 1999, stock: 30, rating: 4.5, reviews: 89, brand: 'Jaiswal Vastralaya', fabric: 'Cotton', fit: 'Regular Fit', pattern: 'Solid', occasion: 'Casual / Office', washCare: 'Machine wash', colour: 'Sky Blue', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: '100% cotton regular fit full sleeve solid shirt for men with pocket, formal and casual wear.' ,
     image: 'https://m.media-amazon.com/images/I/610ID-JWKWL.jpg'},
-  { id: 'fa-men-tshirt', name: 'Amazon Brand - Symbol Men\'s Solid Cotton Round Neck T-Shirt', category: 'fashion', subcategoryId: 'shirts-tshirts', subcategory: 'Shirts & T-Shirts', emoji: '👕', unit: 'Men · Cotton', price: 549, mrp: 999, stock: 44, rating: 4.4, reviews: 134, brand: 'Jaiswal Vastralaya', fabric: 'Cotton Jersey', fit: 'Regular Fit', pattern: 'Solid', occasion: 'Casual', washCare: 'Machine wash', colour: 'Navy', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: 'Solid cotton round neck T-shirt with regular fit for everyday comfort.' ,
+  { id: 'fa-men-tshirt', name: 'Symbol Men\'s Solid Cotton Round Neck T-Shirt', category: 'fashion', subcategoryId: 'shirts-tshirts', subcategory: 'Shirts & T-Shirts', emoji: '👕', unit: 'Men · Cotton', price: 549, mrp: 999, stock: 44, rating: 4.4, reviews: 134, brand: 'Jaiswal Vastralaya', fabric: 'Cotton Jersey', fit: 'Regular Fit', pattern: 'Solid', occasion: 'Casual', washCare: 'Machine wash', colour: 'Navy', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: 'Solid cotton round neck T-shirt with regular fit for everyday comfort.' ,
     image: 'https://m.media-amazon.com/images/I/71cZMRaAJAL.jpg'},
   { id: 'fa-men-jeans', name: 'Symbol Premium Men\'s Slim Fit Stretchable Jeans', category: 'fashion', subcategoryId: 'mens-wear', subcategory: 'Mens Wear', emoji: '👖', unit: 'Men · Denim', price: 1499, mrp: 3599, stock: 18, rating: 4.5, reviews: 76, brand: 'Jaiswal Vastralaya', fabric: 'Stretch Denim', fit: 'Slim Fit', pattern: 'Solid', occasion: 'Casual', washCare: 'Machine wash inside out', colour: 'Dark Blue', sizes: ['S', 'M', 'L', 'XL', 'XXL'], desc: 'Slim fit stretchable denim jeans for casual everyday wear.' ,
     image: 'https://m.media-amazon.com/images/I/712HOeB535L.jpg'},
@@ -1403,9 +1403,9 @@ const RETAIL_NEW_PRODUCTS = [
 export const seedProducts = [
   ...baseSeedProducts.filter((product) => !SUPERSEDED.has(product.id)).map(withCompletions),
   ...RETAIL_NEW_PRODUCTS.filter((product) => !SUPERSEDED.has(product.id)).map(withCompletions),
-  ...BLINKIT_EXTRA_PRODUCTS,
-  ...AMAZON_CLOTHING_PRODUCTS,
-  ...AMAZON_MOBILE_PRODUCTS,
+  ...QUICK_EXTRA_PRODUCTS,
+  ...CLOTHING_PRODUCTS,
+  ...MOBILE_PRODUCTS,
 ];
 
 export const popularProducts = seedProducts.filter((p) => p.popular).slice(0, 8);

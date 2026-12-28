@@ -8,6 +8,8 @@ import {
   addAddress as addUserAddress,
   removeAddress as removeUserAddress,
   changePassword as changeUserPassword,
+  requestPasswordReset as requestPasswordResetUser,
+  resetPasswordWithCode as resetPasswordWithCodeUser,
 } from '../lib/auth';
 import { sendSignupConfirmation } from '../lib/gmailAutomation';
 import { sendSignupSMS } from '../lib/smsAutomation';
@@ -85,6 +87,16 @@ export function AuthProvider({ children }) {
     [user],
   );
 
+  const requestPasswordReset = useCallback(async (identifier) => {
+    return requestPasswordResetUser(identifier);
+  }, []);
+
+  const resetPasswordWithCode = useCallback(async (payload) => {
+    const nextUser = await resetPasswordWithCodeUser(payload);
+    setUser(nextUser);
+    return nextUser;
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -97,6 +109,8 @@ export function AuthProvider({ children }) {
       addAddress,
       removeAddress,
       changePassword,
+      requestPasswordReset,
+      resetPasswordWithCode,
     }),
     [
       user,
@@ -108,6 +122,8 @@ export function AuthProvider({ children }) {
       addAddress,
       removeAddress,
       changePassword,
+      requestPasswordReset,
+      resetPasswordWithCode,
     ],
   );
 

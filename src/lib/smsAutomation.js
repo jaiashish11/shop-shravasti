@@ -70,3 +70,16 @@ export async function sendOrderSMS(order) {
     trackUrl,
   });
 }
+
+
+export async function sendPasswordResetSMS({ phone, code }) {
+  const clean = cleanPhone(phone);
+  if (clean.length < 10) {
+    return { ok: false, skipped: true, message: 'No mobile number on account.' };
+  }
+  return post({
+    type: 'reset_sms',
+    phone: clean,
+    code: String(code || ''),
+  });
+}

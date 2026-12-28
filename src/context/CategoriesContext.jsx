@@ -208,15 +208,20 @@ export function CategoriesProvider({ children }) {
 
       // First run after the shared store was introduced: fold this device's
       // older local edits into the shared copy, but never overwrite newer
-      // server data.
+      // server data. Never resurrect a built-in category that the server does
+      // not have (it was deleted by admin on another device).
       if (!readJSON(SHARED_KEY, false)) {
         savingRef.current = true;
         try {
           const migrated = migrateLocalEdits(shared, categoriesRef.current, false);
+          const seedIds = new Set(seedCategories.map((category) => category.id));
           const localOnly = categoriesRef.current.filter(
-            (category) => !migrated.categories.some((item) => item.id === category.id),
+            (category) =>
+              !seedIds.has(category.id) &&
+              !migrated.categories.some((item) => item.id === category.id),
           );
           const next = [...migrated.categories, ...localOnly];
+          syncDeletedMarkers(next);
           categoriesRef.current = next;
           setCategories(next);
           writeJSON(KEY, next);

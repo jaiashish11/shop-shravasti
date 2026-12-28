@@ -487,6 +487,26 @@ address {
   font-size: 0.84rem;
 }
 
+.field__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.auth-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1a5fb4;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.auth-link:hover { color: #0f4a8f; }
 .field__password {
   position: relative;
   display: flex;
@@ -546,6 +566,11 @@ address {
   font-size: 0.9rem;
 }
 
+.form-alert--success {
+  color: #1f6a3a;
+  background: #eef8f1;
+  border-color: #cfe7d6;
+}
 .form-alert .icon {
   flex: none;
   margin-top: 1px;
@@ -1220,3 +1245,16 @@ address {
     padding: 18px;
   }
 }
+
+
+.reset-code-box {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px dashed #d7c9a6;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #5b4a1f;
+}
+.reset-code-box span { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.reset-code-box strong { font-size: 1.7rem; letter-spacing: 0.24em; color: #2a2110; }
