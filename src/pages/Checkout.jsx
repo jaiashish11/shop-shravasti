@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icons';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useCategories } from '../context/CategoriesContext';
 import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
@@ -11,6 +12,7 @@ import { formatMoney } from '../lib/format';
 import { createOrder } from '../lib/orders';
 import { sendOrderConfirmation } from '../lib/gmailAutomation';
 import { sendOrderSMS } from '../lib/smsAutomation';
+import { isGroceryOrder, pickupLocationFor } from '../lib/storePickup';
 
 const emptyForm = {
   label: 'Home',
@@ -27,11 +29,13 @@ const emptyForm = {
 export default function Checkout() {
   const { user, addAddress } = useAuth();
   const { lines, bill, clear } = useCart();
+  const { categories } = useCategories();
   const { updateProduct } = useProducts();
   const { notify } = useToast();
   const navigate = useNavigate();
 
   const savedAddresses = user?.addresses || [];
+  const [fulfillment, setFulfillment] = useState('pickup'); // pickup | delivery
   const [selectedAddressId, setSelectedAddressId] = useState(savedAddresses[0]?.id || '');
   const [useNewAddress, setUseNewAddress] = useState(savedAddresses.length === 0);
   const [saveAddress, setSaveAddress] = useState(Boolean(user));
@@ -40,6 +44,10 @@ export default function Checkout() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const [deliveryLocation, setDeliveryLocation] = useState(null);
+  const [locStatus, setLocStatus] = useState({ state: 'idle', message: '' });
+  const autoLocated = useState(() => ({ done: false }))[0];
 
   const [form, setForm] = useState(() => ({
     ...emptyForm,
@@ -52,6 +60,59 @@ export default function Checkout() {
     () => savedAddresses.find((address) => address.id === selectedAddressId),
     [savedAddresses, selectedAddressId],
   );
+
+  const groceryOrder = useMemo(
+    () => isGroceryOrder(lines, categories),
+    [lines, categories],
+  );
+  const pickupStore = useMemo(
+    () => pickupLocationFor(lines, categories),
+    [lines, categories],
+  );
+
+  const captureLocation = (silent = false) => {
+    if (!('geolocation' in navigator)) {
+      if (!silent) {
+        setLocStatus({ state: 'error', message: 'Location is not supported on this device. You can still place your order.' });
+      }
+      return;
+    }
+    setLocStatus({ state: 'loading', message: 'Getting your exact location…' });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude);
+        const lng = Number(pos.coords.longitude);
+        const accuracy = Math.round(Number(pos.coords.accuracy || 0));
+        setDeliveryLocation({
+          lat,
+          lng,
+          accuracy,
+          capturedAt: new Date().toISOString(),
+          mapsUrl: `https://www.google.com/maps?q=${lat},${lng}`,
+        });
+        setLocStatus({ state: 'ok', message: `Exact location saved (±${accuracy} m).` });
+      },
+      (err) => {
+        if (silent) {
+          setLocStatus({ state: 'idle', message: '' });
+          return;
+        }
+        const msg =
+          err?.code === 1
+            ? 'Location permission was denied. Allow location to share exact coordinates.'
+            : 'Could not get your location. Please try again near an open area.';
+        setLocStatus({ state: 'error', message: msg });
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
+
+  useEffect(() => {
+    if (lines.length === 0 || autoLocated.done) return undefined;
+    autoLocated.done = true;
+    captureLocation(true);
+    return undefined;
+  }, [lines.length, autoLocated]);
 
   if (lines.length === 0) {
     return <Navigate to="/cart" replace />;
@@ -66,18 +127,23 @@ export default function Checkout() {
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) {
       return 'Enter a valid email address.';
     }
-    if (!useNewAddress && selectedAddress) {
-      if (!selectedAddress.name?.trim() || !isValidPhone(selectedAddress.phone)) {
-        return 'This saved address is missing a valid receiver name or phone number. Please add a new address.';
+    if (fulfillment === 'delivery') {
+      if (!useNewAddress && selectedAddress) {
+        if (!selectedAddress.name?.trim() || !isValidPhone(selectedAddress.phone)) {
+          return 'This saved address is missing a valid receiver name or phone number. Please add a new address.';
+        }
+      } else {
+        if (form.name.trim().length < 2) return 'Please enter the receiver’s full name.';
+        if (!isValidPhone(form.phone)) return 'Enter a valid 10-digit mobile number.';
+        if (form.line1.trim().length < 5) return 'Please enter your house or street address.';
+        if (!/^\d{6}$/.test(form.pincode.trim())) return 'Enter a valid 6-digit pincode.';
+        if (!store.areas.includes(form.area)) return 'Please choose a delivery area.';
       }
     } else {
-      if (form.name.trim().length < 2) return 'Please enter the receiver’s full name.';
+      if (form.name.trim().length < 2) return 'Please enter your name for the pickup order.';
       if (!isValidPhone(form.phone)) return 'Enter a valid 10-digit mobile number.';
-      if (form.line1.trim().length < 5) return 'Please enter your house or street address.';
-      if (!/^\d{6}$/.test(form.pincode.trim())) return 'Enter a valid 6-digit pincode.';
-      if (!store.areas.includes(form.area)) return 'Please choose a delivery area.';
     }
-    if (!agreed) return 'Please accept the order and delivery terms.';
+    if (!agreed) return 'Please accept the order and pickup/delivery terms.';
     return '';
   };
 
@@ -98,23 +164,38 @@ export default function Checkout() {
       return;
     }
 
-    const address = useNewAddress
-      ? {
-          label: form.label || 'Home',
-          name: form.name.trim(),
-          phone: form.phone.trim(),
-          line1: form.line1.trim(),
-          line2: form.line2.trim(),
-          landmark: form.landmark.trim(),
-          area: form.area,
-          city: 'Shravasti',
-          pincode: form.pincode.trim(),
-        }
-      : { ...selectedAddress };
+    const contactName = form.name.trim();
+    const contactPhone = form.phone.trim();
+
+    const address =
+      fulfillment === 'pickup'
+        ? {
+            label: 'Store pickup',
+            name: contactName,
+            phone: contactPhone,
+            line1: pickupStore.line1,
+            area: pickupStore.area,
+            city: pickupStore.city,
+            pincode: pickupStore.pincode,
+            storeName: pickupStore.name,
+          }
+        : useNewAddress
+          ? {
+              label: form.label || 'Home',
+              name: contactName,
+              phone: contactPhone,
+              line1: form.line1.trim(),
+              line2: form.line2.trim(),
+              landmark: form.landmark.trim(),
+              area: form.area,
+              city: 'Shravasti',
+              pincode: form.pincode.trim(),
+            }
+          : { ...selectedAddress };
 
     const customer = {
-      name: address.name,
-      phone: address.phone,
+      name: address.name || contactName,
+      phone: address.phone || contactPhone,
       email: (form.email || user?.email || '').trim(),
     };
 
@@ -127,13 +208,17 @@ export default function Checkout() {
         totals: bill,
         payment,
         orderNote: orderNote.trim(),
+        fulfillment: fulfillment === 'pickup' ? 'Pickup' : 'Delivery',
+        pickupStore: fulfillment === 'pickup' ? pickupStore : null,
+        deliveryLocation,
+        isGroceryOrder: groceryOrder,
       });
 
       lines.forEach((line) => {
         updateProduct(line.id, { stock: Math.max(0, line.stock - line.qty) });
       });
 
-      if (user && useNewAddress && saveAddress) {
+      if (user && fulfillment === 'delivery' && useNewAddress && saveAddress) {
         try {
           addAddress(address);
         } catch {
@@ -171,7 +256,7 @@ export default function Checkout() {
           <div className="page-banner__row">
             <div>
               <h1>Checkout</h1>
-              <p>Almost there — tell us where to bring your order.</p>
+              <p>Choose how you&rsquo;d like to get your order and share your exact location.</p>
             </div>
             <span className="checkout-secure">
               <Icon name="shield" size={16} /> Secure checkout
@@ -203,7 +288,7 @@ export default function Checkout() {
               <span className="step-badge">1</span>
               <div>
                 <h2>Contact details</h2>
-                <p>We&rsquo;ll use these for delivery calls and order updates.</p>
+                <p>We&rsquo;ll use these for order updates and pickup/delivery calls.</p>
               </div>
             </div>
 
@@ -212,11 +297,11 @@ export default function Checkout() {
                 <span>Full name</span>
                 <input
                   type="text"
-                  value={useNewAddress ? form.name : selectedAddress?.name || ''}
+                  value={fulfillment === 'pickup' || useNewAddress ? form.name : selectedAddress?.name || ''}
                   onChange={update('name')}
-                  placeholder="Receiver’s name"
+                  placeholder="Your full name"
                   autoComplete="name"
-                  disabled={!useNewAddress}
+                  disabled={fulfillment === 'delivery' && !useNewAddress}
                   required
                 />
               </label>
@@ -224,12 +309,12 @@ export default function Checkout() {
                 <span>Mobile number</span>
                 <input
                   type="tel"
-                  value={useNewAddress ? form.phone : selectedAddress?.phone || ''}
+                  value={fulfillment === 'pickup' || useNewAddress ? form.phone : selectedAddress?.phone || ''}
                   onChange={update('phone')}
                   placeholder="10-digit mobile"
                   autoComplete="tel"
                   inputMode="numeric"
-                  disabled={!useNewAddress}
+                  disabled={fulfillment === 'delivery' && !useNewAddress}
                   required
                 />
               </label>
@@ -251,150 +336,250 @@ export default function Checkout() {
             <div className="checkout-card__head">
               <span className="step-badge">2</span>
               <div>
-                <h2>Delivery address</h2>
-                <p>Choose a saved address or add a new one.</p>
+                <h2>How would you like your order?</h2>
+                <p>Pick it up from our nearest store, or get it delivered to your doorstep.</p>
               </div>
             </div>
 
-            {savedAddresses.length > 0 && (
-              <div className="saved-addresses">
-                {savedAddresses.map((address) => (
-                  <label
-                    key={address.id}
-                    className={`address-option${
-                      !useNewAddress && selectedAddressId === address.id ? ' is-selected' : ''
-                    }`}
+            <div className="fulfillment-options">
+              <label
+                className={`fulfillment-option${fulfillment === 'pickup' ? ' is-selected' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="fulfillment"
+                  value="pickup"
+                  checked={fulfillment === 'pickup'}
+                  onChange={() => setFulfillment('pickup')}
+                />
+                <span className="fulfillment-option__icon" aria-hidden="true">
+                  <Icon name="home" size={22} />
+                </span>
+                <span className="fulfillment-option__body">
+                  <strong>Pick from Our Store, Near to you</strong>
+                  <span className="fulfillment-option__tag tag tag--green">FREE · Ready in minutes</span>
+                  <span className="fulfillment-option__address">
+                    {pickupStore.address}
+                  </span>
+                  <a
+                    className="fulfillment-option__map"
+                    href={pickupStore.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(event) => event.stopPropagation()}
                   >
-                    <input
-                      type="radio"
-                      name="savedAddress"
-                      checked={!useNewAddress && selectedAddressId === address.id}
-                      onChange={() => {
-                        setSelectedAddressId(address.id);
-                        setUseNewAddress(false);
-                      }}
-                    />
-                    <span className="address-option__body">
-                      <strong>
-                        {address.label} · {address.name}
-                      </strong>
-                      <span>
-                        {address.line1}
-                        {address.line2 ? `, ${address.line2}` : ''}
-                        {address.landmark ? `, near ${address.landmark}` : ''}
+                    <Icon name="pin" size={13} /> View store on map
+                  </a>
+                </span>
+              </label>
+
+              <label
+                className={`fulfillment-option${fulfillment === 'delivery' ? ' is-selected' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="fulfillment"
+                  value="delivery"
+                  checked={fulfillment === 'delivery'}
+                  onChange={() => setFulfillment('delivery')}
+                />
+                <span className="fulfillment-option__icon" aria-hidden="true">
+                  <Icon name="truck" size={22} />
+                </span>
+                <span className="fulfillment-option__body">
+                  <strong>Home delivery</strong>
+                  <span className="fulfillment-option__tag tag">15-minute local delivery</span>
+                  <span className="fulfillment-option__address">
+                    We&rsquo;ll bring your order to your exact location in Shravasti.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            {fulfillment === 'delivery' && (
+              <div className="checkout-address-block">
+                {savedAddresses.length > 0 && (
+                  <div className="saved-addresses">
+                    {savedAddresses.map((address) => (
+                      <label
+                        key={address.id}
+                        className={`address-option${
+                          !useNewAddress && selectedAddressId === address.id ? ' is-selected' : ''
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="savedAddress"
+                          checked={!useNewAddress && selectedAddressId === address.id}
+                          onChange={() => {
+                            setSelectedAddressId(address.id);
+                            setUseNewAddress(false);
+                          }}
+                        />
+                        <span className="address-option__body">
+                          <strong>
+                            {address.label} · {address.name}
+                          </strong>
+                          <span>
+                            {address.line1}
+                            {address.line2 ? `, ${address.line2}` : ''}
+                            {address.landmark ? `, near ${address.landmark}` : ''}
+                          </span>
+                          <span>
+                            {address.area}, {address.city} — {address.pincode}
+                          </span>
+                          <span className="muted small">{address.phone}</span>
+                        </span>
+                      </label>
+                    ))}
+                    <button
+                      type="button"
+                      className={`address-option address-option--new${
+                        useNewAddress ? ' is-selected' : ''
+                      }`}
+                      onClick={() => setUseNewAddress(true)}
+                    >
+                      <span className="address-option__plus" aria-hidden="true">
+                        +
                       </span>
                       <span>
-                        {address.area}, {address.city} — {address.pincode}
+                        <strong>Deliver to a new address</strong>
+                        <span className="muted small">Add another location in Shravasti</span>
                       </span>
-                      <span className="muted small">{address.phone}</span>
-                    </span>
-                  </label>
-                ))}
-                <button
-                  type="button"
-                  className={`address-option address-option--new${
-                    useNewAddress ? ' is-selected' : ''
-                  }`}
-                  onClick={() => setUseNewAddress(true)}
-                >
-                  <span className="address-option__plus" aria-hidden="true">
-                    +
-                  </span>
-                  <span>
-                    <strong>Deliver to a new address</strong>
-                    <span className="muted small">Add another location in Shravasti</span>
-                  </span>
-                </button>
-              </div>
-            )}
+                    </button>
+                  </div>
+                )}
 
-            {useNewAddress && (
-              <div className="address-form">
-                <div className="form-row form-row--three">
-                  <label className="field">
-                    <span>Address label</span>
-                    <select value={form.label} onChange={update('label')}>
-                      <option>Home</option>
-                      <option>Work</option>
-                      <option>Other</option>
-                    </select>
-                  </label>
-                  <label className="field field--wide">
-                    <span>House / building, street</span>
-                    <input
-                      type="text"
-                      value={form.line1}
-                      onChange={update('line1')}
-                      placeholder="e.g. 14, Buddha Vihar Road"
-                      autoComplete="address-line1"
-                      required
-                    />
-                  </label>
-                </div>
+                {useNewAddress && (
+                  <div className="address-form">
+                    <div className="form-row form-row--three">
+                      <label className="field">
+                        <span>Address label</span>
+                        <select value={form.label} onChange={update('label')}>
+                          <option>Home</option>
+                          <option>Work</option>
+                          <option>Other</option>
+                        </select>
+                      </label>
+                      <label className="field field--wide">
+                        <span>House / building, street</span>
+                        <input
+                          type="text"
+                          value={form.line1}
+                          onChange={update('line1')}
+                          placeholder="e.g. 14, Buddha Vihar Road"
+                          autoComplete="address-line1"
+                          required
+                        />
+                      </label>
+                    </div>
 
-                <div className="form-row">
-                  <label className="field">
-                    <span>Area / locality (optional)</span>
-                    <input
-                      type="text"
-                      value={form.line2}
-                      onChange={update('line2')}
-                      placeholder="e.g. Near Pakki Talab"
-                      autoComplete="address-line2"
-                    />
-                  </label>
-                  <label className="field">
-                    <span>Landmark (optional)</span>
-                    <input
-                      type="text"
-                      value={form.landmark}
-                      onChange={update('landmark')}
-                      placeholder="e.g. Opposite Jetavana gate"
-                    />
-                  </label>
-                </div>
+                    <div className="form-row">
+                      <label className="field">
+                        <span>Area / locality (optional)</span>
+                        <input
+                          type="text"
+                          value={form.line2}
+                          onChange={update('line2')}
+                          placeholder="e.g. Near Pakki Talab"
+                          autoComplete="address-line2"
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Landmark (optional)</span>
+                        <input
+                          type="text"
+                          value={form.landmark}
+                          onChange={update('landmark')}
+                          placeholder="e.g. Opposite Jetavana gate"
+                        />
+                      </label>
+                    </div>
 
-                <div className="form-row">
-                  <label className="field">
-                    <span>Delivery area</span>
-                    <select value={form.area} onChange={update('area')}>
-                      {store.areas.map((area) => (
-                        <option key={area}>{area}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Pincode</span>
-                    <input
-                      type="text"
-                      value={form.pincode}
-                      onChange={update('pincode')}
-                      placeholder="271805"
-                      inputMode="numeric"
-                      maxLength={6}
-                      autoComplete="postal-code"
-                      required
-                    />
-                  </label>
-                </div>
+                    <div className="form-row">
+                      <label className="field">
+                        <span>Delivery area</span>
+                        <select value={form.area} onChange={update('area')}>
+                          {store.areas.map((area) => (
+                            <option key={area}>{area}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span>Pincode</span>
+                        <input
+                          type="text"
+                          value={form.pincode}
+                          onChange={update('pincode')}
+                          placeholder="271805"
+                          inputMode="numeric"
+                          maxLength={6}
+                          autoComplete="postal-code"
+                          required
+                        />
+                      </label>
+                    </div>
 
-                <p className="muted small">
-                  City: Shravasti, Uttar Pradesh · We currently deliver only within
-                  Shravasti district.
-                </p>
+                    <p className="muted small">
+                      City: Shravasti, Uttar Pradesh · We currently deliver only within
+                      Shravasti district.
+                    </p>
 
-                {user && (
-                  <label className="check-row">
-                    <input
-                      type="checkbox"
-                      checked={saveAddress}
-                      onChange={(event) => setSaveAddress(event.target.checked)}
-                    />
-                    <span>Save this address to my account</span>
-                  </label>
+                    {user && (
+                      <label className="check-row">
+                        <input
+                          type="checkbox"
+                          checked={saveAddress}
+                          onChange={(event) => setSaveAddress(event.target.checked)}
+                        />
+                        <span>Save this address to my account</span>
+                      </label>
+                    )}
+                  </div>
                 )}
               </div>
             )}
+
+            <div className="location-capture">
+              <div className="location-capture__head">
+                <div>
+                  <strong>Your exact location</strong>
+                  <p>
+                    We save your live location coordinates with the order so our store
+                    can find you quickly and accurately.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={() => captureLocation(false)}
+                  disabled={locStatus.state === 'loading'}
+                >
+                  <Icon name="pin" size={16} />{' '}
+                  {locStatus.state === 'loading'
+                    ? 'Getting location…'
+                    : deliveryLocation
+                      ? 'Update location'
+                      : 'Use my exact location'}
+                </button>
+              </div>
+              {locStatus.message && (
+                <p className={`location-capture__status is-${locStatus.state}`} role="status">
+                  {locStatus.message}
+                </p>
+              )}
+              {deliveryLocation && (
+                <a
+                  className="location-capture__link"
+                  href={deliveryLocation.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Saved location: {deliveryLocation.lat.toFixed(6)}, {deliveryLocation.lng.toFixed(6)}
+                  {deliveryLocation.accuracy ? ` (±${deliveryLocation.accuracy} m)` : ''} · View on map
+                </a>
+              )}
+            </div>
           </section>
 
           <section className="checkout-card">
@@ -411,9 +596,15 @@ export default function Checkout() {
                 <Icon name="clock" size={22} />
               </span>
               <div>
-                <strong>Instant delivery · about 15 minutes</strong>
+                <strong>
+                  {fulfillment === 'pickup'
+                    ? 'Pickup ready in about 15 minutes'
+                    : 'Instant delivery · about 15 minutes'}
+                </strong>
                 <p>
-                  Our rider will call before arriving. Store hours: {store.hours}.
+                  {fulfillment === 'pickup'
+                    ? `Collect from ${pickupStore.name}. Store hours: ${store.hours}.`
+                    : `Our rider will call before arriving. Store hours: ${store.hours}.`}
                 </p>
               </div>
               <span className="tag tag--green">Fastest</span>
@@ -434,7 +625,7 @@ export default function Checkout() {
                 </span>
                 <span>
                   <strong>Cash on delivery</strong>
-                  <small>Pay the rider when your order arrives.</small>
+                  <small>Pay the store or rider when your order arrives.</small>
                 </span>
               </label>
               <label className={`payment-option${payment === 'UPI on Delivery' ? ' is-selected' : ''}`}>
@@ -450,7 +641,7 @@ export default function Checkout() {
                 </span>
                 <span>
                   <strong>UPI on delivery</strong>
-                  <small>Scan the rider&rsquo;s QR — GPay, PhonePe, Paytm.</small>
+                  <small>Scan the QR — GPay, PhonePe, Paytm.</small>
                 </span>
               </label>
             </fieldset>
@@ -461,7 +652,7 @@ export default function Checkout() {
                 rows={2}
                 value={orderNote}
                 onChange={(event) => setOrderNote(event.target.value)}
-                placeholder="e.g. Please ring the bell twice, or gift-wrap the souvenir."
+                placeholder="e.g. Please pack separately, or ring the bell twice."
               />
             </label>
           </section>
@@ -501,16 +692,10 @@ export default function Checkout() {
               <dt>Subtotal</dt>
               <dd>{formatMoney(bill.subtotal)}</dd>
             </div>
-            {bill.couponDiscount > 0 && (
-              <div className="bill-lines__save">
-                <dt>Coupon {bill.coupon?.code}</dt>
-                <dd>− {formatMoney(bill.couponDiscount)}</dd>
-              </div>
-            )}
             <div>
-              <dt>Delivery</dt>
+              <dt>{fulfillment === 'pickup' ? 'Store pickup' : 'Delivery'}</dt>
               <dd>
-                {bill.deliveryFee === 0 ? (
+                {fulfillment === 'pickup' || bill.deliveryFee === 0 ? (
                   <span className="free-tag">FREE</span>
                 ) : (
                   formatMoney(bill.deliveryFee)
@@ -521,7 +706,9 @@ export default function Checkout() {
 
           <div className="bill-total">
             <span>To pay</span>
-            <strong>{formatMoney(bill.total)}</strong>
+            <strong>
+              {formatMoney(fulfillment === 'pickup' ? bill.subtotal : bill.total)}
+            </strong>
           </div>
           {bill.savings > 0 && (
             <p className="bill-savings">
@@ -536,13 +723,19 @@ export default function Checkout() {
               onChange={(event) => setAgreed(event.target.checked)}
             />
             <span>
-              I confirm my address and agree to pay {formatMoney(bill.total)} on
+              I confirm my {fulfillment === 'pickup' ? 'pickup store' : 'address'} and agree
+              to pay{' '}
+              {formatMoney(fulfillment === 'pickup' ? bill.subtotal : bill.total)} on
               delivery.
             </span>
           </label>
 
           <button type="submit" className="btn btn--primary btn--block btn--lg" disabled={busy}>
-            {busy ? 'Placing order…' : `Place order · ${formatMoney(bill.total)}`}
+            {busy
+              ? 'Placing order…'
+              : `${fulfillment === 'pickup' ? 'Place pickup order' : 'Place order'} · ${formatMoney(
+                  fulfillment === 'pickup' ? bill.subtotal : bill.total,
+                )}`}
           </button>
 
           <div className="bill-assurance">

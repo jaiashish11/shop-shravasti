@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icons';
 import ProductCard from '../components/ProductCard';
@@ -7,35 +6,15 @@ import QuantityStepper from '../components/QuantityStepper';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
-import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
-import { findCoupon } from '../data/store';
 import { formatMoney } from '../lib/format';
 
 export default function Cart() {
   const { user } = useAuth();
-  const { lines, count, bill, coupon, setQty, removeItem, applyCoupon, clearCoupon } = useCart();
+  const { lines, count, bill, setQty, removeItem } = useCart();
   const { products } = useProducts();
-  const { notify } = useToast();
-  const [code, setCode] = useState('');
 
   const suggestions = products.filter((product) => product.popular && product.stock > 0).slice(0, 4);
-
-  const submitCoupon = (event) => {
-    event.preventDefault();
-    const found = findCoupon(code);
-    if (!found) {
-      notify('That coupon code is not valid.', 'error');
-      return;
-    }
-    if (bill.subtotal < found.minOrder) {
-      notify(`Add ₹${found.minOrder - bill.subtotal} more to use ${found.code}.`, 'error');
-      return;
-    }
-    applyCoupon(found);
-    notify(`Coupon ${found.code} applied — ${found.label}.`);
-    setCode('');
-  };
 
   if (lines.length === 0) {
     return (
@@ -91,7 +70,7 @@ export default function Cart() {
               <span
                 style={{
                   width: `${Math.min(
-                    ((bill.subtotal + bill.couponDiscount) / store.freeDeliveryAbove) * 100,
+                    (bill.subtotal / store.freeDeliveryAbove) * 100,
                     100,
                   )}%`,
                 }}
@@ -159,52 +138,6 @@ export default function Cart() {
         <aside className="bill-card" aria-label="Order summary">
           <h2>Order summary</h2>
 
-          <form className="coupon-form" onSubmit={submitCoupon}>
-            <label htmlFor="coupon">Have a coupon?</label>
-            <div className="coupon-form__row">
-              <input
-                id="coupon"
-                type="text"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                placeholder="e.g. WELCOME20"
-                autoComplete="off"
-              />
-              <button type="submit" className="btn btn--outline btn--sm">
-                Apply
-              </button>
-            </div>
-            <div className="coupon-hints">
-              <button type="button" onClick={() => setCode('WELCOME20')}>
-                WELCOME20 · 20% off
-              </button>
-              <button type="button" onClick={() => setCode('LOCAL50')}>
-                LOCAL50 · ₹50 off
-              </button>
-            </div>
-          </form>
-
-          {coupon && (
-            <div className={`applied-coupon${bill.couponDiscount > 0 ? '' : ' applied-coupon--inactive'}`}>
-              <div>
-                <strong>{coupon.code}</strong>
-                <span>
-                  {bill.couponDiscount > 0
-                    ? `− ${formatMoney(bill.couponDiscount)} applied`
-                    : `Add ${formatMoney(coupon.minOrder - bill.subtotal)} more to unlock`}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="icon-button"
-                onClick={clearCoupon}
-                aria-label="Remove coupon"
-              >
-                <Icon name="close" size={15} />
-              </button>
-            </div>
-          )}
-
           <dl className="bill-lines">
             <div>
               <dt>Item total</dt>
@@ -214,12 +147,6 @@ export default function Cart() {
               <div className="bill-lines__save">
                 <dt>Product savings</dt>
                 <dd>− {formatMoney(bill.productSavings)}</dd>
-              </div>
-            )}
-            {bill.couponDiscount > 0 && (
-              <div className="bill-lines__save">
-                <dt>Coupon {bill.coupon?.code}</dt>
-                <dd>− {formatMoney(bill.couponDiscount)}</dd>
               </div>
             )}
             <div>

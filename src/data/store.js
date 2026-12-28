@@ -21,6 +21,35 @@ export const store = {
   hours: '7:00 AM – 10:00 PM, all days',
 };
 
+// Pickup counter used when a customer chooses "Pick from Our Store, Near to you".
+// Grocery orders are packed at Jaiswal General Store; everything else at
+// Jaiswal Vastralaya.
+export const PICKUP_LOCATIONS = {
+  grocery: {
+    id: 'jaiswal-general-store',
+    name: 'Jaiswal General Store',
+    address:
+      'Jaiswal General Store, Beside Indian Bank, Katra, Shravasti 271805, Uttar Pradesh',
+    line1: 'Jaiswal General Store, Beside Indian Bank',
+    area: 'Katra',
+    city: 'Shravasti',
+    pincode: '271805',
+    mapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Jaiswal+General+Store+Beside+Indian+Bank+Katra+Shravasti',
+  },
+  other: {
+    id: 'jaiswal-vastralaya',
+    name: 'Jaiswal Vastralaya',
+    address: 'Jaiswal Vastralaya, Katra Bazar, Shravasti 271805, Uttar Pradesh',
+    line1: 'Jaiswal Vastralaya, Katra Bazar',
+    area: 'Katra Bazar',
+    city: 'Shravasti',
+    pincode: '271805',
+    mapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Jaiswal+Vastralaya+Katra+Bazar+Shravasti',
+  },
+};
+
 export const coupons = [
   {
     code: 'WELCOME20',

@@ -31,6 +31,10 @@ export function normalizeOrder(order) {
     payment: formatPayment(order.payment),
     timeline: Array.isArray(order.timeline) ? order.timeline : [],
     status: String(order.status || 'Placed'),
+    fulfillment: order.fulfillment || (order.pickupStore ? 'Pickup' : 'Delivery'),
+    pickupStore: order.pickupStore || null,
+    deliveryLocation: order.deliveryLocation || null,
+    isGroceryOrder: Boolean(order.isGroceryOrder),
   };
 }
 
@@ -154,6 +158,10 @@ export function createOrder({
   totals,
   payment,
   orderNote = '',
+  fulfillment = 'Delivery',
+  pickupStore = null,
+  deliveryLocation = null,
+  isGroceryOrder = false,
 }) {
   const orders = readOrders();
   let id = `SS-${makeId('', 6)}`;
@@ -183,6 +191,10 @@ export function createOrder({
     totals,
     payment: formatPayment(payment),
     orderNote,
+    fulfillment,
+    pickupStore,
+    deliveryLocation,
+    isGroceryOrder: Boolean(isGroceryOrder),
     status: 'Placed',
     tracking: null,
     timeline: [

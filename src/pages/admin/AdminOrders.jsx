@@ -64,13 +64,33 @@ export default function AdminOrders() {
 
   const exportCsv = () => {
     const rows = [
-      ['Order ID', 'Placed', 'Customer', 'Phone', 'Area', 'Items', 'Total', 'Payment', 'Status'],
+      [
+        'Order ID',
+        'Placed',
+        'Customer',
+        'Phone',
+        'Fulfillment',
+        'Pickup / Delivery area',
+        'Location lat',
+        'Location lng',
+        'Accuracy (m)',
+        'Map link',
+        'Items',
+        'Total',
+        'Payment',
+        'Status',
+      ],
       ...visible.map((order) => [
         order.id,
         formatDate(order.createdAt),
         order.customer.name,
         order.customer.phone,
-        order.address?.area || '',
+        order.fulfillment || (order.pickupStore ? 'Pickup' : 'Delivery'),
+        order.pickupStore?.name || order.address?.area || '',
+        order.deliveryLocation?.lat ?? '',
+        order.deliveryLocation?.lng ?? '',
+        order.deliveryLocation?.accuracy ?? '',
+        order.deliveryLocation?.mapsUrl || '',
         (order.items || []).reduce((sum, item) => sum + item.qty, 0),
         order.totals?.total || 0,
         formatPayment(order.payment),
@@ -169,7 +189,8 @@ export default function AdminOrders() {
                 <tr>
                   <th>Order</th>
                   <th>Customer</th>
-                  <th>Delivery area</th>
+                  <th>Pickup / Delivery</th>
+                  <th>Exact location</th>
                   <th>Items</th>
                   <th>Total</th>
                   <th>Payment</th>
@@ -192,7 +213,37 @@ export default function AdminOrders() {
                         <strong>{order.customer.name}</strong>
                         <small className="muted">{order.customer.phone}</small>
                       </td>
-                      <td>{order.address.area}</td>
+                      <td>
+                        <strong>
+                          {order.fulfillment || (order.pickupStore ? 'Pickup' : 'Delivery')}
+                        </strong>
+                        <small className="muted">
+                          {order.pickupStore?.name || order.address.area}
+                        </small>
+                      </td>
+                      <td>
+                        {order.deliveryLocation?.mapsUrl ? (
+                          <>
+                            <a
+                              href={order.deliveryLocation.mapsUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-link mono"
+                            >
+                              <Icon name="pin" size={12} />{' '}
+                              {Number(order.deliveryLocation.lat).toFixed(5)},{' '}
+                              {Number(order.deliveryLocation.lng).toFixed(5)}
+                            </a>
+                            {order.deliveryLocation.accuracy ? (
+                              <small className="muted">
+                                ±{Math.round(order.deliveryLocation.accuracy)} m
+                              </small>
+                            ) : null}
+                          </>
+                        ) : (
+                          <small className="muted">Not shared</small>
+                        )}
+                      </td>
                       <td>
                         <span className="order-thumbs">
                           {order.items.slice(0, 3).map((item) => (

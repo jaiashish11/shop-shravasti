@@ -6,8 +6,9 @@ import OrderTimeline from '../../components/OrderTimeline';
 import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
-import { store, DELIVERY_PARTNERS } from '../../data/store';
+import { DELIVERY_PARTNERS } from '../../data/store';
 import { formatDate, formatMoney, formatPayment, landmarkText, makeId } from '../../lib/format';
+import { printInvoice } from '../../lib/invoicePrint';
 import {
   buildTrackingMessage,
   emailCustomerTracking,
@@ -233,7 +234,18 @@ function OrderAdminView({ order, onChanged }) {
           </p>
         </div>
         <div className="admin-page__actions">
-          <button type="button" className="btn btn--outline btn--sm" onClick={() => window.print()}>
+          <button
+            type="button"
+            className="btn btn--outline btn--sm"
+            onClick={() => {
+              const result = printInvoice(order);
+              if (result?.method === 'download') {
+                notify('Invoice downloaded. Open the file to print or save as PDF.');
+              } else if (!result?.ok) {
+                notify('Could not open the invoice. Please try again.', 'error');
+              }
+            }}
+          >
             <Icon name="print" size={15} /> Print invoice
           </button>
         </div>
@@ -272,7 +284,14 @@ function OrderAdminView({ order, onChanged }) {
                 <p className="muted">{order.customer.email || 'No email provided'}</p>
               </div>
               <div>
-                <span className="admin-label">Delivery address</span>
+                <span className="admin-label">
+                  {order.fulfillment === 'Pickup' || order.pickupStore
+                    ? 'Pickup store & exact customer location'
+                    : 'Delivery address & exact location'}
+                </span>
+                {order.pickupStore?.name && (
+                  <strong>{order.pickupStore.name}</strong>
+                )}
                 <address className="address-display address-display--compact">
                   <span>{order.address.line1}</span>
                   {order.address.line2 && <span>{order.address.line2}</span>}
@@ -283,6 +302,27 @@ function OrderAdminView({ order, onChanged }) {
                     {order.address.area}, {order.address.city} — {order.address.pincode}
                   </span>
                 </address>
+                {order.deliveryLocation?.mapsUrl ? (
+                  <div className="order-location">
+                    <a
+                      className="btn btn--sm btn--outline"
+                      href={order.deliveryLocation.mapsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Icon name="pin" size={13} /> Open exact location on map
+                    </a>
+                    <p className="note">
+                      Coordinates: {Number(order.deliveryLocation.lat).toFixed(6)},{' '}
+                      {Number(order.deliveryLocation.lng).toFixed(6)}
+                      {order.deliveryLocation.accuracy
+                        ? ` (±${Math.round(order.deliveryLocation.accuracy)} m)`
+                        : ''}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="muted small">Exact location not shared by customer.</p>
+                )}
               </div>
               <div>
                 <span className="admin-label">Payment</span>
@@ -793,103 +833,6 @@ function OrderAdminView({ order, onChanged }) {
         </aside>
       </div>
 
-      <InvoicePrint order={order} />
-    </div>
-  );
-}
-
-function InvoicePrint({ order }) {
-  return (
-    <div className="invoice-print" aria-hidden="true">
-      <header>
-        <div>
-          <h1>Shop Shravasti</h1>
-          <p>{store.address}</p>
-          <p>
-            {store.phone} · {store.email}
-          </p>
-        </div>
-        <div className="invoice-print__meta">
-          <h2>Invoice</h2>
-          <p>
-            <strong>Order:</strong> {order.id}
-          </p>
-          <p>
-            <strong>Date:</strong> {formatDate(order.createdAt)}
-          </p>
-          <p>
-            <strong>Payment:</strong> {formatPayment(order.payment)}
-          </p>
-        </div>
-      </header>
-
-      <section>
-        <h3>Deliver to</h3>
-        <p>{order.customer.name}</p>
-        <p>{order.customer.phone}</p>
-        <p>
-          {order.address.line1}
-          {order.address.line2 ? `, ${order.address.line2}` : ''},{' '}
-          {order.address.area}, {order.address.city} — {order.address.pincode}
-        </p>
-      </section>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Unit price</th>
-            <th>Qty</th>
-            <th>Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {order.items.map((item) => (
-            <tr key={`${item.id}-${item.size}`}>
-              <td>
-                {item.name}
-                {item.size ? ` (${item.size})` : ` — ${item.unit}`}
-              </td>
-              <td>{formatMoney(item.price)}</td>
-              <td>{item.qty}</td>
-              <td>{formatMoney(item.price * item.qty)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className="invoice-print__totals">
-        <p>
-          <span>Subtotal</span>
-          <span>{formatMoney(order.totals.subtotal)}</span>
-        </p>
-        {order.totals.couponDiscount > 0 && (
-          <p>
-            <span>Coupon</span>
-            <span>− {formatMoney(order.totals.couponDiscount)}</span>
-          </p>
-        )}
-        <p>
-          <span>Delivery</span>
-          <span>
-            {order.totals.deliveryFee === 0
-              ? 'FREE'
-              : formatMoney(order.totals.deliveryFee)}
-          </span>
-        </p>
-        <p className="invoice-print__grand">
-          <span>Total</span>
-          <span>{formatMoney(order.totals.total)}</span>
-        </p>
-      </div>
-
-      <footer>
-        <p>
-          Thank you for shopping local. For help call {store.phone} and quote order{' '}
-          {order.id}.
-        </p>
-        <p>This is a computer-generated invoice from Shop Shravasti.</p>
-      </footer>
     </div>
   );
 }

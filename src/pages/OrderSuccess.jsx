@@ -4,12 +4,15 @@ import Icon from '../components/Icons';
 import OrderTimeline from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, formatPayment, landmarkText } from '../lib/format';
+import { printInvoice } from '../lib/invoicePrint';
 
 export default function OrderSuccess() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { notify } = useToast();
   const orders = useOrders();
   const order =
     orders.find(
@@ -34,6 +37,17 @@ export default function OrderSuccess() {
     'en-IN',
     { hour: 'numeric', minute: '2-digit', hour12: true },
   );
+  const isPickup = order.fulfillment === 'Pickup' || Boolean(order.pickupStore);
+  const location = order.deliveryLocation || null;
+
+  const handlePrintInvoice = () => {
+    const result = printInvoice(order);
+    if (result?.method === 'download') {
+      notify('Invoice downloaded. Open the file to print or save as PDF.');
+    } else if (!result?.ok) {
+      notify('Could not open the invoice. Please try again.', 'error');
+    }
+  };
 
   return (
     <div className="container success-page section">
@@ -44,8 +58,11 @@ export default function OrderSuccess() {
         <p className="eyebrow">Order confirmed</p>
         <h1>Thank you, {order.customer.name.split(' ')[0]}!</h1>
         <p className="success-hero__lede">
-          Your order is with our Katra Bazar store. We&rsquo;ll call you on{' '}
-          <strong>{order.customer.phone}</strong> before the rider arrives.
+          {isPickup
+            ? `Your order is ready to collect from ${order.pickupStore?.name || 'our nearest store'}. We’ll call you on `
+            : 'Your order is with our store. We’ll call you on '}
+          <strong>{order.customer.phone}</strong>{' '}
+          {isPickup ? 'when it is packed.' : 'before the rider arrives.'}
         </p>
 
         <div className="success-meta">
@@ -79,9 +96,9 @@ export default function OrderSuccess() {
           <button
             type="button"
             className="btn btn--ghost btn--lg"
-            onClick={() => window.print()}
+            onClick={handlePrintInvoice}
           >
-            <Icon name="print" size={17} /> Print receipt
+            <Icon name="print" size={17} /> Print invoice
           </button>
         </div>
       </div>
@@ -101,10 +118,10 @@ export default function OrderSuccess() {
 
         <section className="panel">
           <div className="panel__head">
-            <h2>Delivering to</h2>
+            <h2>{isPickup ? 'Pick up from' : 'Delivering to'}</h2>
           </div>
           <address className="address-display">
-            <strong>{order.address.name}</strong>
+            <strong>{isPickup ? order.pickupStore?.name || 'Our store' : order.address.name}</strong>
             <span>
               {order.address.line1}
               {order.address.line2 ? `, ${order.address.line2}` : ''}
@@ -115,6 +132,32 @@ export default function OrderSuccess() {
             </span>
             <span className="muted">{order.customer.phone}</span>
           </address>
+          {isPickup && order.pickupStore?.mapsUrl && (
+            <a
+              className="text-link"
+              href={order.pickupStore.mapsUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="pin" size={13} /> View pickup store on map
+            </a>
+          )}
+          {location?.mapsUrl && (
+            <div className="order-location">
+              <a
+                className="btn btn--sm btn--outline"
+                href={location.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Icon name="pin" size={14} /> Your saved exact location
+              </a>
+              <p className="note">
+                {Number(location.lat).toFixed(6)}, {Number(location.lng).toFixed(6)}
+                {location.accuracy ? ` (±${Math.round(location.accuracy)} m)` : ''}
+              </p>
+            </div>
+          )}
           {order.orderNote && (
             <p className="order-note">
               <strong>Note:</strong> {order.orderNote}

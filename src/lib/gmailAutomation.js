@@ -118,6 +118,11 @@ function orderPayload(order) {
       lineTotal: `Rs. ${Number((item.price || 0) * (item.qty || 1)).toLocaleString('en-IN')}`,
     })),
     note: order.orderNote || '',
+    fulfillment: order.fulfillment || (order.pickupStore ? 'Pickup' : 'Delivery'),
+    pickupStore: order.pickupStore?.address || '',
+    location: order.deliveryLocation
+      ? `${Number(order.deliveryLocation.lat).toFixed(6)}, ${Number(order.deliveryLocation.lng).toFixed(6)}${order.deliveryLocation.accuracy ? ` (±${Math.round(order.deliveryLocation.accuracy)} m)` : ''} ${order.deliveryLocation.mapsUrl || ''}`
+      : '',
   };
 }
 
@@ -219,7 +224,9 @@ export async function sendOrderConfirmation(order) {
         `- ${item.qty} x ${item.name}${item.size ? ` (${item.size})` : ''} - ${item.lineTotal}`,
     ),
     '',
-    `Delivery address: ${info.address || '—'}`,
+    `Order type: ${info.fulfillment}${info.pickupStore ? ` (${info.pickupStore})` : ''}`,
+    `Delivery / pickup address: ${info.address || '—'}`,
+    `Exact customer location: ${info.location || 'Not shared'}`,
     `Tracking page: ${info.trackUrl}`,
   ];
   if (info.note) ownerLines.push('', `Customer note: ${info.note}`);
@@ -234,7 +241,9 @@ export async function sendOrderConfirmation(order) {
        <tbody>${rows}</tbody>
      </table>
      <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Total:</strong> ${esc(info.total)}</p>
-     <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Deliver to:</strong> ${esc(info.address || '—')}</p>
+     <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Order type:</strong> ${esc(info.fulfillment)}${info.pickupStore ? ` (${esc(info.pickupStore)})` : ''}</p>
+      <p style="margin:8px 0;font-size:15px;color:#374151;"><strong>Deliver / pick up at:</strong> ${esc(info.address || '—')}</p>
+      <p style="margin:8px 0;font-size:14px;color:#4b5563;"><strong>Exact customer location:</strong> ${esc(info.location || 'Not shared')}</p>
      ${info.note ? `<p style="margin:8px 0;font-size:14px;color:#6b7280;"><strong>Customer note:</strong> ${esc(info.note)}</p>` : ''}
      ${button('Open tracking page', info.trackUrl)}`
   );

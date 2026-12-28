@@ -10,6 +10,7 @@ import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
 import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, formatPayment, landmarkText } from '../lib/format';
+import { printInvoice } from '../lib/invoicePrint';
 import { CANCELLABLE, cancelOrder } from '../lib/orders';
 
 export default function OrderDetail() {
@@ -198,6 +199,13 @@ export default function OrderDetail() {
           </section>
 
           <section className="panel panel--actions">
+            <button
+              type="button"
+              className="btn btn--outline btn--block"
+              onClick={() => printInvoice(order)}
+            >
+              <Icon name="print" size={16} /> Print invoice
+            </button>
             <button type="button" className="btn btn--primary btn--block" onClick={handleReorder}>
               <Icon name="refresh" size={16} /> Reorder these items
             </button>

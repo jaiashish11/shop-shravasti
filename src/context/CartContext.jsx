@@ -6,7 +6,6 @@ import { useToast } from './ToastContext';
 
 const CartContext = createContext(null);
 const CART_KEY = 'cart_v1';
-const COUPON_KEY = 'coupon_v1';
 
 const lineKey = (id, size) => (size ? `${id}::${size}` : id);
 
@@ -17,7 +16,8 @@ export function CartProvider({ children }) {
     const stored = readJSON(CART_KEY, []);
     return Array.isArray(stored) ? stored : [];
   });
-  const [coupon, setCoupon] = useState(() => readJSON(COUPON_KEY, null));
+  // Coupon codes are no longer offered in the cart or checkout.
+  const [coupon] = useState(null);
 
   const persist = useCallback((items) => {
     setRawItems(items);
@@ -41,10 +41,7 @@ export function CartProvider({ children }) {
     [rawItems, products],
   );
 
-  const bill = useMemo(
-    () => computeBill(lines, coupon?.code),
-    [lines, coupon],
-  );
+  const bill = useMemo(() => computeBill(lines, null), [lines]);
 
   const count = useMemo(
     () => lines.reduce((sum, item) => sum + item.qty, 0),
@@ -114,22 +111,7 @@ export function CartProvider({ children }) {
 
   const clear = useCallback(() => {
     persist([]);
-    setCoupon(null);
-    writeJSON(COUPON_KEY, null);
   }, [persist]);
-
-  const applyCoupon = useCallback(
-    (nextCoupon) => {
-      setCoupon(nextCoupon);
-      writeJSON(COUPON_KEY, nextCoupon);
-    },
-    [],
-  );
-
-  const clearCoupon = useCallback(() => {
-    setCoupon(null);
-    writeJSON(COUPON_KEY, null);
-  }, []);
 
   const qtyFor = useCallback(
     (id, size = '') => {
@@ -146,28 +128,13 @@ export function CartProvider({ children }) {
       lines,
       count,
       bill,
-      coupon,
       addItem,
       setQty,
       removeItem,
       clear,
-      applyCoupon,
-      clearCoupon,
       qtyFor,
     }),
-    [
-      lines,
-      count,
-      bill,
-      coupon,
-      addItem,
-      setQty,
-      removeItem,
-      clear,
-      applyCoupon,
-      clearCoupon,
-      qtyFor,
-    ],
+    [lines, count, bill, addItem, setQty, removeItem, clear, qtyFor],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
