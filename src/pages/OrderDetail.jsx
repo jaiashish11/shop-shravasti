@@ -10,6 +10,7 @@ import { useProducts } from '../context/ProductsContext';
 import { useToast } from '../context/ToastContext';
 import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, formatPayment, landmarkText } from '../lib/format';
+import { computeTaxBreakdown } from '../lib/gst';
 import { printInvoice } from '../lib/invoicePrint';
 import { CANCELLABLE, cancelOrder } from '../lib/orders';
 
@@ -28,6 +29,7 @@ export default function OrderDetail() {
       (item) => item.id.toUpperCase() === String(id || '').trim().toUpperCase(),
     ) || null;
   void version;
+  const tax = order ? order.tax || computeTaxBreakdown(order.items, order.address?.state || '') : null;
 
   if (!order || order.userId !== user.id) {
     return (
@@ -138,6 +140,16 @@ export default function OrderDetail() {
                 </div>
               )}
               <div>
+                <dt>Inclusive of GST ({tax.isInterState ? 'IGST' : 'CGST + SGST'})</dt>
+                <dd>{formatMoney(tax.totalGst)}</dd>
+              </div>
+              {tax.byRate.map((bucket) => (
+                <div key={bucket.rate}>
+                  <dt>GST {bucket.rate}% (HSN {bucket.hsn})</dt>
+                  <dd>{formatMoney(bucket.taxAmount)}</dd>
+                </div>
+              ))}
+              <div>
                 <dt>Delivery</dt>
                 <dd>
                   {order.totals.deliveryFee === 0
@@ -204,7 +216,7 @@ export default function OrderDetail() {
               className="btn btn--outline btn--block"
               onClick={() => printInvoice(order)}
             >
-              <Icon name="print" size={16} /> Print invoice
+              <Icon name="print" size={16} /> Print GST invoice
             </button>
             <button type="button" className="btn btn--primary btn--block" onClick={handleReorder}>
               <Icon name="refresh" size={16} /> Reorder these items

@@ -5,6 +5,8 @@ import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { formatDate, formatMoney, formatPayment } from '../../lib/format';
+import { computeTaxBreakdown } from '../../lib/gst';
+import { locationSourceLabel } from '../../lib/location';
 import { updateOrderStatus } from '../../lib/orders';
 
 const statusFilters = [
@@ -71,31 +73,49 @@ export default function AdminOrders() {
         'Phone',
         'Fulfillment',
         'Pickup / Delivery area',
+        'Location source',
         'Location lat',
         'Location lng',
         'Accuracy (m)',
         'Map link',
         'Items',
-        'Total',
+        'Taxable value',
+        'CGST',
+        'SGST',
+        'IGST',
+        'Total GST',
+        'Total (incl. GST)',
         'Payment',
         'Status',
       ],
-      ...visible.map((order) => [
-        order.id,
-        formatDate(order.createdAt),
-        order.customer.name,
-        order.customer.phone,
-        order.fulfillment || (order.pickupStore ? 'Pickup' : 'Delivery'),
-        order.pickupStore?.name || order.address?.area || '',
-        order.deliveryLocation?.lat ?? '',
-        order.deliveryLocation?.lng ?? '',
-        order.deliveryLocation?.accuracy ?? '',
-        order.deliveryLocation?.mapsUrl || '',
-        (order.items || []).reduce((sum, item) => sum + item.qty, 0),
-        order.totals?.total || 0,
-        formatPayment(order.payment),
-        order.status,
-      ]),
+      ...visible.map((order) => {
+        const tax =
+          order.tax && Array.isArray(order.tax.byRate)
+            ? order.tax
+            : computeTaxBreakdown(order.items || [], order.address?.state || '');
+        return [
+          order.id,
+          formatDate(order.createdAt),
+          order.customer.name,
+          order.customer.phone,
+          order.fulfillment || (order.pickupStore ? 'Pickup' : 'Delivery'),
+          order.pickupStore?.name || order.address?.area || '',
+          locationSourceLabel(order.deliveryLocation),
+          order.deliveryLocation?.lat ?? '',
+          order.deliveryLocation?.lng ?? '',
+          order.deliveryLocation?.accuracy ?? '',
+          order.deliveryLocation?.mapsUrl || '',
+          (order.items || []).reduce((sum, item) => sum + item.qty, 0),
+          tax.taxableValue,
+          tax.cgst,
+          tax.sgst,
+          tax.igst,
+          tax.totalGst,
+          order.totals?.total || 0,
+          formatPayment(order.payment),
+          order.status,
+        ];
+      }),
     ];
     const csv = rows
       .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
@@ -192,6 +212,7 @@ export default function AdminOrders() {
                   <th>Pickup / Delivery</th>
                   <th>Exact location</th>
                   <th>Items</th>
+                  <th>GST paid</th>
                   <th>Total</th>
                   <th>Payment</th>
                   <th>Status</th>
@@ -201,6 +222,10 @@ export default function AdminOrders() {
               <tbody>
                 {visible.map((order) => {
                   const itemCount = order.items.reduce((sum, item) => sum + item.qty, 0);
+                  const tax =
+                    order.tax && Array.isArray(order.tax.byRate)
+                      ? order.tax
+                      : computeTaxBreakdown(order.items || [], order.address?.state || '');
                   return (
                     <tr key={order.id}>
                       <td>
@@ -234,11 +259,12 @@ export default function AdminOrders() {
                               {Number(order.deliveryLocation.lat).toFixed(5)},{' '}
                               {Number(order.deliveryLocation.lng).toFixed(5)}
                             </a>
-                            {order.deliveryLocation.accuracy ? (
-                              <small className="muted">
-                                ±{Math.round(order.deliveryLocation.accuracy)} m
-                              </small>
-                            ) : null}
+                            <small className="muted">
+                              {locationSourceLabel(order.deliveryLocation)}
+                              {order.deliveryLocation.accuracy
+                                ? ` · ±${Math.round(order.deliveryLocation.accuracy)} m`
+                                : ''}
+                            </small>
                           </>
                         ) : (
                           <small className="muted">Not shared</small>
@@ -253,6 +279,12 @@ export default function AdminOrders() {
                           ))}
                         </span>
                         <small className="muted">{itemCount} items</small>
+                      </td>
+                      <td>
+                        <small className="muted">
+                          {tax.isInterState ? 'IGST' : 'CGST + SGST'}
+                        </small>
+                        <strong>{formatMoney(tax.totalGst)}</strong>
                       </td>
                       <td>
                         <strong>{formatMoney(order.totals.total)}</strong>

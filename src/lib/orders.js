@@ -1,6 +1,7 @@
 import { commitDocuments, ensureSyncDoc, listDocuments, subscribeSync, SYNC_PATH } from './firestoreRest';
 import { readJSON, writeJSON } from './storage';
 import { formatPayment, makeId } from './format';
+import { computeTaxBreakdown } from './gst';
 
 export const STATUS_FLOW = ['Placed', 'Accepted', 'Packed', 'Out for delivery', 'Delivered'];
 
@@ -35,6 +36,7 @@ export function normalizeOrder(order) {
     pickupStore: order.pickupStore || null,
     deliveryLocation: order.deliveryLocation || null,
     isGroceryOrder: Boolean(order.isGroceryOrder),
+    tax: order.tax || null,
   };
 }
 
@@ -162,6 +164,7 @@ export function createOrder({
   pickupStore = null,
   deliveryLocation = null,
   isGroceryOrder = false,
+  tax = null,
 }) {
   const orders = readOrders();
   let id = `SS-${makeId('', 6)}`;
@@ -187,8 +190,13 @@ export function createOrder({
       price: item.price,
       mrp: item.mrp,
       qty: item.qty,
+      ...(item.gstRate != null ? { gstRate: item.gstRate } : {}),
+      ...(item.hsn ? { hsn: item.hsn } : {}),
+      ...(item.taxable != null ? { taxable: item.taxable } : {}),
+      ...(item.taxAmount != null ? { taxAmount: item.taxAmount } : {}),
     })),
-    totals,
+    totals: { ...totals, tax: undefined },
+    tax: tax || computeTaxBreakdown(items, address?.state || ''),
     payment: formatPayment(payment),
     orderNote,
     fulfillment,

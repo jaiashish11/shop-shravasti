@@ -19,6 +19,9 @@ export const store = {
   deliveryFee: 25,
   areas: ['Shravasti City', 'Bhinga', 'Ikauna', 'Jamunaha', 'Jetavana', 'Katra'],
   hours: '7:00 AM – 10:00 PM, all days',
+  // Set the registered GSTIN here to print it on every GST tax invoice.
+  gstin: '',
+  stateCode: '09',
 };
 
 // Pickup counter used when a customer chooses "Pick from Our Store, Near to you".
@@ -49,28 +52,6 @@ export const PICKUP_LOCATIONS = {
       'https://www.google.com/maps/search/?api=1&query=Jaiswal+Vastralaya+Katra+Bazar+Shravasti',
   },
 };
-
-export const coupons = [
-  {
-    code: 'WELCOME20',
-    label: '20% off up to ₹100',
-    minOrder: 299,
-    type: 'percent',
-    value: 20,
-    maxDiscount: 100,
-  },
-  {
-    code: 'LOCAL50',
-    label: '₹50 off on ₹499+',
-    minOrder: 499,
-    type: 'flat',
-    value: 50,
-    maxDiscount: 50,
-  },
-];
-
-export const findCoupon = (code) =>
-  coupons.find((c) => c.code === String(code || '').trim().toUpperCase()) || null;
 
 export const DELIVERY_PARTNERS = [
   'Shravasti Express',

@@ -126,8 +126,12 @@ function handleOrder_(body) {
   var orderId = esc_(order.id || body.orderId || '');
   var customerName = esc_(order.customerName || body.name || 'Customer');
   var total = esc_(order.total || '');
+  var gstTotal = esc_(order.gstTotal || '');
   var payment = esc_(order.payment || '');
   var address = esc_(order.address || '');
+  var location = esc_(order.location || '');
+  var fulfillment = esc_(order.fulfillment || '');
+  var pickupStore = esc_(order.pickupStore || '');
   var trackUrl = String(order.trackUrl || (STORE_URL + '/track?order=' + encodeURIComponent(order.id || '')));
   var placedAt = esc_(order.placedAt || '');
   var items = Array.isArray(order.items) ? order.items : [];
@@ -152,7 +156,9 @@ function handleOrder_(body) {
         <p style="margin:0 0 6px;font-size:15px;color:#374151;"><strong>Order ID:</strong> ' + orderId + '</p>\
         <p style="margin:0 0 6px;font-size:15px;color:#374151;"><strong>Placed:</strong> ' + placedAt + '</p>\
         <p style="margin:0 0 6px;font-size:15px;color:#374151;"><strong>Payment:</strong> ' + payment + '</p>\
-        <p style="margin:0;font-size:15px;color:#374151;"><strong>Total:</strong> ' + total + '</p>\
+        ' + (fulfillment ? '<p style="margin:0 0 6px;font-size:15px;color:#374151;"><strong>Fulfilment:</strong> ' + fulfillment + (pickupStore ? ' — ' + pickupStore : '') + '</p>\\' : '') + '\
+        ' + (gstTotal ? '<p style="margin:0 0 6px;font-size:15px;color:#374151;"><strong>GST included:</strong> ' + gstTotal + '</p>\\' : '') + '\
+        <p style="margin:0;font-size:15px;color:#374151;"><strong>Total (incl. GST):</strong> ' + total + '</p>\
       </div>\
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:10px 0 18px;">\
         <thead><tr>\
@@ -165,6 +171,7 @@ function handleOrder_(body) {
       <div style="background:#f8faf7;border:1px solid #dbe7d8;border-radius:14px;padding:18px 20px;margin:22px 0;">\
         <p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#6b7a67;">Delivery address</p>\
         <p style="margin:0;font-size:15px;line-height:1.7;color:#374151;">' + address + '</p>\
+        ' + (location ? '<p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:#6b7280;"><strong>Saved location:</strong> ' + location + '</p>\\' : '') + '\
       </div>\
       ' + button_('Track your order', trackUrl) + '\
       <p style="margin:22px 0 0;font-size:14px;line-height:1.7;color:#6b7280;">Need help? Call or reply to this email: ' + esc_(STORE_PHONE) + '</p>\
@@ -223,9 +230,11 @@ function plainOrder_(body) {
     'Order ID: ' + (order.id || '') + '\n' +
     'Placed: ' + (order.placedAt || '') + '\n' +
     'Payment: ' + (order.payment || '') + '\n' +
-    'Total: ' + (order.total || '') + '\n\n' +
+    'GST included: ' + (order.gstTotal || 'Rs. 0.00') + '\n' +
+    'Total (incl. GST): ' + (order.total || '') + '\n\n' +
     'Items:\n' + lines + '\n\n' +
-    'Delivery address:\n' + (order.address || '') + '\n\n' +
+    'Delivery / pickup address:\n' + (order.address || '') + '\n' +
+    (order.location ? 'Saved location: ' + order.location + '\n\n' : '\n') +
     'Track your order: ' + (order.trackUrl || STORE_URL) + '\n\n' +
     STORE_NAME + '\n' + STORE_PHONE + '\n' + STORE_ADDRESS;
 }

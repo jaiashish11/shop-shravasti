@@ -1,40 +1,28 @@
-import { store, findCoupon } from '../data/store';
+import { store } from '../data/store';
+import { computeTaxBreakdown } from './gst';
 
-export function computeBill(items, couponCode) {
+export function computeBill(items, placeOfSupplyState = '') {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const mrpTotal = items.reduce(
     (sum, item) => sum + (item.mrp || item.price) * item.qty,
     0,
   );
   const productSavings = mrpTotal - subtotal;
-
-  const coupon = couponCode ? findCoupon(couponCode) : null;
-  let couponDiscount = 0;
-  if (coupon && subtotal >= coupon.minOrder) {
-    if (coupon.type === 'percent') {
-      couponDiscount = Math.min(
-        Math.round((subtotal * coupon.value) / 100),
-        coupon.maxDiscount,
-      );
-    } else {
-      couponDiscount = coupon.value;
-    }
-  }
-
-  const afterCoupon = Math.max(subtotal - couponDiscount, 0);
-  const deliveryFee =
-    afterCoupon >= store.freeDeliveryAbove || subtotal === 0 ? 0 : store.deliveryFee;
-  const total = afterCoupon + deliveryFee;
+  const deliveryFee = subtotal >= store.freeDeliveryAbove || subtotal === 0 ? 0 : store.deliveryFee;
+  const total = subtotal + deliveryFee;
+  // Displayed prices are GST-inclusive; compute the tax paid from the items.
+  const tax = computeTaxBreakdown(items, placeOfSupplyState);
 
   return {
     subtotal,
     mrpTotal,
     productSavings,
-    couponDiscount,
-    coupon: couponDiscount > 0 ? coupon : null,
+    couponDiscount: 0,
+    coupon: null,
     deliveryFee,
     total,
-    savings: productSavings + couponDiscount,
-    freeDeliveryGap: Math.max(store.freeDeliveryAbove - afterCoupon, 0),
+    savings: productSavings,
+    freeDeliveryGap: Math.max(store.freeDeliveryAbove - subtotal, 0),
+    tax,
   };
 }

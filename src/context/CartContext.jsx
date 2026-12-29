@@ -41,7 +41,7 @@ export function CartProvider({ children }) {
     [rawItems, products],
   );
 
-  const bill = useMemo(() => computeBill(lines, null), [lines]);
+  const bill = useMemo(() => computeBill(lines), [lines]);
 
   const count = useMemo(
     () => lines.reduce((sum, item) => sum + item.qty, 0),

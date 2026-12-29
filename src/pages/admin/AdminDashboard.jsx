@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons';
 import StatusChip from '../../components/StatusChip';
 import { useProducts } from '../../context/ProductsContext';
+import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { formatMoney, formatShortDate, timeAgo } from '../../lib/format';
 import { STATUS_META } from '../../lib/orders';
+import { getStoreGstin, saveStoreGstin } from '../../lib/storeSettings';
 
 const isSameDay = (a, b) =>
   a.getFullYear() === b.getFullYear() &&
@@ -14,7 +16,24 @@ const isSameDay = (a, b) =>
 
 export default function AdminDashboard() {
   const { products } = useProducts();
+  const { notify } = useToast();
   const [tick, setTick] = useState(0);
+  const [gstin, setGstin] = useState(getStoreGstin);
+  const [savingGstin, setSavingGstin] = useState(false);
+
+  const saveGstin = async (event) => {
+    event.preventDefault();
+    setSavingGstin(true);
+    try {
+      const saved = await saveStoreGstin(gstin);
+      setGstin(saved);
+      notify(saved ? 'GSTIN saved. New invoices will show it.' : 'GSTIN cleared.');
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setSavingGstin(false);
+    }
+  };
 
   const orders = useOrders();
   const now = new Date();
@@ -210,6 +229,33 @@ export default function AdminDashboard() {
           )}
         </section>
       </div>
+
+      <section className="admin-panel">
+        <div className="admin-panel__head">
+          <div>
+            <h2>GST invoice settings</h2>
+            <p className="muted small">
+              GST is calculated per product slab (0% / 5% / 18% / 40%) under GST 2.0,
+              split as CGST + SGST for Uttar Pradesh orders.
+            </p>
+          </div>
+        </div>
+        <form className="admin-inline-form" onSubmit={saveGstin}>
+          <label className="field field--sm">
+            <span>Registered supplier GSTIN (optional)</span>
+            <input
+              type="text"
+              value={gstin}
+              onChange={(event) => setGstin(event.target.value.toUpperCase())}
+              placeholder="09ABCDE1234F1Z5"
+              maxLength={15}
+            />
+          </label>
+          <button type="submit" className="btn btn--primary btn--sm" disabled={savingGstin}>
+            {savingGstin ? 'Saving…' : 'Save GSTIN'}
+          </button>
+        </form>
+      </section>
 
       <section className="admin-panel">
         <div className="admin-panel__head">

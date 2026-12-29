@@ -10,6 +10,16 @@ import { store } from '../data/store';
 import { isValidPhone } from '../lib/format';
 import { formatMoney } from '../lib/format';
 import { createOrder } from '../lib/orders';
+import {
+  areaLocation,
+  formatLocationError,
+  getApproximateLocationByIp,
+  getPreciseLocation,
+  locationSourceLabel,
+  MANUAL_LOCATIONS,
+  manualLocationByLabel,
+  manualLocationFromCoords,
+} from '../lib/location';
 import { sendOrderConfirmation } from '../lib/gmailAutomation';
 import { sendOrderSMS } from '../lib/smsAutomation';
 import { isGroceryOrder, pickupLocationFor } from '../lib/storePickup';
@@ -47,6 +57,9 @@ export default function Checkout() {
 
   const [deliveryLocation, setDeliveryLocation] = useState(null);
   const [locStatus, setLocStatus] = useState({ state: 'idle', message: '' });
+  const [manualLabel, setManualLabel] = useState('');
+  const [manualLat, setManualLat] = useState('');
+  const [manualLng, setManualLng] = useState('');
   const autoLocated = useState(() => ({ done: false }))[0];
 
   const [form, setForm] = useState(() => ({
@@ -70,47 +83,75 @@ export default function Checkout() {
     [lines, categories],
   );
 
-  const captureLocation = (silent = false) => {
-    if (!('geolocation' in navigator)) {
-      if (!silent) {
-        setLocStatus({ state: 'error', message: 'Location is not supported on this device. You can still place your order.' });
+  const captureLocation = async (silent = false) => {
+    setLocStatus({ state: 'loading', message: 'Getting your exact GPS location…' });
+    try {
+      const loc = await getPreciseLocation();
+      setDeliveryLocation(loc);
+      setLocStatus({
+        state: 'ok',
+        message: `Exact GPS location saved (±${loc.accuracy || 0} m).`,
+      });
+      return loc;
+    } catch (err) {
+      if (silent) {
+        // Do not leave the customer with no coordinates: silently use an
+        // approximate network location until they choose a better option.
+        const approx = await getApproximateLocationByIp().catch(() => null);
+        if (approx) {
+          setDeliveryLocation(approx);
+          setLocStatus({
+            state: 'idle',
+            message: `Approximate network location saved (${approx.label}). Tap “Use my exact location” for GPS.`,
+          });
+        }
+        return null;
       }
+      setLocStatus({ state: 'error', message: formatLocationError(err) });
+      return null;
+    }
+  };
+
+  const useNetworkLocation = async () => {
+    setLocStatus({ state: 'loading', message: 'Finding your approximate network location…' });
+    const approx = await getApproximateLocationByIp();
+    if (approx) {
+      setDeliveryLocation(approx);
+      setLocStatus({
+        state: 'ok',
+        message: `Approximate network location saved (${approx.label}, ±${approx.accuracy} m).`,
+      });
+    } else {
+      setLocStatus({
+        state: 'error',
+        message: 'Network location unavailable. Pick a nearby landmark or enter coordinates below.',
+      });
+    }
+  };
+
+  const selectManualLocation = (label) => {
+    const loc = manualLocationByLabel(label);
+    if (loc) {
+      setManualLabel(label);
+      setDeliveryLocation(loc);
+      setLocStatus({ state: 'ok', message: `Pinned near ${label}.` });
+    }
+  };
+
+  const applyManualCoords = () => {
+    const loc = manualLocationFromCoords(manualLat, manualLng, manualLabel || 'Manual coordinates');
+    if (!loc) {
+      setLocStatus({ state: 'error', message: 'Enter valid latitude and longitude numbers.' });
       return;
     }
-    setLocStatus({ state: 'loading', message: 'Getting your exact location…' });
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude);
-        const lng = Number(pos.coords.longitude);
-        const accuracy = Math.round(Number(pos.coords.accuracy || 0));
-        setDeliveryLocation({
-          lat,
-          lng,
-          accuracy,
-          capturedAt: new Date().toISOString(),
-          mapsUrl: `https://www.google.com/maps?q=${lat},${lng}`,
-        });
-        setLocStatus({ state: 'ok', message: `Exact location saved (±${accuracy} m).` });
-      },
-      (err) => {
-        if (silent) {
-          setLocStatus({ state: 'idle', message: '' });
-          return;
-        }
-        const msg =
-          err?.code === 1
-            ? 'Location permission was denied. Allow location to share exact coordinates.'
-            : 'Could not get your location. Please try again near an open area.';
-        setLocStatus({ state: 'error', message: msg });
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-    );
+    setDeliveryLocation(loc);
+    setLocStatus({ state: 'ok', message: 'Manual coordinates saved with your order.' });
   };
 
   useEffect(() => {
     if (lines.length === 0 || autoLocated.done) return undefined;
     autoLocated.done = true;
-    captureLocation(true);
+    void captureLocation(true);
     return undefined;
   }, [lines.length, autoLocated]);
 
@@ -212,6 +253,7 @@ export default function Checkout() {
         pickupStore: fulfillment === 'pickup' ? pickupStore : null,
         deliveryLocation,
         isGroceryOrder: groceryOrder,
+        tax: bill.tax,
       });
 
       lines.forEach((line) => {
@@ -545,8 +587,9 @@ export default function Checkout() {
                 <div>
                   <strong>Your exact location</strong>
                   <p>
-                    We save your live location coordinates with the order so our store
-                    can find you quickly and accurately.
+                    We save your live GPS coordinates with the order so our store can
+                    find you quickly and accurately. If GPS is unavailable, choose a
+                    nearby landmark below — your order still gets a map pin.
                   </p>
                 </div>
                 <button
@@ -559,7 +602,7 @@ export default function Checkout() {
                   {locStatus.state === 'loading'
                     ? 'Getting location…'
                     : deliveryLocation
-                      ? 'Update location'
+                      ? 'Update exact GPS location'
                       : 'Use my exact location'}
                 </button>
               </div>
@@ -569,16 +612,92 @@ export default function Checkout() {
                 </p>
               )}
               {deliveryLocation && (
-                <a
-                  className="location-capture__link"
-                  href={deliveryLocation.mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Saved location: {deliveryLocation.lat.toFixed(6)}, {deliveryLocation.lng.toFixed(6)}
-                  {deliveryLocation.accuracy ? ` (±${deliveryLocation.accuracy} m)` : ''} · View on map
-                </a>
+                <div className="location-capture__saved">
+                  <span className="tag tag--green">{locationSourceLabel(deliveryLocation)}</span>
+                  <a
+                    className="location-capture__link"
+                    href={deliveryLocation.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Saved location: {deliveryLocation.lat.toFixed(6)}, {deliveryLocation.lng.toFixed(6)}
+                    {deliveryLocation.accuracy ? ` (±${deliveryLocation.accuracy} m)` : ''} · View on map
+                  </a>
+                </div>
               )}
+              <div className="location-capture__fallbacks">
+                <button
+                  type="button"
+                  className="text-link location-capture__alt"
+                  onClick={useNetworkLocation}
+                  disabled={locStatus.state === 'loading'}
+                >
+                  Use approximate network location
+                </button>
+                <label className="field field--sm">
+                  <span>Or pick a nearby landmark / area</span>
+                  <select
+                    value={manualLabel}
+                    onChange={(event) => {
+                      const label = event.target.value;
+                      if (!label) {
+                        setManualLabel('');
+                        return;
+                      }
+                      selectManualLocation(label);
+                    }}
+                  >
+                    <option value="">Choose a place…</option>
+                    {MANUAL_LOCATIONS.map((place) => (
+                      <option key={place.label} value={place.label}>
+                        {place.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {fulfillment === 'delivery' && !deliveryLocation && (
+                  <button
+                    type="button"
+                    className="text-link location-capture__alt"
+                    onClick={() => {
+                      const loc = areaLocation(form.area);
+                      setDeliveryLocation(loc);
+                      setLocStatus({ state: 'ok', message: `Pinned ${form.area} area centre.` });
+                    }}
+                  >
+                    Pin {form.area} area centre
+                  </button>
+                )}
+                <div className="location-capture__coords">
+                  <label className="field field--sm">
+                    <span>Latitude (optional)</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={manualLat}
+                      onChange={(event) => setManualLat(event.target.value)}
+                      placeholder="27.506801"
+                    />
+                  </label>
+                  <label className="field field--sm">
+                    <span>Longitude (optional)</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={manualLng}
+                      onChange={(event) => setManualLng(event.target.value)}
+                      placeholder="82.019301"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn--outline btn--sm"
+                    onClick={applyManualCoords}
+                  >
+                    Save pin
+                  </button>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -691,6 +810,10 @@ export default function Checkout() {
             <div>
               <dt>Subtotal</dt>
               <dd>{formatMoney(bill.subtotal)}</dd>
+            </div>
+            <div className="bill-lines__save">
+              <dt>Inclusive of GST ({bill.tax?.isInterState ? 'IGST' : 'CGST + SGST'})</dt>
+              <dd>{formatMoney(bill.tax?.totalGst || 0)}</dd>
             </div>
             <div>
               <dt>{fulfillment === 'pickup' ? 'Store pickup' : 'Delivery'}</dt>

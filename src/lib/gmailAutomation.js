@@ -1,4 +1,6 @@
-﻿// Vite only statically replaces direct `import.meta.env.VITE_*` access.
+﻿import { locationSourceLabel } from './location';
+
+// Vite only statically replaces direct `import.meta.env.VITE_*` access.
 // Optional chaining here would leave the variables unreplaced in the built JS.
 const WEBAPP_URL = String(import.meta.env.VITE_GMAIL_WEBAPP_URL || '').trim();
 const SHARED_KEY = String(import.meta.env.VITE_GMAIL_AUTOMATION_KEY || '').trim();
@@ -121,8 +123,9 @@ function orderPayload(order) {
     fulfillment: order.fulfillment || (order.pickupStore ? 'Pickup' : 'Delivery'),
     pickupStore: order.pickupStore?.address || '',
     location: order.deliveryLocation
-      ? `${Number(order.deliveryLocation.lat).toFixed(6)}, ${Number(order.deliveryLocation.lng).toFixed(6)}${order.deliveryLocation.accuracy ? ` (±${Math.round(order.deliveryLocation.accuracy)} m)` : ''} ${order.deliveryLocation.mapsUrl || ''}`
+      ? `${locationSourceLabel(order.deliveryLocation)}: ${Number(order.deliveryLocation.lat).toFixed(6)}, ${Number(order.deliveryLocation.lng).toFixed(6)}${order.deliveryLocation.accuracy ? ` (±${Math.round(order.deliveryLocation.accuracy)} m)` : ''} ${order.deliveryLocation.mapsUrl || ''}`
       : '',
+    gstTotal: `Rs. ${Number(order.tax?.totalGst || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
   };
 }
 

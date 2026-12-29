@@ -8,6 +8,8 @@ import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { DELIVERY_PARTNERS } from '../../data/store';
 import { formatDate, formatMoney, formatPayment, landmarkText, makeId } from '../../lib/format';
+import { computeTaxBreakdown } from '../../lib/gst';
+import { locationSourceLabel } from '../../lib/location';
 import { printInvoice } from '../../lib/invoicePrint';
 import {
   buildTrackingMessage,
@@ -87,6 +89,11 @@ function OrderAdminView({ order, onChanged }) {
   });
 
   const itemCount = order.items.reduce((sum, item) => sum + item.qty, 0);
+  const tax =
+    order.tax && Array.isArray(order.tax.byRate)
+      ? order.tax
+      : computeTaxBreakdown(order.items, order.address?.state || '');
+  const taxLines = Array.isArray(tax.lines) ? tax.lines : [];
 
   const shareMessage = buildTrackingMessage(order);
 
@@ -246,7 +253,7 @@ function OrderAdminView({ order, onChanged }) {
               }
             }}
           >
-            <Icon name="print" size={15} /> Print invoice
+            <Icon name="print" size={15} /> Print GST invoice
           </button>
         </div>
       </div>
@@ -313,7 +320,8 @@ function OrderAdminView({ order, onChanged }) {
                       <Icon name="pin" size={13} /> Open exact location on map
                     </a>
                     <p className="note">
-                      Coordinates: {Number(order.deliveryLocation.lat).toFixed(6)},{' '}
+                      {locationSourceLabel(order.deliveryLocation)} · Coordinates:{' '}
+                      {Number(order.deliveryLocation.lat).toFixed(6)},{' '}
                       {Number(order.deliveryLocation.lng).toFixed(6)}
                       {order.deliveryLocation.accuracy
                         ? ` (±${Math.round(order.deliveryLocation.accuracy)} m)`
@@ -352,32 +360,41 @@ function OrderAdminView({ order, onChanged }) {
                 <thead>
                   <tr>
                     <th>Product</th>
+                    <th>HSN / SAC</th>
+                    <th>GST slab</th>
                     <th>Unit price</th>
                     <th>Qty</th>
+                    <th>GST amount</th>
                     <th>Line total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {order.items.map((item) => (
-                    <tr key={`${item.id}-${item.size}`}>
-                      <td>
-                        <span className="order-thumbs order-thumbs--single">
-                          <span aria-hidden="true">{item.emoji}</span>
-                        </span>
-                        <span>
-                          <strong>{item.name}</strong>
-                          <small className="muted">
-                            {item.size ? `Size ${item.size}` : item.unit}
-                          </small>
-                        </span>
-                      </td>
-                      <td>{formatMoney(item.price)}</td>
-                      <td>× {item.qty}</td>
-                      <td>
-                        <strong>{formatMoney(item.price * item.qty)}</strong>
-                      </td>
-                    </tr>
-                  ))}
+                  {order.items.map((item, index) => {
+                    const lineTax = taxLines[index] || {};
+                    return (
+                      <tr key={`${item.id}-${item.size}`}>
+                        <td>
+                          <span className="order-thumbs order-thumbs--single">
+                            <span aria-hidden="true">{item.emoji}</span>
+                          </span>
+                          <span>
+                            <strong>{item.name}</strong>
+                            <small className="muted">
+                              {item.size ? `Size ${item.size}` : item.unit}
+                            </small>
+                          </span>
+                        </td>
+                        <td className="muted small">{lineTax.hsn || item.hsn || '—'}</td>
+                        <td>{Number(lineTax.rate ?? item.gstRate ?? 0)}%</td>
+                        <td>{formatMoney(item.price)}</td>
+                        <td>× {item.qty}</td>
+                        <td>{formatMoney(lineTax.taxAmount ?? 0)}</td>
+                        <td>
+                          <strong>{formatMoney(item.price * item.qty)}</strong>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -393,6 +410,28 @@ function OrderAdminView({ order, onChanged }) {
                   <dd>− {formatMoney(order.totals.couponDiscount)}</dd>
                 </div>
               )}
+              <div>
+                <dt>Taxable value (before GST)</dt>
+                <dd>{formatMoney(tax.taxableValue)}</dd>
+              </div>
+              <div>
+                <dt>CGST</dt>
+                <dd>{formatMoney(tax.cgst)}</dd>
+              </div>
+              <div>
+                <dt>SGST</dt>
+                <dd>{formatMoney(tax.sgst)}</dd>
+              </div>
+              {tax.igst > 0 && (
+                <div>
+                  <dt>IGST</dt>
+                  <dd>{formatMoney(tax.igst)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Total GST paid (included)</dt>
+                <dd>{formatMoney(tax.totalGst)}</dd>
+              </div>
               <div>
                 <dt>Delivery fee</dt>
                 <dd>

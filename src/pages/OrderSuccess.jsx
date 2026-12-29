@@ -7,6 +7,8 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, formatPayment, landmarkText } from '../lib/format';
+import { computeTaxBreakdown } from '../lib/gst';
+import { locationSourceLabel } from '../lib/location';
 import { printInvoice } from '../lib/invoicePrint';
 
 export default function OrderSuccess() {
@@ -39,6 +41,7 @@ export default function OrderSuccess() {
   );
   const isPickup = order.fulfillment === 'Pickup' || Boolean(order.pickupStore);
   const location = order.deliveryLocation || null;
+  const tax = order.tax || computeTaxBreakdown(order.items, order.address?.state || '');
 
   const handlePrintInvoice = () => {
     const result = printInvoice(order);
@@ -98,7 +101,7 @@ export default function OrderSuccess() {
             className="btn btn--ghost btn--lg"
             onClick={handlePrintInvoice}
           >
-            <Icon name="print" size={17} /> Print invoice
+            <Icon name="print" size={17} /> Print GST invoice
           </button>
         </div>
       </div>
@@ -150,10 +153,11 @@ export default function OrderSuccess() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <Icon name="pin" size={14} /> Your saved exact location
+                <Icon name="pin" size={14} /> View saved location on map
               </a>
               <p className="note">
-                {Number(location.lat).toFixed(6)}, {Number(location.lng).toFixed(6)}
+                {locationSourceLabel(location)} · {Number(location.lat).toFixed(6)},{' '}
+                {Number(location.lng).toFixed(6)}
                 {location.accuracy ? ` (±${Math.round(location.accuracy)} m)` : ''}
               </p>
             </div>
@@ -198,6 +202,16 @@ export default function OrderSuccess() {
                 <dd>− {formatMoney(order.totals.couponDiscount)}</dd>
               </div>
             )}
+            <div className="bill-lines__save">
+              <dt>Inclusive of GST ({tax.isInterState ? 'IGST' : 'CGST + SGST'})</dt>
+              <dd>{formatMoney(tax.totalGst)}</dd>
+            </div>
+            {tax.byRate.map((bucket) => (
+              <div key={bucket.rate}>
+                <dt>GST {bucket.rate}% (HSN {bucket.hsn})</dt>
+                <dd>{formatMoney(bucket.taxAmount)}</dd>
+              </div>
+            ))}
             <div>
               <dt>Delivery</dt>
               <dd>

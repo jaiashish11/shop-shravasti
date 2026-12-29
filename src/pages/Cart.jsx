@@ -149,6 +149,10 @@ export default function Cart() {
                 <dd>− {formatMoney(bill.productSavings)}</dd>
               </div>
             )}
+            <div className="bill-lines__save">
+              <dt>Inclusive of GST ({bill.tax?.isInterState ? 'IGST' : 'CGST + SGST'})</dt>
+              <dd>{formatMoney(bill.tax?.totalGst || 0)}</dd>
+            </div>
             <div>
               <dt>Delivery fee</dt>
               <dd>
