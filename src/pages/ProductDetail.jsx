@@ -8,22 +8,33 @@ import QuantityStepper from '../components/QuantityStepper';
 import { useCart } from '../context/CartContext';
 import { useCategories } from '../context/CategoriesContext';
 import { useProducts } from '../context/ProductsContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { discountPercent, formatMoney } from '../lib/format';
-import { retailMode, specRows } from '../lib/retail';
+import { retailModeFor, specRows } from '../lib/retail';
 import { SITE, useJsonLd, useSeo } from '../lib/seo';
 import { resolveSubcategory, subcategoryHref } from '../lib/subcategories';
+
+const removeDeliveryCopy = (text) =>
+  String(text || '')
+    .replace(/[,.]?\s*available for (?:quick |local )?delivery in Shravasti\.?/gi, '')
+    .replace(/[,.]?\s*(?:with |for )?local delivery\.?/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,])/g, '$1')
+    .trim();
 
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { products } = useProducts();
+  const { deliveryEnabled } = useStoreSettings();
   const { getCategory } = useCategories();
   const { addItem, qtyFor, setQty } = useCart();
   const { notify } = useToast();
 
   const product = products.find((item) => item.id === id);
+  const desc = deliveryEnabled ? product?.desc || '' : removeDeliveryCopy(product?.desc);
   const categoryForSeo = getCategory(product?.category);
 
   useSeo({
@@ -33,7 +44,7 @@ export default function ProductDetail() {
           : 'Buy'} in Shravasti, Ikauna & Nearby`
       : 'Product not found',
     description: product
-      ? `${product.name} (${product.unit}) at ₹${product.price} on Shop Shravasti.${product.desc ? ` ${product.desc}` : ''} Order online from Katra Bazar, Shravasti with local delivery.`
+      ? `${product.name} (${product.unit}) at ₹${product.price} on Shop Shravasti.${desc ? ` ${desc}` : ''} ${deliveryEnabled ? 'Order online from Katra Bazar, Shravasti with local delivery.' : 'Pick up from our store in Katra Bazar, Shravasti.'}`
       : undefined,
     path: `/product/${id}`,
     image: product?.image
@@ -50,7 +61,7 @@ export default function ProductDetail() {
           '@context': 'https://schema.org',
           '@type': 'Product',
           name: product.name,
-          description: product.desc || `${product.name} from Shop Shravasti, Shravasti`,
+          description: desc || `${product.name} from Shop Shravasti, Shravasti`,
           image: product.image
             ? product.image.startsWith('http')
               ? product.image
@@ -110,8 +121,10 @@ export default function ProductDetail() {
   const isProperty = product.category === 'realestate';
   const isHotel = product.category === 'hotel';
   const isEnquiry = isProperty || isHotel;
-  const mode = retailMode(product.category);
-  const specs = specRows(product);
+  const mode = retailModeFor(product.category, deliveryEnabled);
+  const specs = deliveryEnabled
+    ? specRows(product)
+    : specRows(product).filter(([label]) => label !== 'Delivery window');
   const enquiryLink = `${store.whatsappUrl}?text=${encodeURIComponent(
     isHotel
       ? `Namaste! I would like to book "${product.name}" (${product.unit}) on Shop Shravasti. Please share availability, total price and payment details.`
@@ -255,7 +268,9 @@ export default function ProductDetail() {
                 : 'Price negotiable · registry & mutation support · site visit by appointment'
               : isHotel
                 ? 'Best rate when you book direct · free cancellation up to 24 hours'
-                : 'Inclusive of all taxes · Delivery calculated at checkout'}
+                : deliveryEnabled
+                  ? 'Inclusive of all taxes · Delivery calculated at checkout'
+                  : 'Inclusive of all taxes · Store pickup'}
           </p>
 
           {isProperty && (
@@ -300,7 +315,7 @@ export default function ProductDetail() {
             </div>
           )}
 
-          <p className="product-detail__desc">{product.desc}</p>
+          <p className="product-detail__desc">{desc}</p>
 
           {product.sizes?.length > 0 && (
             <fieldset className="size-picker">
@@ -450,14 +465,14 @@ export default function ProductDetail() {
                 <div>
                   <Icon name="clock" size={20} />
                   <span>
-                    <strong>{store.deliveryPromise} delivery</strong>
-                    <small>In and around Shravasti</small>
+                    <strong>{deliveryEnabled ? `${store.deliveryPromise} delivery` : 'Ready in 15 minutes'}</strong>
+                    <small>{deliveryEnabled ? 'In and around Shravasti' : 'For store pickup at Katra Bazar'}</small>
                   </span>
                 </div>
                 <div>
                   <Icon name="shield" size={20} />
                   <span>
-                    <strong>Cash on delivery</strong>
+                    <strong>{deliveryEnabled ? 'Cash on delivery' : 'Pay at store'}</strong>
                     <small>Or pay by UPI</small>
                   </span>
                 </div>
@@ -493,7 +508,7 @@ export default function ProductDetail() {
             <>
               <article className="info-card">
                 <h2>Property overview</h2>
-                <p>{product.desc}</p>
+                <p>{desc}</p>
                 <ul className="tick-list">
                   <li>{[product.bhk, product.area, product.propertyType].filter(Boolean).join(' · ') || product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
                   <li>{product.transactionType === 'Rent' ? `Monthly rent ${formatMoney(product.price)} (negotiable).` : `Expected price ${formatMoney(product.price)} (negotiable).`}</li>
@@ -527,7 +542,7 @@ export default function ProductDetail() {
             <>
               <article className="info-card">
                 <h2>About this stay</h2>
-                <p>{product.desc}</p>
+                <p>{desc}</p>
                 <ul className="tick-list">
                   <li>{product.unit}{product.colour ? ` · ${product.colour}` : ''}.</li>
                   <li>Booked and confirmed personally by Shop Shravasti.</li>
@@ -549,19 +564,25 @@ export default function ProductDetail() {
             <>
               <article className="info-card">
                 <h2>About this product</h2>
-                <p>{product.desc}</p>
+                <p>{desc}</p>
                 <ul className="tick-list">
-                  <li>Sold and delivered by Shop Shravasti, Katra Bazar.</li>
+                  <li>Sold by Shop Shravasti, Katra Bazar.</li>
                   <li>{product.unit} · MRP inclusive of all taxes.</li>
                   <li>Store pickup available during {store.hours}.</li>
                 </ul>
               </article>
               <article className="info-card">
-                <h2>Delivery &amp; care</h2>
+                <h2>{deliveryEnabled ? 'Delivery & care' : 'Pickup & care'}</h2>
                 <ul className="tick-list">
-                  <li>Delivered in about {store.deliveryPromise} within town limits.</li>
-                  <li>Free delivery on orders above ₹{store.freeDeliveryAbove}.</li>
-                  <li>Unopened grocery items can be returned at the door.</li>
+                  {deliveryEnabled ? (
+                    <>
+                      <li>Delivered in about {store.deliveryPromise} within town limits.</li>
+                      <li>Free delivery on orders above ₹{store.freeDeliveryAbove}.</li>
+                    </>
+                  ) : (
+                    <li>Collect from our store in Katra Bazar during {store.hours}.</li>
+                  )}
+                  <li>Unopened grocery items can be returned with the bill.</li>
                   <li>Clothes &amp; toys: 7-day replacement with the bill.</li>
                   <li>Souvenirs: contact us within 24 hours for damage in transit.</li>
                 </ul>

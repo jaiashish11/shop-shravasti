@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCategories } from '../context/CategoriesContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useProducts } from '../context/ProductsContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { store } from '../data/store';
 import { discountPercent } from '../lib/format';
 import { useSeo } from '../lib/seo';
@@ -28,7 +29,7 @@ const testimonials = [
   },
   {
     quote:
-      'As a local shopkeeper I know how hard sourcing is. Shop Shravasti delivers the same brands at fair prices, and the admin team actually calls you.',
+      'As a local shopkeeper I know how hard sourcing is. Shop Shravasti stocks the same brands at fair prices, and the admin team actually calls you.',
     name: 'Rahul Jaiswal',
     role: 'Main Market, Shravasti',
     initials: 'RJ',
@@ -39,6 +40,7 @@ export default function Home() {
   const { products } = useProducts();
   const { categories } = useCategories();
   const { t, categoryName, categoryBlurb } = useLanguage();
+  const { deliveryEnabled } = useStoreSettings();
   const { user } = useAuth();
   useSeo({
     title: 'Online Shopping, Grocery, Hotel & Real Estate in Shravasti',
@@ -61,7 +63,9 @@ export default function Home() {
       <section className="hero hero--compact">
         <div className="container">
           <p className="hero__quickline">
-            Your city&apos;s own quick store, Delivering to you at your Doorstep in 15 Minutes
+            {deliveryEnabled
+              ? "Your city's own quick store, Delivering to you at your Doorstep in 15 Minutes"
+              : "Your city's own store — pick up from Jaiswal Vastralaya & Jaiswal General Store, Katra Bazar"}
           </p>
         </div>
       </section>

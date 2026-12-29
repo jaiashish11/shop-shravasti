@@ -8,6 +8,7 @@ import ProductCard from "../components/ProductCard";
 import { useCategories } from "../context/CategoriesContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useProducts } from "../context/ProductsContext";
+import { useStoreSettings } from "../context/StoreSettingsContext";
 import { discountPercent } from "../lib/format";
 import {
   APPAREL_SIZES,
@@ -23,6 +24,7 @@ import { findSubcategory, productMatchesSubcategory } from "../lib/subcategories
 
 export default function Shop() {
   const { products } = useProducts();
+  const { deliveryEnabled } = useStoreSettings();
   const { categories, getCategory } = useCategories();
   const { t, categoryName, categoryBlurb } = useLanguage();
   const [params, setParams] = useSearchParams();
@@ -72,8 +74,12 @@ export default function Shop() {
     }
     if (mode && category) {
       const descriptions = {
-        grocery: 'Order groceries, staples, snacks, dairy and daily essentials online from Shop Shravasti. Fast local delivery in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.',
-        fashion: 'Shop cotton sarees, kurtas, shirts, kidswear and handloom clothing at Shop Shravasti. Local delivery and easy size exchange in Shravasti and nearby towns.',
+        grocery: deliveryEnabled
+          ? 'Order groceries, staples, snacks, dairy and daily essentials online from Shop Shravasti. Fast local delivery in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.'
+          : 'Shop groceries, staples, snacks, dairy and daily essentials at Shop Shravasti. Store pickup in Katra Bazar, Shravasti.',
+        fashion: deliveryEnabled
+          ? 'Shop cotton sarees, kurtas, shirts, kidswear and handloom clothing at Shop Shravasti. Local delivery and easy size exchange in Shravasti and nearby towns.'
+          : 'Shop cotton sarees, kurtas, shirts, kidswear and handloom clothing at Shop Shravasti. Store pickup and easy size exchange in Katra Bazar.',
         electronics: 'Buy smartphones, feature phones, earbuds, chargers, power banks, smartwatches and home appliances with warranty from Shop Shravasti, Shravasti.',
       };
       return {
@@ -89,7 +95,7 @@ export default function Shop() {
           : `${activeSub.name} in ${category.name} - Shravasti, Ikauna & Nearby`,
         description: categoryId === "realestate"
           ? `Explore ${activeSub.name} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich on Shop Shravasti. Verified listings, transparent prices, site visits and paperwork support.`
-          : `Buy ${activeSub.name} from the ${category.name} collection at Shop Shravasti. Local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`,
+          : `Buy ${activeSub.name} from the ${category.name} collection at Shop Shravasti. ${deliveryEnabled ? 'Local delivery and pickup' : 'Store pickup'} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`,
         path: `/shop?category=${encodeURIComponent(categoryId)}&sub=${encodeURIComponent(activeSub.id)}`,
       };
     }
@@ -103,7 +109,7 @@ export default function Shop() {
     if (category) {
       return {
         title: `${category.name} in Shravasti, Ikauna & Nearby`,
-        description: `Buy ${category.name.toLowerCase()} from Shop Shravasti. Local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. ${category.blurb || ""}`,
+        description: `Buy ${category.name.toLowerCase()} from Shop Shravasti. ${deliveryEnabled ? 'Local delivery and pickup' : 'Store pickup'} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. ${category.blurb || ""}`,
         path: `/shop?category=${categoryId}`,
       };
     }
@@ -112,7 +118,7 @@ export default function Shop() {
       description: "Browse Shop Shravasti for groceries, snacks, clothing, pooja items, souvenirs, hotel booking and real estate in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.",
       path: "/shop",
     };
-  }, [categoryId, category, query, area, activeSub, mode]);
+  }, [categoryId, category, query, area, activeSub, mode, deliveryEnabled]);
 
   useSeo(seo);
 
@@ -268,7 +274,7 @@ export default function Shop() {
                 {activeSub
                   ? propertyMode
                     ? `${activeSub.name} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Verified listings with transparent pricing, site visits and registry support from Shop Shravasti.`
-                    : `${activeSub.name} from the ${categoryName(category)} collection at Shop Shravasti. Available for local delivery and pickup in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`
+                    : `${activeSub.name} from the ${categoryName(category)} collection at Shop Shravasti. ${deliveryEnabled ? 'Available for local delivery and pickup' : 'Available for store pickup'} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`
                   : area
                     ? `Shop Shravasti brings grocery, clothing, pooja essentials, souvenirs, hotel booking and real estate enquiries to ${area} and nearby areas from Katra Bazar, Shravasti.`
                     : category

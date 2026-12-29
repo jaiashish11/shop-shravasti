@@ -135,6 +135,26 @@ export const RETAIL_MODES = {
 
 export const retailMode = (categoryId) => RETAIL_MODES[categoryId] || null;
 
+/** Retail mode copy adjusted when the seller turns off home delivery. */
+export function retailModeFor(categoryId, deliveryEnabled = true) {
+  const mode = retailMode(categoryId);
+  if (!mode || deliveryEnabled) return mode;
+  const pickupCopy = {
+    grocery: {
+      bannerTitle: 'Everyday grocery, ready for store pickup in Shravasti',
+      bannerText: 'Fresh staples, snacks, dairy & home care from Katra Bazar. Pay at the store.',
+      promise: ['Store pickup at Katra Bazar', 'Fresh daily stock', 'Pay at the store'],
+    },
+    fashion: {
+      bannerText: 'Sarees, kurtas, shirts and kidswear at local-store prices. Easy size exchange in Shravasti.',
+    },
+    toys: {
+      bannerText: 'Shop 5G, budget & flagship phones by brand with warranty and local support in Shravasti.',
+    },
+  }[mode.mode] || {};
+  return { ...mode, ...pickupCopy };
+}
+
 /** Resolve a real image (when available) or fallback emoji for a sub category tile. */
 export function subcategoryVisual(mode, sub, index = 0) {
   const id = sub?.id || 'all';

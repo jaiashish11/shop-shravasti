@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCategories } from '../context/CategoriesContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { initials } from '../lib/format';
@@ -19,6 +20,7 @@ export default function Header() {
   const { count } = useCart();
   const { categories } = useCategories();
   const { t, categoryName } = useLanguage();
+  const { deliveryEnabled } = useStoreSettings();
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -58,7 +60,8 @@ export default function Header() {
       <div className="announcement">
         <div className="container announcement__inner">
           <p>
-            <Icon name="clock" size={14} /> {t('announce.delivery', { time: store.deliveryPromise })}
+            <Icon name={deliveryEnabled ? 'clock' : 'pin'} size={14} />{' '}
+            {t('announce.delivery', { time: store.deliveryPromise })}
           </p>
           <p className="announcement__mid">
             <Icon name="leaf" size={14} />{' '}
@@ -108,18 +111,22 @@ export default function Header() {
             </span>
             <span className="location__copy">
               <span className="location__label">{t('header.deliverTo')}</span>
-              <select
-                value={area}
-                onChange={changeArea}
-                aria-label={t('header.chooseArea')}
-                className="location__select"
-              >
-                {store.areas.map((option) => (
-                  <option key={option} value={option}>
-                    {option}, Shravasti
-                  </option>
-                ))}
-              </select>
+              {deliveryEnabled ? (
+                <select
+                  value={area}
+                  onChange={changeArea}
+                  aria-label={t('header.chooseArea')}
+                  className="location__select"
+                >
+                  {store.areas.map((option) => (
+                    <option key={option} value={option}>
+                      {option}, Shravasti
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="location__select">Katra Bazar, Shravasti</span>
+              )}
             </span>
             <Icon name="chevron" size={14} className="location__chevron" />
           </label>

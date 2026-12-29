@@ -4,6 +4,7 @@ import Icon from '../components/Icons';
 import OrderTimeline, { TrackingCard } from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useOrders } from '../hooks/useOrders';
 import { formatDate, formatMoney, formatPayment } from '../lib/format';
 import { findGuestOrder } from '../lib/orders';
@@ -12,9 +13,10 @@ import { useSeo } from '../lib/seo';
 export default function TrackOrder() {
   useSeo({
     title: 'Track Your Order in Shravasti',
-    description: 'Track your Shop Shravasti order anytime with your order ID and phone number. Live delivery updates across Shravasti, Ikauna and nearby areas.',
+    description: 'Track your Shop Shravasti order anytime with your order ID and phone number. Live order updates from our Katra Bazar store.',
     path: '/track',
   });
+  const { deliveryEnabled } = useStoreSettings();
   const { user } = useAuth();
   const allOrders = useOrders();
   const [params] = useSearchParams();
@@ -71,7 +73,7 @@ export default function TrackOrder() {
 
       <div className="container section section--flush track-layout">
         <form className="panel track-form" onSubmit={submit}>
-          <h2>Track your delivery</h2>
+          <h2>{deliveryEnabled ? 'Track your delivery' : 'Track your order'}</h2>
           <p className="muted small">
             Your order ID starts with <span className="mono">SS-</span> and was shown on
             the confirmation screen.
@@ -116,11 +118,12 @@ export default function TrackOrder() {
         <div className="track-result">
           {!result ? (
             <div className="track-placeholder">
-              <span aria-hidden="true">🛵</span>
+              <span aria-hidden="true">{deliveryEnabled ? '🛵' : '🏪'}</span>
               <h2>Live updates, no login</h2>
               <p>
-                Once our store accepts your order, you&rsquo;ll see the rider partner,
-                tracking ID and expected delivery time right here.
+                {deliveryEnabled
+                  ? "Once our store accepts your order, you'll see the rider partner, tracking ID and expected delivery time right here."
+                  : "Once our store accepts your order, you'll see live pickup updates right here."}
               </p>
               <ul className="tick-list">
                 <li>Works for guest and account orders</li>

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import BrandMark from './BrandMark';
 import Icon from './Icons';
 
 export default function AuthShell({ eyebrow, title, subtitle, children, footer }) {
+  const { deliveryEnabled } = useStoreSettings();
   return (
     <div className="auth-page">
       <aside className="auth-aside">
@@ -17,16 +19,23 @@ export default function AuthShell({ eyebrow, title, subtitle, children, footer }
 
         <div className="auth-aside__body">
           <p className="eyebrow eyebrow--light">स्वागत है · Welcome</p>
-          <h2>From our shelves to your doorstep, with a little Shravasti warmth.</h2>
+          <h2>
+            {deliveryEnabled
+              ? 'From our shelves to your doorstep, with a little Shravasti warmth.'
+              : 'From our shelves to your hands at our Katra Bazar store, with a little Shravasti warmth.'}
+          </h2>
           <ul>
             <li>
-              <Icon name="clock" size={18} /> 15-minute delivery across town
+              <Icon name="clock" size={18} />{' '}
+              {deliveryEnabled ? '15-minute delivery across town' : 'Pickup ready in about 15 minutes'}
             </li>
             <li>
-              <Icon name="package" size={18} /> Save addresses &amp; reorder in a tap
+              <Icon name="package" size={18} />{' '}
+              {deliveryEnabled ? 'Save addresses & reorder in a tap' : 'Save details & reorder in a tap'}
             </li>
             <li>
-              <Icon name="truck" size={18} /> Live tracking on every order
+              <Icon name={deliveryEnabled ? 'truck' : 'pin'} size={18} />{' '}
+              {deliveryEnabled ? 'Live tracking on every order' : 'Easy pickup at Katra Bazar'}
             </li>
           </ul>
         </div>

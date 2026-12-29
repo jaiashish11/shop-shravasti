@@ -29,7 +29,7 @@ export const isSecureContextForLocation = () =>
  * the customer prefers to tap a nearest place instead of sharing live GPS.
  */
 export const MANUAL_LOCATIONS = [
-  { label: 'Katra Bazar / Indian Bank', area: 'Katra', lat: 27.5068, lng: 82.0193 },
+  { label: 'Katra Bazar / Indian Bank', area: 'Katra', lat: 27.5069511, lng: 82.029893 },
   { label: 'Shravasti City / District Court', area: 'Shravasti City', lat: 27.5116, lng: 82.0298 },
   { label: 'Jetavana (Anathapindika Monastery)', area: 'Jetavana', lat: 27.4992, lng: 82.0376 },
   { label: 'Ikauna', area: 'Ikauna', lat: 27.5706, lng: 82.1893 },

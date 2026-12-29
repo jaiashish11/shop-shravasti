@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { retailMode, subcategoryVisual } from '../lib/retail';
+import { useStoreSettings } from '../context/StoreSettingsContext';
+import { retailModeFor, subcategoryVisual } from '../lib/retail';
 import { subcategoryHref } from '../lib/subcategories';
 
 const MOBILE_TYPE_IDS = new Set([
@@ -21,7 +22,8 @@ export default function CategoryShowcase({
   activeSub,
   productCount,
 }) {
-  const mode = retailMode(categoryId);
+  const { deliveryEnabled } = useStoreSettings();
+  const mode = retailModeFor(categoryId, deliveryEnabled);
   if (!mode) return null;
 
   const visualFor = (sub, index = 0) => subcategoryVisual(mode, sub, index);

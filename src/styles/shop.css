@@ -2234,6 +2234,64 @@
   font-size: 0.72rem;
 }
 
+.payment-option--upi {
+  align-items: flex-start;
+}
+
+.payment-option--upi input {
+  margin-top: 4px;
+}
+
+.payment-option__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.payment-option__body .mono {
+  font-weight: 700;
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
+.payment-option__copy {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--cream-300);
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--wine-700);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.payment-option__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--ink-500);
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.payment-option__qr img {
+  display: block;
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  border: 1px solid var(--cream-300);
+  border-radius: 8px;
+  background: var(--white);
+}
+
 .checkout-summary {
   top: 174px;
 }
@@ -2984,6 +3042,41 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+}
+
+.upi-payment-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 520px;
+  margin: 18px auto 0;
+  padding: 14px;
+  border: 1px solid var(--cream-300);
+  border-radius: 12px;
+  background: var(--white);
+  text-align: left;
+}
+
+.upi-payment-card img {
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border: 1px solid var(--cream-300);
+  border-radius: 8px;
+}
+
+.upi-payment-card strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+.upi-payment-card p {
+  margin: 0 0 6px;
+  color: var(--ink-500);
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
 .success-grid {

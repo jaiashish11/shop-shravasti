@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { store } from '../data/store';
 
 const areas = [
@@ -12,30 +13,43 @@ const areas = [
   { name: 'Jetavana', query: 'Jetavana' },
 ];
 
-export const localFaqs = [
-  {
-    q: 'Where is Shop Shravasti located?',
-    a: 'Shop Shravasti is based at Jaiswal Vastralaya, Jaiswal General Store, Katra Bazar, Shravasti 271805, Uttar Pradesh, India. You can visit us in person, call +91 78956 78378, or order online for local delivery.',
-  },
-  {
-    q: 'Which areas near Shravasti do you deliver to?',
-    a: 'We serve Shravasti City, Ikauna, Bhinga, Katra Bazar, Jamunaha and Jetavana, and take shopping, hotel and property enquiries from Balrampur and Bahraich. Delivery is usually within 15 minutes in the Shravasti area.',
-  },
-  {
-    q: 'What can I buy from Shop Shravasti?',
-    a: 'You can order groceries, snacks, dairy and bakery items, beauty and personal care, home and cleaning supplies, clothing, toys, pooja essentials and Shravasti souvenirs. Cash on delivery and UPI are supported.',
-  },
-  {
-    q: 'Can I enquire about hotels or real estate in Shravasti?',
-    a: 'Yes. Our Hotel & Travel and Real Estate sections list local stays, travel help, plots, land, homes and shops for sale or rent in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Call or WhatsApp +91 78956 78378 for availability and a site visit.',
-  },
-  {
-    q: 'How do I track my Shop Shravasti order?',
-    a: 'Use the Track Order page with your order ID and the phone number used at checkout. You get live order updates, and our team confirms every order by email and SMS.',
-  },
-];
+export function buildLocalFaqs(deliveryEnabled = true) {
+  return [
+    {
+      q: 'Where is Shop Shravasti located?',
+      a: `Shop Shravasti is based at Jaiswal Vastralaya, Jaiswal General Store, Katra Bazar, Shravasti 271805, Uttar Pradesh, India. You can visit us in person, call +91 78956 78378, or order online for ${deliveryEnabled ? 'local delivery' : 'store pickup'}.`,
+    },
+    ...(deliveryEnabled
+      ? [
+          {
+            q: 'Which areas near Shravasti do you deliver to?',
+            a: 'We serve Shravasti City, Ikauna, Bhinga, Katra Bazar, Jamunaha and Jetavana, and take shopping, hotel and property enquiries from Balrampur and Bahraich. Delivery is usually within 15 minutes in the Shravasti area.',
+          },
+        ]
+      : [
+          {
+            q: 'Where can I collect my Shop Shravasti order?',
+            a: 'Orders can be picked up from Jaiswal General Store beside Indian Bank, Katra, Shravasti for grocery items, or Jaiswal Vastralaya, Katra Bazar, Shravasti for other sections. Pickup is usually ready in about 15 minutes.',
+          },
+        ]),
+    {
+      q: 'What can I buy from Shop Shravasti?',
+      a: `You can order groceries, snacks, dairy and bakery items, beauty and personal care, home and cleaning supplies, clothing, toys, pooja essentials and Shravasti souvenirs. ${deliveryEnabled ? 'Cash on delivery and UPI are supported.' : 'Pay at the store or by UPI when you collect.'}`,
+    },
+    {
+      q: 'Can I enquire about hotels or real estate in Shravasti?',
+      a: 'Yes. Our Hotel & Travel and Real Estate sections list local stays, travel help, plots, land, homes and shops for sale or rent in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Call or WhatsApp +91 78956 78378 for availability and a site visit.',
+    },
+    {
+      q: 'How do I track my Shop Shravasti order?',
+      a: 'Use the Track Order page with your order ID and the phone number used at checkout. You get live order updates, and our team confirms every order by email and SMS.',
+    },
+  ];
+}
 
 export default function LocalSeo() {
+  const { deliveryEnabled } = useStoreSettings();
+  const localFaqs = buildLocalFaqs(deliveryEnabled);
   return (
     <>
       <section className="local-seo section">
@@ -59,8 +73,10 @@ export default function LocalSeo() {
                 <strong>Balrampur</strong> or <strong>Bahraich</strong>? Shop
                 Shravasti brings everyday grocery, clothes, pooja essentials,
                 snacks and souvenirs from <strong>Katra Bazar, Shravasti</strong>{' '}
-                to your doorstep. Order online with cash on delivery or UPI, or
-                visit our store at {store.address}.
+                {deliveryEnabled
+                  ? 'to your doorstep. Order online with cash on delivery or UPI, or visit our store at '
+                  : 'for pickup from our stores in Katra Bazar. Order online and collect at '}
+                {store.address}.
               </p>
               <div className="local-seo__links">
                 <Link to="/shop?category=grocery">Grocery in Shravasti</Link>

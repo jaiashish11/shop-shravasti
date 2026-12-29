@@ -1,10 +1,34 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { seedCategories } from '../data/categories';
 import { DICTIONARY, LANGUAGES, translate } from '../i18n/translations';
+import { useStoreSettings } from './StoreSettingsContext';
 
 const LanguageContext = createContext(null);
 const KEY = 'ss_language';
 const seedById = new Map(seedCategories.map((category) => [category.id, category]));
+
+/** Pickup-only copy used whenever the seller switches home delivery off. */
+const PICKUP_ONLY_COPY = {
+  'announce.delivery': 'Store pickup at Jaiswal Vastralaya & Jaiswal General Store, Katra Bazar',
+  'announce.free': 'Free store pickup · no extra charges',
+  'header.deliverTo': 'Pick from store',
+  'header.nowDelivering': 'Pickup at {area}',
+  'header.chooseArea': 'Choose pickup store',
+  'hero.lede':
+    'Groceries, clothes, toys and sacred souvenirs from the land of the Buddha — plus hotel stays and property listings. Handpicked locally, ready for store pickup.',
+  'hero.fifteen': 'Easy store pickup',
+  'hero.statFree': 'orders with free store pickup',
+  'trust.delivery': 'Store pickup',
+  'trust.deliverySub': 'Collect from our Katra Bazar stores',
+  'trust.free': 'Free store pickup',
+  'trust.freeSub': 'Pay only for your items',
+  'trust.paySub': 'Pay at the store or by UPI',
+  'story.pricesText': 'MRP and discount are shown upfront. No surprise charges at checkout.',
+  'footer.about':
+    'A hyperlocal store for the people and travellers of Shravasti — everyday essentials, local craft and thoughtful souvenirs, ready for store pickup.',
+  'footer.delivery': 'Store pickup',
+  'footer.cod': 'Pay at store / UPI',
+};
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
@@ -30,9 +54,18 @@ export function LanguageProvider({ children }) {
     if (DICTIONARY[code]) setLangState(code);
   }, []);
 
+  const { deliveryEnabled } = useStoreSettings();
+
   const t = useCallback(
-    (key, vars, fallback) => translate(lang, key, vars, fallback),
-    [lang],
+    (key, vars, fallback) => {
+      if (!deliveryEnabled && Object.prototype.hasOwnProperty.call(PICKUP_ONLY_COPY, key)) {
+        return PICKUP_ONLY_COPY[key].replace(/\{(\w+)\}/g, (match, name) =>
+          vars?.[name] === undefined || vars?.[name] === null ? match : String(vars[name]),
+        );
+      }
+      return translate(lang, key, vars, fallback);
+    },
+    [lang, deliveryEnabled],
   );
 
   const current = useMemo(

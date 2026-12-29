@@ -7,6 +7,7 @@ import { CartProvider } from './context/CartContext';
 import { CategoriesProvider } from './context/CategoriesContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ProductsProvider } from './context/ProductsContext';
+import { StoreSettingsProvider } from './context/StoreSettingsContext';
 import { ToastProvider } from './context/ToastContext';
 import { startOrdersSync } from './lib/orders';
 import './styles/base.css';
@@ -32,15 +33,17 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <LanguageProvider>
-            <CategoriesProvider>
-              <ProductsProvider>
-                <CartProvider>
-                  <App />
-                </CartProvider>
-              </ProductsProvider>
-            </CategoriesProvider>
-          </LanguageProvider>
+          <StoreSettingsProvider>
+            <LanguageProvider>
+              <CategoriesProvider>
+                <ProductsProvider>
+                  <CartProvider>
+                    <App />
+                  </CartProvider>
+                </ProductsProvider>
+              </CategoriesProvider>
+            </LanguageProvider>
+          </StoreSettingsProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

@@ -96,13 +96,14 @@ export function LegalPage({ topic = 'privacy' }) {
               readable password.
             </li>
             <li>
-              <strong>Delivery details:</strong> name, phone number, full address,
-              landmark/pin code and any delivery note you type at checkout.
+              <strong>Delivery details (when home delivery is offered):</strong>{' '}
+              name, phone number, full address, landmark/pin code and exact location
+              coordinates captured at checkout.
             </li>
             <li>
               <strong>Order details:</strong> items, sizes/colours, quantities, bill
-              amount, payment choice (cash or UPI on delivery), order status and
-              tracking information.
+              amount, payment choice (cash or UPI at pickup or delivery), order
+              status and tracking information.
             </li>
             <li>
               <strong>Preferences:</strong> your selected language, shopping cart and
@@ -227,8 +228,8 @@ export function LegalPage({ topic = 'privacy' }) {
               `sessionStorage` and expires when you close the browser tab.
             </li>
             <li>
-              <strong>Payment safety:</strong> payment is cash or UPI on delivery. We
-              never collect online payment credentials on this website.
+              <strong>Payment safety:</strong> payment is cash or UPI at pickup or
+              delivery. We never collect online payment credentials on this website.
             </li>
           </ul>
           <p>

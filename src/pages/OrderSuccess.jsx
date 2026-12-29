@@ -6,6 +6,7 @@ import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useOrders } from '../hooks/useOrders';
+import { store } from '../data/store';
 import { formatDate, formatMoney, formatPayment, landmarkText } from '../lib/format';
 import { computeTaxBreakdown } from '../lib/gst';
 import { locationSourceLabel } from '../lib/location';
@@ -86,6 +87,23 @@ export default function OrderSuccess() {
             <strong>{formatMoney(order.totals.total)}</strong>
           </div>
         </div>
+
+        {/upi/i.test(formatPayment(order.payment)) && (
+          <div className="upi-payment-card">
+            <img src={store.upiQr} alt={`UPI QR code for ${store.upiId}`} />
+            <div>
+              <strong>Pay by UPI</strong>
+              <p>
+                Scan this QR or send {formatMoney(order.totals.total)} to{' '}
+                <span className="mono">{store.upiId}</span> when you collect or receive
+                your order. Mention order <span className="mono">{order.id}</span>.
+              </p>
+              <a href={store.upiQr} target="_blank" rel="noreferrer" className="text-link">
+                Open full QR <Icon name="arrow" size={13} />
+              </a>
+            </div>
+          </div>
+        )}
 
         <div className="success-actions">
           <Link to={`/track?order=${order.id}`} className="btn btn--primary btn--lg">

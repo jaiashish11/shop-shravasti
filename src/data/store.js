@@ -19,9 +19,11 @@ export const store = {
   deliveryFee: 25,
   areas: ['Shravasti City', 'Bhinga', 'Ikauna', 'Jamunaha', 'Jetavana', 'Katra'],
   hours: '7:00 AM – 10:00 PM, all days',
-  // Set the registered GSTIN here to print it on every GST tax invoice.
-  gstin: '',
+  // Registered GSTIN printed on every GST tax invoice.
+  gstin: '09ABGPJ3336H1ZP',
   stateCode: '09',
+  upiId: '8874477016@indianbank',
+  upiQr: '/qrshop.jpg',
 };
 
 // Pickup counter used when a customer chooses "Pick from Our Store, Near to you".
@@ -37,8 +39,9 @@ export const PICKUP_LOCATIONS = {
     area: 'Katra',
     city: 'Shravasti',
     pincode: '271805',
-    mapsUrl:
-      'https://www.google.com/maps/search/?api=1&query=Jaiswal+General+Store+Beside+Indian+Bank+Katra+Shravasti',
+    lat: 27.5069511,
+    lng: 82.029893,
+    mapsUrl: 'https://maps.app.goo.gl/5XRUQdr1qL7P3it98',
   },
   other: {
     id: 'jaiswal-vastralaya',
@@ -48,8 +51,9 @@ export const PICKUP_LOCATIONS = {
     area: 'Katra Bazar',
     city: 'Shravasti',
     pincode: '271805',
-    mapsUrl:
-      'https://www.google.com/maps/search/?api=1&query=Jaiswal+Vastralaya+Katra+Bazar+Shravasti',
+    lat: 27.5073894,
+    lng: 82.0273573,
+    mapsUrl: 'https://maps.app.goo.gl/iboV657D4LhjUpEB7',
   },
 };
 

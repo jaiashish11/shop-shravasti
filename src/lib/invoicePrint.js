@@ -202,6 +202,8 @@ export function buildInvoiceHtml(order) {
     <p class="words">Amount in words: ${esc(numberToWords(totals.total))}</p>
 
     <footer>
+      <p><strong>Supplier GSTIN:</strong> ${esc(gstin || 'Not registered')} &nbsp;|&nbsp; <strong>Place of supply:</strong> ${esc(address.state || store.state)} (${esc(GST_STATE_CODE)})</p>
+      ${/upi/i.test(formatPayment(order.payment)) ? `<p><strong>Pay by UPI:</strong> ${esc(store.upiId)} — scan the UPI QR shown at checkout / order confirmation and quote invoice ${esc(order.id)}.</p>` : ''}
       <p>GST is calculated per product slab under GST 2.0 (effective ${esc(GST_EFFECTIVE_FROM)}): 0% / 5% / 18% / 40%. Intra-state Uttar Pradesh supplies are split equally as CGST + SGST; inter-state supplies carry IGST. All retail prices displayed and charged are GST-inclusive; the GST shown above is the tax paid within the invoice total.</p>
       ${gstin ? '' : '<p>GSTIN not registered yet — add your GSTIN in Admin → Dashboard → GST invoice settings to print a GST-registered supplier GSTIN.</p>'}
       <p>Thank you for shopping local with ${esc(store.name)}. For help call ${esc(store.phone)} and quote invoice ${esc(order.id)}. This is a computer-generated GST tax invoice.</p>

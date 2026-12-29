@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icons';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { useOrders } from '../hooks/useOrders';
@@ -21,6 +22,7 @@ const blankAddress = {
 
 export default function Account() {
   const { user, logout, updateProfile, addAddress, removeAddress, changePassword } = useAuth();
+  const { deliveryEnabled } = useStoreSettings();
   const { notify } = useToast();
   const navigate = useNavigate();
 
@@ -203,6 +205,7 @@ export default function Account() {
             </form>
           </section>
 
+          {deliveryEnabled && (
           <section className="panel">
             <div className="panel__head">
               <h2>Delivery addresses</h2>
@@ -354,6 +357,7 @@ export default function Account() {
               </form>
             )}
           </section>
+          )}
 
           <section className="panel">
             <div className="panel__head">
@@ -364,8 +368,8 @@ export default function Account() {
             </div>
             {orders.length === 0 ? (
               <p className="muted">
-                No orders yet. <Link to="/shop">Explore the store</Link> and we&rsquo;ll
-                deliver in minutes.
+                No orders yet. <Link to="/shop">Explore the store</Link> and{' '}
+                {deliveryEnabled ? "we'll deliver in minutes." : 'pick up from our Katra Bazar store.'}
               </p>
             ) : (
               <ul className="mini-order-list">

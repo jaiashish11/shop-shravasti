@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { computeBill } from '../lib/pricing';
 import { readJSON, writeJSON } from '../lib/storage';
 import { useProducts } from './ProductsContext';
+import { useStoreSettings } from './StoreSettingsContext';
 import { useToast } from './ToastContext';
 
 const CartContext = createContext(null);
@@ -11,6 +12,7 @@ const lineKey = (id, size) => (size ? `${id}::${size}` : id);
 
 export function CartProvider({ children }) {
   const { products } = useProducts();
+  const { deliveryEnabled } = useStoreSettings();
   const { notify } = useToast();
   const [rawItems, setRawItems] = useState(() => {
     const stored = readJSON(CART_KEY, []);
@@ -41,7 +43,10 @@ export function CartProvider({ children }) {
     [rawItems, products],
   );
 
-  const bill = useMemo(() => computeBill(lines), [lines]);
+  const bill = useMemo(
+    () => computeBill(lines, '', { deliveryEnabled }),
+    [lines, deliveryEnabled],
+  );
 
   const count = useMemo(
     () => lines.reduce((sum, item) => sum + item.qty, 0),

@@ -6,6 +6,7 @@ import QuantityStepper from '../components/QuantityStepper';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { store } from '../data/store';
 import { formatMoney } from '../lib/format';
 
@@ -13,6 +14,7 @@ export default function Cart() {
   const { user } = useAuth();
   const { lines, count, bill, setQty, removeItem } = useCart();
   const { products } = useProducts();
+  const { deliveryEnabled } = useStoreSettings();
 
   const suggestions = products.filter((product) => product.popular && product.stock > 0).slice(0, 4);
 
@@ -52,31 +54,42 @@ export default function Cart() {
 
       <div className="container cart-layout section section--flush">
         <div className="cart-main">
-          <div className="delivery-progress">
-            <div className="delivery-progress__copy">
-              <Icon name="truck" size={20} />
-              {bill.freeDeliveryGap > 0 ? (
-                <p>
-                  Add <strong>{formatMoney(bill.freeDeliveryGap)}</strong> more for free
-                  delivery
-                </p>
-              ) : (
-                <p>
-                  <strong>Free delivery unlocked</strong> — nice choice.
-                </p>
-              )}
+          {deliveryEnabled ? (
+            <div className="delivery-progress">
+              <div className="delivery-progress__copy">
+                <Icon name="truck" size={20} />
+                {bill.freeDeliveryGap > 0 ? (
+                  <p>
+                    Add <strong>{formatMoney(bill.freeDeliveryGap)}</strong> more for free
+                    delivery
+                  </p>
+                ) : (
+                  <p>
+                    <strong>Free delivery unlocked</strong> — nice choice.
+                  </p>
+                )}
+              </div>
+              <div className="delivery-progress__bar">
+                <span
+                  style={{
+                    width: `${Math.min(
+                      (bill.subtotal / store.freeDeliveryAbove) * 100,
+                      100,
+                    )}%`,
+                  }}
+                />
+              </div>
             </div>
-            <div className="delivery-progress__bar">
-              <span
-                style={{
-                  width: `${Math.min(
-                    (bill.subtotal / store.freeDeliveryAbove) * 100,
-                    100,
-                  )}%`,
-                }}
-              />
+          ) : (
+            <div className="delivery-progress">
+              <div className="delivery-progress__copy">
+                <Icon name="pin" size={20} />
+                <p>
+                  <strong>Free store pickup</strong> — collect from our nearest store in Katra Bazar.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           <ul className="cart-list">
             {lines.map((item) => (
@@ -153,16 +166,18 @@ export default function Cart() {
               <dt>Inclusive of GST ({bill.tax?.isInterState ? 'IGST' : 'CGST + SGST'})</dt>
               <dd>{formatMoney(bill.tax?.totalGst || 0)}</dd>
             </div>
-            <div>
-              <dt>Delivery fee</dt>
-              <dd>
-                {bill.deliveryFee === 0 ? (
-                  <span className="free-tag">FREE</span>
-                ) : (
-                  formatMoney(bill.deliveryFee)
-                )}
-              </dd>
-            </div>
+            {deliveryEnabled && (
+              <div>
+                <dt>Delivery fee</dt>
+                <dd>
+                  {bill.deliveryFee === 0 ? (
+                    <span className="free-tag">FREE</span>
+                  ) : (
+                    formatMoney(bill.deliveryFee)
+                  )}
+                </dd>
+              </div>
+            )}
           </dl>
 
           <div className="bill-total">
@@ -179,14 +194,17 @@ export default function Cart() {
             Proceed to checkout <Icon name="arrow" size={17} />
           </Link>
           <p className="fineprint fineprint--center">
-            {user
-              ? 'Your saved addresses will appear at checkout.'
-              : 'No account needed — guest checkout is available.'}
+            {!deliveryEnabled
+              ? 'Collect your order from our nearest store.'
+              : user
+                ? 'Your saved addresses will appear at checkout.'
+                : 'No account needed — guest checkout is available.'}
           </p>
 
           <div className="bill-assurance">
             <span>
-              <Icon name="clock" size={15} /> 15-minute delivery
+              <Icon name="clock" size={15} />{' '}
+              {deliveryEnabled ? '15-minute delivery' : 'Ready in about 15 minutes'}
             </span>
             <span>
               <Icon name="shield" size={15} /> Safe &amp; local

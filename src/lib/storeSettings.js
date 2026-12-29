@@ -7,6 +7,7 @@ const CACHE_KEY = 'store_settings_v1';
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i;
 
 let cache = null;
+const listeners = new Set();
 
 function loadCache() {
   if (cache) return cache;
@@ -15,21 +16,43 @@ function loadCache() {
   return cache;
 }
 
+function applyCache(patch) {
+  cache = { ...loadCache(), ...patch };
+  writeJSON(CACHE_KEY, cache);
+  const snapshot = getStoreSettings();
+  for (const listener of listeners) {
+    try {
+      listener(snapshot);
+    } catch {
+      /* keep other listeners alive */
+    }
+  }
+  return snapshot;
+}
+
+export function subscribeStoreSettings(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function getStoreSettings() {
-  return { ...loadCache() };
+  const settings = { ...loadCache() };
+  // Home delivery is enabled unless the seller explicitly switches it off.
+  if (typeof settings.deliveryEnabled !== 'boolean') settings.deliveryEnabled = true;
+  return settings;
 }
 
 export const getStoreGstin = () => String(loadCache().gstin || '').trim().toUpperCase();
+export const isHomeDeliveryEnabled = () => getStoreSettings().deliveryEnabled !== false;
 
 export const isValidGstin = (value) => GSTIN_RE.test(String(value || '').trim().toUpperCase());
 
-/** Load GSTIN and other store settings from Firestore; safe offline. */
+/** Load GSTIN, home-delivery switch and other store settings from Firestore; safe offline. */
 export async function loadStoreSettings() {
   try {
     const doc = await getDocument(SETTINGS_PATH);
     if (doc && typeof doc === 'object') {
-      cache = { ...loadCache(), ...doc };
-      writeJSON(CACHE_KEY, cache);
+      applyCache(doc);
     }
   } catch {
     /* offline or not configured: use cached settings */
@@ -44,9 +67,16 @@ export async function saveStoreGstin(value) {
     throw new Error('Enter a valid 15-character GSTIN (e.g. 09ABCDE1234F1Z5).');
   }
   await updateDocument(SETTINGS_PATH, { gstin });
-  cache = { ...loadCache(), gstin };
-  writeJSON(CACHE_KEY, cache);
+  applyCache({ gstin });
   return gstin;
+}
+
+/** Turn home delivery on/off for the entire website from the seller panel. */
+export async function saveHomeDeliveryEnabled(enabled) {
+  const deliveryEnabled = Boolean(enabled);
+  await updateDocument(SETTINGS_PATH, { deliveryEnabled });
+  applyCache({ deliveryEnabled });
+  return deliveryEnabled;
 }
 
 loadStoreSettings();

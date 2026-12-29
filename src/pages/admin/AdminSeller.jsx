@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import DeliveryServiceToggle from '../../components/DeliveryServiceToggle';
 import Icon from '../../components/Icons';
 import CategoryIcon from '../../components/CategoryIcon';
 import ImageField from '../../components/ImageField';
@@ -7,6 +8,7 @@ import AiListingAssistant from '../../components/AiListingAssistant';
 import StatusChip from '../../components/StatusChip';
 import { useCategories } from '../../context/CategoriesContext';
 import { useProducts } from '../../context/ProductsContext';
+import { useStoreSettings } from '../../context/StoreSettingsContext';
 import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { DELIVERY_PARTNERS } from '../../data/store';
@@ -109,6 +111,7 @@ const matchesFilter = (order, filter) => {
 
 export default function AdminSeller() {
   const { products, addProduct } = useProducts();
+  const { deliveryEnabled } = useStoreSettings();
   const { notify } = useToast();
   const [tab, setTab] = useState('list');
   const [tick, setTick] = useState(0);
@@ -248,6 +251,8 @@ export default function AdminSeller() {
           </button>
         </div>
       </div>
+
+      <DeliveryServiceToggle />
 
       {tab === 'list' ? (
         <ListProduct
@@ -1335,10 +1340,12 @@ function ListProduct({ products, sellerListings, addProduct, notify, onManageSub
                 <span>Storage</span>
                 <input type="text" value={form.storage} onChange={update('storage')} placeholder="e.g. Cool & dry / Refrigerate" />
               </label>
-              <label className="field">
-                <span>Delivery window</span>
-                <input type="text" value={form.deliveryWindow} onChange={update('deliveryWindow')} placeholder="e.g. 30-min local delivery" />
-              </label>
+              {deliveryEnabled && (
+                <label className="field">
+                  <span>Delivery window</span>
+                  <input type="text" value={form.deliveryWindow} onChange={update('deliveryWindow')} placeholder="e.g. 30-min local delivery" />
+                </label>
+              )}
             </div>
           </div>
         )}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCategories } from '../context/CategoriesContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { store } from '../data/store';
 import BrandMark from './BrandMark';
 import Icon from './Icons';
@@ -8,6 +9,7 @@ import Icon from './Icons';
 export default function Footer() {
   const { categories } = useCategories();
   const { t, categoryName } = useLanguage();
+  const { deliveryEnabled } = useStoreSettings();
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
@@ -23,8 +25,10 @@ export default function Footer() {
           <p>{t('footer.about')}</p>
           <div className="footer-badges">
             <span>
-              <Icon name="clock" size={15} />{' '}
-              {t('footer.delivery', { time: store.deliveryPromise })}
+              <Icon name={deliveryEnabled ? 'clock' : 'pin'} size={15} />{' '}
+              {deliveryEnabled
+                ? t('footer.delivery', { time: store.deliveryPromise })
+                : 'Store pickup in Katra Bazar'}
             </span>
             <span>
               <Icon name="shield" size={15} /> {t('footer.secure')}
