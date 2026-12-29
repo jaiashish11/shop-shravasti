@@ -1,6 +1,58 @@
+# Shop Shravasti — robots.txt for Google Search Console
+# Canonical website: https://shopshravasti.ikauna.in
+# All public shopping, catalogue, tracking and policy pages are allowed.
+# Private, account, checkout and system routes are disallowed.
+
 User-agent: *
+
+# ===================== ALLOWED PUBLIC ROUTES =====================
 Allow: /
+Allow: /$
+Allow: /shop
+Allow: /shop$
+Allow: /shop?
+Allow: /product/
+Allow: /track
+Allow: /track$
+Allow: /privacy
+Allow: /privacy$
+
+# Public static assets (PWA, images, styles, scripts, sitemap)
+Allow: /assets/
+Allow: /icons/
+Allow: /categories/
+Allow: /favicon.svg
+Allow: /icon.svg
+Allow: /manifest.webmanifest
+Allow: /robots.txt
+Allow: /sitemap.xml
+Allow: /qrshop.jpg
+Allow: /buddhaimage.jpg
+
+# ===================== DISALLOWED PRIVATE / SYSTEM ROUTES =====================
+# Seller admin panel (direct URL only, private)
 Disallow: /admin
+Disallow: /admin/
+
+# Customer account, order history and personal order details
+Disallow: /account
+Disallow: /orders
+Disallow: /order-success
+
+# Authentication pages
+Disallow: /login
+Disallow: /signup
+
+# Cart and checkout (transactional, per-user)
+Disallow: /cart
+Disallow: /checkout
+
+# Legacy redirect to /privacy — index /privacy instead
 Disallow: /data-security
 
+# App downloads and service worker (not web content)
+Disallow: /apk/
+Disallow: /sw.js
+
+# ===================== SITEMAP FOR GOOGLE SEARCH CONSOLE =====================
 Sitemap: https://shopshravasti.ikauna.in/sitemap.xml
