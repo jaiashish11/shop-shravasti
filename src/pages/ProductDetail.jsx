@@ -472,7 +472,7 @@ export default function ProductDetail() {
                 <div>
                   <Icon name="shield" size={20} />
                   <span>
-                    <strong>{deliveryEnabled ? 'Cash on delivery' : 'Pay at store'}</strong>
+                    <strong>{deliveryEnabled ? 'Cash / UPI on delivery' : 'Pay at store'}</strong>
                     <small>Or pay by UPI</small>
                   </span>
                 </div>

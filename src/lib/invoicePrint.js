@@ -51,6 +51,8 @@ export function buildInvoiceHtml(order) {
       : computeTaxBreakdown(items, address.state || '');
   const taxLines = Array.isArray(tax.lines) ? tax.lines : computeTaxBreakdown(items, address.state || '').lines;
   const gstin = getStoreGstin() || store.gstin || tax.gstin || '';
+  const isPrepaid = /prepaid/i.test(formatPayment(order.payment)) || order.paymentStatus === 'Paid';
+  const paymentStatus = order.paymentStatus || (isPrepaid ? 'Paid' : 'Pay on delivery / pickup');
 
   const addressLines = [
     address.line1,
@@ -145,7 +147,7 @@ export function buildInvoiceHtml(order) {
         <h2>TAX INVOICE</h2>
         <p><strong>Invoice No:</strong> ${esc(order.id)}</p>
         <p><strong>Date:</strong> ${esc(formatDate(order.createdAt))}</p>
-        <p><strong>Payment:</strong> ${esc(formatPayment(order.payment))}</p>
+        <p><strong>Payment:</strong> ${esc(formatPayment(order.payment))} · ${esc(isPrepaid ? 'PAID' : 'Payment pending')}</p>
         <p><strong>Fulfilment:</strong> ${esc(isPickup ? 'Pick from store' : 'Home delivery')}</p>
         <p><strong>Place of supply:</strong> ${esc(address.state || store.state)}</p>
       </div>
@@ -188,6 +190,17 @@ export function buildInvoiceHtml(order) {
       </table>
     </section>
 
+    <section>
+      <h3>Payment record</h3>
+      <table style="margin:4px 0;">
+        <tbody>
+          <tr><th>Method</th><td>${esc(formatPayment(order.payment))}</td><th>Status</th><td><strong>${esc(paymentStatus)}</strong></td></tr>
+          <tr><th>UPI ID</th><td class="mono">${esc(order.upiId || store.upiId)}</td><th>${isPrepaid ? 'Amount paid' : 'Amount to collect'}</th><td><strong>${esc(rup(isPrepaid ? Number(order.paidAmount || totals.total) : totals.total))}</strong></td></tr>
+          <tr><th>UPI transaction / UTR no.</th><td class="mono">${esc(order.paymentRef || '—')}</td><th>${isPrepaid ? 'Paid at' : 'Collect at'}</th><td>${esc(isPrepaid && order.paidAt ? formatDate(order.paidAt) : isPickup ? 'Store pickup' : 'On delivery')}</td></tr>
+        </tbody>
+      </table>
+    </section>
+
     <div class="totals">
       <p><span>Taxable value (before GST)</span><span>${esc(rup(tax.taxableValue))}</span></p>
       <p><span>CGST</span><span>${esc(rup(tax.cgst))}</span></p>
@@ -203,7 +216,9 @@ export function buildInvoiceHtml(order) {
 
     <footer>
       <p><strong>Supplier GSTIN:</strong> ${esc(gstin || 'Not registered')} &nbsp;|&nbsp; <strong>Place of supply:</strong> ${esc(address.state || store.state)} (${esc(GST_STATE_CODE)})</p>
-      ${/upi/i.test(formatPayment(order.payment)) ? `<p><strong>Pay by UPI:</strong> ${esc(store.upiId)} — scan the UPI QR shown at checkout / order confirmation and quote invoice ${esc(order.id)}.</p>` : ''}
+      ${isPrepaid
+        ? `<p><strong>Prepaid UPI payment recorded:</strong> Paid ${esc(rup(Number(order.paidAmount || totals.total)))} to ${esc(order.upiId || store.upiId)} · UTR / Transaction Ref: ${esc(order.paymentRef || '—')}. This GST tax invoice is a paid receipt.</p>`
+        : `<p><strong>Payment on ${isPickup ? 'pickup' : 'delivery'}:</strong> Cash or UPI to ${esc(store.upiId)} — scan the QR on the order confirmation and quote invoice ${esc(order.id)}.</p>`}
       <p>GST is calculated per product slab under GST 2.0 (effective ${esc(GST_EFFECTIVE_FROM)}): 0% / 5% / 18% / 40%. Intra-state Uttar Pradesh supplies are split equally as CGST + SGST; inter-state supplies carry IGST. All retail prices displayed and charged are GST-inclusive; the GST shown above is the tax paid within the invoice total.</p>
       ${gstin ? '' : '<p>GSTIN not registered yet — add your GSTIN in Admin → Dashboard → GST invoice settings to print a GST-registered supplier GSTIN.</p>'}
       <p>Thank you for shopping local with ${esc(store.name)}. For help call ${esc(store.phone)} and quote invoice ${esc(order.id)}. This is a computer-generated GST tax invoice.</p>

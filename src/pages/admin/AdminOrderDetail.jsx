@@ -335,8 +335,20 @@ function OrderAdminView({ order, onChanged }) {
               <div>
                 <span className="admin-label">Payment</span>
                 <strong>{formatPayment(order.payment)}</strong>
-                <p>{formatMoney(order.totals.total)} to collect</p>
-                <span className="tag tag--green">Pay on delivery</span>
+                <p>
+                  {formatMoney(order.totals.total)}{' '}
+                  {order.paymentStatus === 'Paid' || /prepaid/i.test(formatPayment(order.payment))
+                    ? 'paid upfront'
+                    : 'to collect'}
+                </p>
+                {order.paymentRef && (
+                  <p className="muted small mono">UTR / Ref: {order.paymentRef}</p>
+                )}
+                <span className="tag tag--green">
+                  {order.paymentStatus === 'Paid' || /prepaid/i.test(formatPayment(order.payment))
+                    ? 'Paid (UPI)'
+                    : 'Pay on delivery / pickup'}
+                </span>
               </div>
             </div>
 

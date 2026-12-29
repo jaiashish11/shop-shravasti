@@ -26,6 +26,11 @@ export const store = {
   upiQr: '/qrshop.jpg',
 };
 
+// Checkout payment methods: pay when the order arrives/is collected, or pay upfront by UPI.
+export const PAYMENT_PAY_LATER = 'Cash / UPI on delivery';
+export const PAYMENT_PICKUP_LATER = 'Cash / UPI at store pickup';
+export const PAYMENT_PREPAID_UPI = 'Prepaid UPI';
+
 // Pickup counter used when a customer chooses "Pick from Our Store, Near to you".
 // Grocery orders are packed at Jaiswal General Store; everything else at
 // Jaiswal Vastralaya.

@@ -229,7 +229,8 @@ export function LegalPage({ topic = 'privacy' }) {
             </li>
             <li>
               <strong>Payment safety:</strong> payment is cash or UPI at pickup or
-              delivery. We never collect online payment credentials on this website.
+              delivery, or prepaid UPI before dispatch. We never collect online
+              payment credentials on this website.
             </li>
           </ul>
           <p>

@@ -88,15 +88,28 @@ export default function OrderSuccess() {
           </div>
         </div>
 
-        {/upi/i.test(formatPayment(order.payment)) && (
+        {/prepaid/i.test(formatPayment(order.payment)) ? (
           <div className="upi-payment-card">
             <img src={store.upiQr} alt={`UPI QR code for ${store.upiId}`} />
             <div>
-              <strong>Pay by UPI</strong>
+              <strong>Prepaid UPI payment received · {formatMoney(order.paidAmount || order.totals.total)}</strong>
+              <p>
+                Paid to <span className="mono">{order.upiId || store.upiId}</span>.
+                UTR / transaction ID: <span className="mono">{order.paymentRef || '—'}</span>.
+                This payment is recorded on your GST bill.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="upi-payment-card">
+            <img src={store.upiQr} alt={`UPI QR code for ${store.upiId}`} />
+            <div>
+              <strong>Cash / UPI on {isPickup ? 'pickup' : 'delivery'}</strong>
               <p>
                 Scan this QR or send {formatMoney(order.totals.total)} to{' '}
                 <span className="mono">{store.upiId}</span> when you collect or receive
-                your order. Mention order <span className="mono">{order.id}</span>.
+                your order, or pay cash. Mention order{' '}
+                <span className="mono">{order.id}</span>.
               </p>
               <a href={store.upiQr} target="_blank" rel="noreferrer" className="text-link">
                 Open full QR <Icon name="arrow" size={13} />
@@ -237,6 +250,10 @@ export default function OrderSuccess() {
                   ? 'FREE'
                   : formatMoney(order.totals.deliveryFee)}
               </dd>
+            </div>
+            <div>
+              <dt>Payment status</dt>
+              <dd>{order.paymentStatus || (order.paymentRef ? 'Paid' : 'Pay on delivery / pickup')}</dd>
             </div>
             <div className="receipt-totals__grand">
               <dt>Total</dt>

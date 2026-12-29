@@ -133,7 +133,7 @@ export const DICTIONARY = {
       chat: 'WhatsApp us',
       directions: 'Get directions',
       made: '© {year} Shop Shravasti. Made with ♥ in Shravasti, Uttar Pradesh.',
-      cod: 'Cash on delivery',
+      cod: 'Cash / UPI on delivery',
       admin: 'Store admin',
     },
     shop: {
@@ -308,7 +308,7 @@ export const DICTIONARY = {
       chat: 'WhatsApp पर बात करें',
       directions: 'रास्ता देखें',
       made: '© {year} शॉप श्रावस्ती। श्रावस्ती, उत्तर प्रदेश में ♥ से बनाया गया।',
-      cod: 'कैश ऑन डिलीवरी',
+      cod: 'कैश / UPI ऑन डिलीवरी',
       admin: 'स्टोर एडमिन',
     },
     shop: {

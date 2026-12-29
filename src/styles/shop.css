@@ -2292,6 +2292,49 @@
   background: var(--white);
 }
 
+.prepaid-upi-panel {
+  margin: -2px 0 18px;
+  padding: 14px;
+  border: 1px solid var(--wine-700);
+  border-radius: 11px;
+  background: var(--paper);
+}
+
+.prepaid-upi-panel__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.prepaid-upi-panel__top img {
+  width: 100px;
+  height: 100px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border: 1px solid var(--cream-300);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.prepaid-upi-panel__top strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+.prepaid-upi-panel__top p {
+  margin: 0 0 8px;
+  color: var(--ink-500);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.prepaid-upi-panel__top .mono {
+  font-weight: 700;
+  color: var(--ink-700);
+}
+
 .checkout-summary {
   top: 174px;
 }

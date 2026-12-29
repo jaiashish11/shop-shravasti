@@ -7,7 +7,12 @@ import { useCategories } from '../context/CategoriesContext';
 import { useProducts } from '../context/ProductsContext';
 import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useToast } from '../context/ToastContext';
-import { store } from '../data/store';
+import {
+  PAYMENT_PAY_LATER,
+  PAYMENT_PICKUP_LATER,
+  PAYMENT_PREPAID_UPI,
+  store,
+} from '../data/store';
 import { isValidPhone } from '../lib/format';
 import { formatMoney } from '../lib/format';
 import { createOrder } from '../lib/orders';
@@ -49,14 +54,23 @@ export default function Checkout() {
   const savedAddresses = user?.addresses || [];
   const [fulfillment, setFulfillment] = useState('pickup'); // pickup | delivery
   const isDelivery = deliveryEnabled && fulfillment === 'delivery';
+  const payable = isDelivery ? bill.total : bill.subtotal;
 
   useEffect(() => {
     if (!deliveryEnabled && isDelivery) setFulfillment('pickup');
   }, [deliveryEnabled, fulfillment]);
+
+  useEffect(() => {
+    setPayment((current) => {
+      if (current === PAYMENT_PREPAID_UPI) return current;
+      return isDelivery ? PAYMENT_PAY_LATER : PAYMENT_PICKUP_LATER;
+    });
+  }, [isDelivery]);
   const [selectedAddressId, setSelectedAddressId] = useState(savedAddresses[0]?.id || '');
   const [useNewAddress, setUseNewAddress] = useState(savedAddresses.length === 0);
   const [saveAddress, setSaveAddress] = useState(Boolean(user));
-  const [payment, setPayment] = useState('Cash on Delivery');
+  const [payment, setPayment] = useState(PAYMENT_PICKUP_LATER);
+  const [upiRef, setUpiRef] = useState('');
   const [orderNote, setOrderNote] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
@@ -191,6 +205,12 @@ export default function Checkout() {
       if (form.name.trim().length < 2) return 'Please enter your name for the pickup order.';
       if (!isValidPhone(form.phone)) return 'Enter a valid 10-digit mobile number.';
     }
+    if (
+      payment === PAYMENT_PREPAID_UPI &&
+      !/^[A-Za-z0-9-]{6,30}$/.test(upiRef.trim())
+    ) {
+      return 'Enter your UPI transaction ID / UTR number (at least 6 characters) so your prepaid payment is recorded on the bill.';
+    }
     if (!agreed) return deliveryEnabled ? 'Please accept the order and pickup/delivery terms.' : 'Please accept the order and pickup terms.';
     return '';
   };
@@ -253,8 +273,13 @@ export default function Checkout() {
         customer,
         address,
         items: lines,
-        totals: bill,
+        totals: isDelivery ? bill : { ...bill, deliveryFee: 0, total: payable },
         payment,
+        paymentStatus: payment === PAYMENT_PREPAID_UPI ? 'Paid' : 'Pay on delivery / pickup',
+        paymentRef: payment === PAYMENT_PREPAID_UPI ? upiRef.trim().toUpperCase() : '',
+        upiId: payment === PAYMENT_PREPAID_UPI ? store.upiId : '',
+        paidAmount: payment === PAYMENT_PREPAID_UPI ? payable : 0,
+        paidAt: payment === PAYMENT_PREPAID_UPI ? new Date().toISOString() : null,
         orderNote: orderNote.trim(),
         fulfillment: !isDelivery ? 'Pickup' : 'Delivery',
         pickupStore: !isDelivery ? pickupStore : null,
@@ -757,62 +782,49 @@ export default function Checkout() {
 
             <fieldset className="payment-options">
               <legend>Payment method</legend>
-              <label className={`payment-option${payment === 'Cash on Delivery' ? ' is-selected' : ''}`}>
+              <label
+                className={`payment-option${payment !== PAYMENT_PREPAID_UPI ? ' is-selected' : ''}`}
+              >
                 <input
                   type="radio"
                   name="payment"
-                  value="Cash on Delivery"
-                  checked={payment === 'Cash on Delivery'}
+                  value={isDelivery ? PAYMENT_PAY_LATER : PAYMENT_PICKUP_LATER}
+                  checked={payment !== PAYMENT_PREPAID_UPI}
                   onChange={(event) => setPayment(event.target.value)}
                 />
                 <span className="payment-option__icon" aria-hidden="true">
                   💵
                 </span>
-                <span>
-                  <strong>{deliveryEnabled ? 'Cash on delivery' : 'Cash at store pickup'}</strong>
+                <span className="payment-option__body">
+                  <strong>
+                    {isDelivery ? 'Cash / UPI on delivery' : 'Cash / UPI at store pickup'}
+                  </strong>
                   <small>
-                    {deliveryEnabled
-                      ? 'Pay the store or rider when your order arrives.'
-                      : 'Pay at the store counter when you collect your order.'}
+                    Pay cash or by UPI when{' '}
+                    {isDelivery ? 'your order arrives' : 'you collect your order'} —
+                    GPay, PhonePe, Paytm.
                   </small>
                 </span>
               </label>
               <label
-                className={`payment-option payment-option--upi${payment === 'UPI on Delivery' ? ' is-selected' : ''}`}
+                className={`payment-option payment-option--upi${payment === PAYMENT_PREPAID_UPI ? ' is-selected' : ''}`}
               >
                 <input
                   type="radio"
                   name="payment"
-                  value="UPI on Delivery"
-                  checked={payment === 'UPI on Delivery'}
-                  onChange={(event) => setPayment(event.target.value)}
+                  value={PAYMENT_PREPAID_UPI}
+                  checked={payment === PAYMENT_PREPAID_UPI}
+                  onChange={() => setPayment(PAYMENT_PREPAID_UPI)}
                 />
                 <span className="payment-option__icon" aria-hidden="true">
                   📱
                 </span>
                 <span className="payment-option__body">
-                  <strong>{deliveryEnabled ? 'UPI on delivery' : 'UPI at store pickup'}</strong>
+                  <strong>Prepaid Payment (UPI)</strong>
                   <small>
-                    Scan the QR or pay to <span className="mono">{store.upiId}</span> —
-                    GPay, PhonePe, Paytm.
+                    Pay now to <span className="mono">{store.upiId}</span> with the QR —
+                    payment &amp; UTR are recorded on your GST bill.
                   </small>
-                  <button
-                    type="button"
-                    className="payment-option__copy"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      setPayment('UPI on Delivery');
-                      if (navigator.clipboard?.writeText) {
-                        navigator.clipboard
-                          .writeText(store.upiId)
-                          .then(() => notify(`UPI ID copied: ${store.upiId}`))
-                          .catch(() => setPayment('UPI on Delivery'));
-                      }
-                    }}
-                  >
-                    Copy UPI ID
-                  </button>
                 </span>
                 <a
                   className="payment-option__qr"
@@ -827,6 +839,52 @@ export default function Checkout() {
                 </a>
               </label>
             </fieldset>
+
+            {payment === PAYMENT_PREPAID_UPI && (
+              <div className="prepaid-upi-panel">
+                <div className="prepaid-upi-panel__top">
+                  <img
+                    src={store.upiQr}
+                    alt={`UPI QR code for ${store.upiId}`}
+                  />
+                  <div>
+                    <strong>Pay {formatMoney(payable)} now by UPI</strong>
+                    <p>
+                      Scan this QR in GPay, PhonePe or Paytm, or send to{' '}
+                      <span className="mono">{store.upiId}</span>. Then enter the
+                      UPI transaction ID / UTR from your payment app so your
+                      prepaid payment is recorded on the GST bill.
+                    </p>
+                    <button
+                      type="button"
+                      className="payment-option__copy"
+                      onClick={() => {
+                        setPayment(PAYMENT_PREPAID_UPI);
+                        if (navigator.clipboard?.writeText) {
+                          navigator.clipboard
+                            .writeText(store.upiId)
+                            .then(() => notify(`UPI ID copied: ${store.upiId}`))
+                            .catch(() => {});
+                        }
+                      }}
+                    >
+                      Copy UPI ID
+                    </button>
+                  </div>
+                </div>
+                <label className="field">
+                  <span>UPI transaction ID / UTR number (required)</span>
+                  <input
+                    type="text"
+                    value={upiRef}
+                    onChange={(event) => setUpiRef(event.target.value.toUpperCase())}
+                    placeholder="e.g. 422157583921"
+                    maxLength={30}
+                    required
+                  />
+                </label>
+              </div>
+            )}
 
             <label className="field">
               <span>Order note for the store (optional)</span>
@@ -893,7 +951,7 @@ export default function Checkout() {
           <div className="bill-total">
             <span>To pay</span>
             <strong>
-              {formatMoney(!isDelivery ? bill.subtotal : bill.total)}
+              {formatMoney(payable)}
             </strong>
           </div>
           {bill.savings > 0 && (
@@ -909,19 +967,17 @@ export default function Checkout() {
               onChange={(event) => setAgreed(event.target.checked)}
             />
             <span>
-              I confirm my {!isDelivery ? 'pickup store' : 'address'} and agree
-              to pay{' '}
-              {formatMoney(!isDelivery ? bill.subtotal : bill.total)}{' '}
-              {deliveryEnabled ? 'on delivery.' : 'at store pickup.'}
+              I confirm my {!isDelivery ? 'pickup store' : 'address'} and{' '}
+              {payment === PAYMENT_PREPAID_UPI
+                ? `confirm I have paid ${formatMoney(payable)} by UPI (Ref: ${upiRef.trim() || '—'}).`
+                : `agree to pay ${formatMoney(payable)} ${isDelivery ? 'on delivery.' : 'at store pickup.'}`}
             </span>
           </label>
 
           <button type="submit" className="btn btn--primary btn--block btn--lg" disabled={busy}>
             {busy
               ? 'Placing order…'
-              : `${!isDelivery ? 'Place pickup order' : 'Place order'} · ${formatMoney(
-                  !isDelivery ? bill.subtotal : bill.total,
-                )}`}
+              : `${!isDelivery ? 'Place pickup order' : 'Place order'} · ${formatMoney(payable)}`}
           </button>
 
           <div className="bill-assurance">
