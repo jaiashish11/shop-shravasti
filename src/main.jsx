@@ -17,13 +17,24 @@ import './styles/admin.css';
 import './styles/flipkart.css';
 import './styles/app-shell.css';
 import './styles/seo.css';
+import './styles/header-responsive.css';
 
 startOrdersSync();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
-      /* PWA caching is optional; the store still works without it. */
+    navigator.serviceWorker
+      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      .then((registration) => registration.update())
+      .catch(() => {
+        /* PWA caching is optional; the store still works without it. */
+      });
+
+    let refreshed = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshed) return;
+      refreshed = true;
+      window.location.reload();
     });
   });
 }

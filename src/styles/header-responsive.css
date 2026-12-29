@@ -1,0 +1,106 @@
+/* =========================================================
+   Keep the second header row (logo + Shop Shravasti + WhatsApp /
+   account / cart) on a single line on phones and in the Android
+   app WebView, which can report a narrower CSS viewport than a
+   browser window. The search bar stays on its own row below.
+   ========================================================= */
+
+@media (max-width: 800px) {
+  .header-main__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px 10px;
+    padding-block: 10px;
+  }
+
+  .header-main__inner .brand {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .header-main__inner .brand__name {
+    font-size: 1.02rem;
+    white-space: nowrap;
+  }
+
+  .header-main__inner .brand__hindi {
+    font-size: 0.58rem;
+    white-space: nowrap;
+  }
+
+  .header-main__inner .header-actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: 0;
+    flex: none;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+
+  .header-main__inner .search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    order: initial;
+    flex: 1 1 auto;
+    flex-basis: auto;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .header-main__inner {
+    gap: 6px 8px;
+    padding-block: 8px;
+  }
+
+  .header-main__inner .brand {
+    gap: 6px;
+  }
+
+  .header-main__inner .brand-mark {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .header-main__inner .brand__name {
+    font-size: 0.94rem;
+  }
+
+  .header-main__inner .brand__hindi {
+    font-size: 0.54rem;
+  }
+
+  .header-main__inner .header-action {
+    padding: 5px;
+  }
+
+  .header-main__inner .cart-button {
+    margin-left: 2px;
+    padding: 7px 9px;
+  }
+}
+
+@media (max-width: 360px) {
+  .header-main__inner .brand-mark {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .header-main__inner .brand__name {
+    font-size: 0.88rem;
+  }
+
+  .header-main__inner .brand__hindi {
+    display: none;
+  }
+
+  .header-main__inner .header-action .icon,
+  .header-main__inner .cart-button .icon {
+    width: 18px;
+    height: 18px;
+  }
+}
