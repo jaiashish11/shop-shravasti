@@ -4305,3 +4305,333 @@
   .fulfillment-option { padding: 14px; gap: 10px; }
   .fulfillment-option__icon { width: 36px; height: 36px; }
 }
+
+/* ---------- Home floating offer poster (between quickline & Shop By Category) ---------- */
+.hero--compact {
+  padding: 10px 0 4px;
+}
+
+.hero--compact .hero__quickline {
+  margin: 2px auto 0;
+  max-width: 980px;
+  font-size: clamp(0.9rem, 1.45vw, 1.05rem);
+}
+
+.section--home-categories {
+  padding-top: 4px;
+}
+
+.promo-banner {
+  position: relative;
+  margin-top: 8px;
+  height: 106px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgba(201, 154, 63, 0.28);
+  box-shadow: 0 8px 22px rgba(59, 12, 20, 0.12), 0 1px 3px rgba(59, 12, 20, 0.08);
+}
+
+.promo-banner__slide,
+.promo-banner__hit {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.promo-banner__hit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  color: #fff;
+  overflow: hidden;
+}
+
+.promo-banner--green .promo-banner__hit {
+  background: linear-gradient(105deg, #1b5d32 0%, #2b8250 54%, #e9d29c 100%);
+}
+.promo-banner--wine .promo-banner__hit {
+  background: linear-gradient(105deg, #4f0f20 0%, #8d2a42 54%, #e8cda6 100%);
+}
+.promo-banner--gold .promo-banner__hit {
+  background: linear-gradient(105deg, #7a4f0f 0%, #bd8a2c 54%, #f5dfb0 100%);
+}
+
+.promo-banner__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.promo-banner__caption {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 40px;
+  max-width: 72%;
+  background: linear-gradient(90deg, rgba(38, 12, 18, 0.76), rgba(38, 12, 18, 0));
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.promo-banner__caption small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.promo-banner__caption strong {
+  font-size: clamp(0.92rem, 1.7vw, 1.2rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.promo-banner__cta-tag {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #fff;
+  color: #4a1020;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.promo-banner__copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 44px;
+  max-width: 76%;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.promo-banner__eyebrow {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.promo-banner__title {
+  font-size: clamp(1rem, 1.9vw, 1.3rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.promo-banner__subtitle {
+  font-size: clamp(0.72rem, 1.05vw, 0.86rem);
+  line-height: 1.3;
+  opacity: 0.94;
+}
+
+.promo-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: #fff;
+  color: #235d35;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+.promo-banner__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3b0c14;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.promo-banner__arrow--prev { left: 8px; }
+.promo-banner__arrow--next { right: 8px; }
+.promo-banner__arrow--prev svg { transform: rotate(90deg); }
+.promo-banner__arrow--next svg { transform: rotate(-90deg); }
+
+.promo-banner__dots {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.promo-banner__dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.promo-banner__dot.is-active {
+  width: 16px;
+  background: #fff;
+}
+
+/* ---------- Seller: Home banner manager ---------- */
+.banner-editor {
+  display: grid;
+  gap: 16px;
+}
+
+.banner-editor__intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.banner-editor__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.banner-slot {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--cream-300);
+  border-radius: 12px;
+  background: var(--white);
+}
+
+.banner-slot__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.banner-slot__head strong {
+  font-size: 0.95rem;
+}
+
+.banner-slot__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-500);
+  cursor: pointer;
+}
+
+.banner-slot__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.banner-slot__fields .field:first-child,
+.banner-slot__fields .field:nth-child(2) {
+  grid-column: 1 / -1;
+}
+
+.banner-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+@media (max-width: 700px) {
+  .hero--compact {
+    padding: 14px 0 4px;
+  }
+
+  .hero--compact .hero__quickline {
+    margin: 0 auto;
+    font-size: 0.88rem;
+    line-height: 1.35;
+  }
+
+  .promo-banner {
+    height: 128px;
+    margin-top: 8px;
+    border-radius: 10px;
+  }
+
+  .promo-banner__copy {
+    padding: 8px 30px;
+    max-width: 88%;
+    gap: 1px;
+  }
+
+  .promo-banner__title {
+    font-size: 1rem;
+  }
+
+  .promo-banner__subtitle {
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  .promo-banner__eyebrow {
+    font-size: 0.6rem;
+  }
+
+  .promo-banner__cta {
+    margin-top: 3px;
+    padding: 2px 9px;
+    font-size: 0.66rem;
+  }
+
+  .promo-banner__caption {
+    padding: 8px 14px;
+    max-width: 88%;
+  }
+
+  .promo-banner__caption strong {
+    font-size: 0.92rem;
+  }
+
+  .promo-banner__arrow {
+    width: 22px;
+    height: 22px;
+  }
+
+  .banner-slot {
+    padding: 12px;
+  }
+
+  .banner-slot__fields {
+    grid-template-columns: 1fr;
+  }
+}

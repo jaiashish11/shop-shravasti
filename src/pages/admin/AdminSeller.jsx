@@ -13,6 +13,7 @@ import { useToast } from '../../context/ToastContext';
 import { useOrders } from '../../hooks/useOrders';
 import { DELIVERY_PARTNERS } from '../../data/store';
 import { formatDate, formatMoney, formatPayment, landmarkText, makeId } from '../../lib/format';
+import { DEFAULT_HOME_BANNERS, MAX_HOME_BANNERS, sanitizeBanner } from '../../lib/homeBanners';
 import { retailMode } from '../../lib/retail';
 import {
   buildTrackingMessage,
@@ -111,7 +112,7 @@ const matchesFilter = (order, filter) => {
 
 export default function AdminSeller() {
   const { products, addProduct } = useProducts();
-  const { deliveryEnabled } = useStoreSettings();
+  const { deliveryEnabled, settings, setHomeBanners } = useStoreSettings();
   const { notify } = useToast();
   const [tab, setTab] = useState('list');
   const [tick, setTick] = useState(0);
@@ -249,6 +250,15 @@ export default function AdminSeller() {
           >
             <Icon name="grid" size={15} /> Sub Category
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'banners'}
+            className={`seller-tab${tab === 'banners' ? ' is-active' : ''}`}
+            onClick={() => setTab('banners')}
+          >
+            <Icon name="image" size={15} /> Home banners
+          </button>
         </div>
       </div>
 
@@ -261,6 +271,7 @@ export default function AdminSeller() {
           addProduct={addProduct}
           notify={notify}
           onManageSubcategories={() => setTab('subcategories')}
+          deliveryEnabled={deliveryEnabled}
         />
       ) : tab === 'orders' ? (
         <OrdersPanel
@@ -274,6 +285,12 @@ export default function AdminSeller() {
         />
       ) : tab === 'subcategories' ? (
         <SubCategoriesPanel />
+      ) : tab === 'banners' ? (
+        <HomeBannersPanel
+          settings={settings}
+          setHomeBanners={setHomeBanners}
+          notify={notify}
+        />
       ) : (
         <CategoriesPanel />
       )}
@@ -952,7 +969,7 @@ function SubCategoriesPanel() {
   );
 }
 
-function ListProduct({ products, sellerListings, addProduct, notify, onManageSubcategories }) {
+function ListProduct({ products, sellerListings, addProduct, notify, onManageSubcategories, deliveryEnabled }) {
   const { categories, getCategory } = useCategories();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
@@ -2036,5 +2053,177 @@ function SellerOrderCard({ order, emailing, onAdvance, onDispatch, onCancel, onE
         </div>
       </footer>
     </article>
+  );
+}
+
+function HomeBannersPanel({ settings, setHomeBanners, notify }) {
+  const savedKey = JSON.stringify(Array.isArray(settings.homeBanners) ? settings.homeBanners : []);
+  const buildSlots = () => {
+    const saved = JSON.parse(savedKey);
+    return Array.from({ length: MAX_HOME_BANNERS }, (_, index) =>
+      sanitizeBanner(saved[index] || DEFAULT_HOME_BANNERS[index], index),
+    );
+  };
+  const [slots, setSlots] = useState(buildSlots);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setSlots(buildSlots());
+  }, [savedKey]);
+
+  const updateSlot = (index, patch) => {
+    setSlots((current) =>
+      current.map((slot, i) => (i === index ? { ...slot, ...patch } : slot)),
+    );
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await setHomeBanners(slots);
+      notify('Home banner images saved. Website and app will show them now.', 'success');
+    } catch (err) {
+      notify(err.message || 'Could not save banner images.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reset = async () => {
+    setBusy(true);
+    try {
+      await setHomeBanners(DEFAULT_HOME_BANNERS.map((banner, index) => sanitizeBanner(banner, index)));
+      notify('Home banners reset to the default offer posters.', 'success');
+    } catch (err) {
+      notify(err.message || 'Could not reset banners.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="admin-panel banner-editor">
+      <div className="banner-editor__intro">
+        <div>
+          <h2>Home banner posters</h2>
+          <p className="muted small">
+            Add up to 3 catalogue or offer images to the floating banner between the quick line
+            and “Shop By Category”. Uploaded images appear on the website and in the app.
+          </p>
+        </div>
+        <div className="banner-editor__actions">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={save}
+            disabled={busy}
+          >
+            <Icon name="check" size={15} /> {busy ? 'Saving…' : 'Save banner images'}
+          </button>
+          <button
+            type="button"
+            className="btn btn--outline"
+            onClick={reset}
+            disabled={busy}
+          >
+            Reset to defaults
+          </button>
+        </div>
+      </div>
+
+      <div className="banner-editor__grid">
+        {slots.map((slot, index) => (
+          <div key={slot.id || index} className="banner-slot">
+            <div className="banner-slot__head">
+              <strong>Poster {index + 1}</strong>
+              <label className="banner-slot__toggle">
+                <input
+                  type="checkbox"
+                  checked={slot.enabled}
+                  onChange={(event) => updateSlot(index, { enabled: event.target.checked })}
+                />
+                Show on home
+              </label>
+            </div>
+
+            <ImageField
+              value={slot.image}
+              onChange={(image) => updateSlot(index, { image })}
+              label="Banner poster image"
+              alt={`Home banner ${index + 1}`}
+              uploadAria={`Upload home banner image ${index + 1}`}
+              urlAria={`Home banner image link ${index + 1}`}
+              maxSize={1400}
+              targetBytes={85 * 1024}
+              hint="Upload a wide poster (offer, product catalogue or announcement), or paste an image link. JPG / PNG / WebP up to 15 MB."
+            />
+
+            <div className="banner-slot__fields">
+              <label className="field">
+                <span>Headline / offer title</span>
+                <input
+                  type="text"
+                  value={slot.title}
+                  onChange={(event) => updateSlot(index, { title: event.target.value })}
+                  placeholder="e.g. Fresh Grocery Deals"
+                  maxLength={80}
+                />
+              </label>
+              <label className="field">
+                <span>Small label</span>
+                <input
+                  type="text"
+                  value={slot.eyebrow}
+                  onChange={(event) => updateSlot(index, { eyebrow: event.target.value })}
+                  placeholder="e.g. LIMITED OFFER"
+                  maxLength={48}
+                />
+              </label>
+              <label className="field">
+                <span>Offer line / subtitle</span>
+                <input
+                  type="text"
+                  value={slot.subtitle}
+                  onChange={(event) => updateSlot(index, { subtitle: event.target.value })}
+                  placeholder="e.g. Up to 20% off till Sunday"
+                  maxLength={120}
+                />
+              </label>
+              <label className="field">
+                <span>Button text</span>
+                <input
+                  type="text"
+                  value={slot.cta}
+                  onChange={(event) => updateSlot(index, { cta: event.target.value })}
+                  placeholder="e.g. Shop now"
+                  maxLength={40}
+                />
+              </label>
+              <label className="field">
+                <span>Button link (optional)</span>
+                <input
+                  type="text"
+                  value={slot.link}
+                  onChange={(event) => updateSlot(index, { link: event.target.value })}
+                  placeholder="/shop?category=grocery"
+                  maxLength={300}
+                />
+              </label>
+              <label className="field">
+                <span>Poster theme (when no image)</span>
+                <select
+                  value={slot.theme}
+                  onChange={(event) => updateSlot(index, { theme: event.target.value })}
+                >
+                  <option value="green">Store green</option>
+                  <option value="wine">Katra wine</option>
+                  <option value="gold">Festive gold</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

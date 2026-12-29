@@ -14,6 +14,8 @@ export default function ImageField({
   uploadAria = 'Upload product photo',
   urlAria = 'Product image URL',
   hint = 'Upload a clear photo. JPG, PNG or WebP up to 15 MB; it is compressed for the store.',
+  maxSize,
+  targetBytes,
 }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -28,7 +30,10 @@ export default function ImageField({
     setBusy(true);
     setError('');
     try {
-      const result = await imageFileToDataUrl(file);
+      const result = await imageFileToDataUrl(file, {
+        ...(maxSize ? { maxSize } : {}),
+        ...(targetBytes ? { targetBytes } : {}),
+      });
       onChange(result.dataUrl);
       setSize(result.bytes);
       setIsUrl(false);

@@ -16,7 +16,7 @@ function loadCache() {
   return cache;
 }
 
-function applyCache(patch) {
+export function applyCache(patch) {
   cache = { ...loadCache(), ...patch };
   writeJSON(CACHE_KEY, cache);
   const snapshot = getStoreSettings();

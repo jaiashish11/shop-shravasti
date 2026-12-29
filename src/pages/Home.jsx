@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import CategoryIcon from '../components/CategoryIcon';
+import HomePromoBanner from '../components/HomePromoBanner';
 import Icon from '../components/Icons';
 import LocalSeo from '../components/LocalSeo';
 import ProductCard from '../components/ProductCard';
@@ -67,10 +68,11 @@ export default function Home() {
               ? "Your city's own quick store, Delivering to you at your Doorstep in 15 Minutes"
               : "Your city's own store — pick up from Jaiswal Vastralaya & Jaiswal General Store, Katra Bazar"}
           </p>
+          <HomePromoBanner />
         </div>
       </section>
 
-      <section className="section">
+      <section className="section section--home-categories">
         <div className="container">
           <div className="section-head">
             <div>

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { getHomeBanners, saveHomeBanners } from '../lib/homeBanners';
 import {
   getStoreSettings,
   loadStoreSettings,
@@ -35,13 +36,20 @@ export function StoreSettingsProvider({ children }) {
     return Boolean(enabled);
   }, []);
 
+  const updateHomeBanners = useCallback(async (banners) => {
+    await saveHomeBanners(banners);
+    return getHomeBanners(getStoreSettings());
+  }, []);
+
   const value = useMemo(
     () => ({
       settings,
       deliveryEnabled: settings.deliveryEnabled !== false,
       setDeliveryEnabled,
+      homeBanners: getHomeBanners(settings, settings.deliveryEnabled !== false),
+      setHomeBanners: updateHomeBanners,
     }),
-    [settings, setDeliveryEnabled],
+    [settings, setDeliveryEnabled, updateHomeBanners],
   );
 
   return (
