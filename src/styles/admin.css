@@ -3238,3 +3238,23 @@ a.share-btn:hover {
   white-space: nowrap;
 }
 
+.upi-settings {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.upi-settings h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.upi-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.upi-settings .field input[type='text'] {
+  font-family: var(--font-mono, monospace);
+}
+

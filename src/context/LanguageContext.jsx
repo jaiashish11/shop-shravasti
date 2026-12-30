@@ -30,6 +30,12 @@ const PICKUP_ONLY_COPY = {
   'footer.cod': 'Pay at store / UPI',
 };
 
+/** Cash-only copy used whenever the seller switches prepaid UPI off. */
+const CASH_ONLY_COPY = {
+  'trust.paySub': 'Pay cash at the store or when your order arrives',
+  'footer.cod': 'Cash on delivery / at store',
+};
+
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
     try {
@@ -54,18 +60,24 @@ export function LanguageProvider({ children }) {
     if (DICTIONARY[code]) setLangState(code);
   }, []);
 
-  const { deliveryEnabled } = useStoreSettings();
+  const { deliveryEnabled, prepaidUpiEnabled } = useStoreSettings();
 
   const t = useCallback(
     (key, vars, fallback) => {
-      if (!deliveryEnabled && Object.prototype.hasOwnProperty.call(PICKUP_ONLY_COPY, key)) {
-        return PICKUP_ONLY_COPY[key].replace(/\{(\w+)\}/g, (match, name) =>
+      const overrides =
+        !prepaidUpiEnabled
+          ? { ...PICKUP_ONLY_COPY, ...CASH_ONLY_COPY }
+          : !deliveryEnabled
+            ? PICKUP_ONLY_COPY
+            : null;
+      if (overrides && Object.prototype.hasOwnProperty.call(overrides, key)) {
+        return overrides[key].replace(/\{(\w+)\}/g, (match, name) =>
           vars?.[name] === undefined || vars?.[name] === null ? match : String(vars[name]),
         );
       }
       return translate(lang, key, vars, fallback);
     },
-    [lang, deliveryEnabled],
+    [lang, deliveryEnabled, prepaidUpiEnabled],
   );
 
   const current = useMemo(

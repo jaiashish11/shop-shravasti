@@ -13,7 +13,7 @@ const areas = [
   { name: 'Jetavana', query: 'Jetavana' },
 ];
 
-export function buildLocalFaqs(deliveryEnabled = true) {
+export function buildLocalFaqs(deliveryEnabled = true, prepaidUpiEnabled = true) {
   return [
     {
       q: 'Where is Shop Shravasti located?',
@@ -34,7 +34,7 @@ export function buildLocalFaqs(deliveryEnabled = true) {
         ]),
     {
       q: 'What can I buy from Shop Shravasti?',
-      a: `You can order groceries, snacks, dairy and bakery items, beauty and personal care, home and cleaning supplies, clothing, toys, pooja essentials and Shravasti souvenirs. ${deliveryEnabled ? 'Cash on delivery and UPI are supported.' : 'Pay at the store or by UPI when you collect.'}`,
+      a: `You can order groceries, snacks, dairy and bakery items, beauty and personal care, home and cleaning supplies, clothing, toys, pooja essentials and Shravasti souvenirs. ${deliveryEnabled ? (prepaidUpiEnabled ? 'Cash on delivery and UPI are supported.' : 'Cash on delivery is supported.') : (prepaidUpiEnabled ? 'Pay at the store or by UPI when you collect.' : 'Pay cash at the store when you collect.')}`,
     },
     {
       q: 'Can I enquire about hotels or real estate in Shravasti?',
@@ -48,8 +48,8 @@ export function buildLocalFaqs(deliveryEnabled = true) {
 }
 
 export default function LocalSeo() {
-  const { deliveryEnabled } = useStoreSettings();
-  const localFaqs = buildLocalFaqs(deliveryEnabled);
+  const { deliveryEnabled, prepaidUpiEnabled } = useStoreSettings();
+  const localFaqs = buildLocalFaqs(deliveryEnabled, prepaidUpiEnabled);
   return (
     <>
       <section className="local-seo section">
@@ -74,7 +74,9 @@ export default function LocalSeo() {
                 Shravasti brings everyday grocery, clothes, pooja essentials,
                 snacks and souvenirs from <strong>Katra Bazar, Shravasti</strong>{' '}
                 {deliveryEnabled
-                  ? 'to your doorstep. Order online with cash on delivery or UPI, or visit our store at '
+                  ? prepaidUpiEnabled
+                    ? 'to your doorstep. Order online with cash on delivery or UPI, or visit our store at '
+                    : 'to your doorstep. Order online with cash on delivery, or visit our store at '
                   : 'for pickup from our stores in Katra Bazar. Order online and collect at '}
                 {store.address}.
               </p>

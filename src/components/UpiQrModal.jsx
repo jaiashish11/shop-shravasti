@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import Icon from './Icons';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { store } from '../data/store';
 import { formatMoney } from '../lib/format';
 import { buildUpiDeepLink, buildUpiQrDataUrl } from '../lib/upi';
@@ -9,15 +10,18 @@ import { buildUpiDeepLink, buildUpiQrDataUrl } from '../lib/upi';
  * The QR and the "Open UPI app" deep link both carry the exact bill amount.
  */
 export default function UpiQrModal({ open, amount, onClose, onCopyUpiId }) {
-  const upiUri = useMemo(() => buildUpiDeepLink(amount), [amount]);
+  const { upiId, upiQr } = useStoreSettings();
+  const beneficiary = upiId || store.upiId;
+  const fallbackQr = upiQr || store.upiQr;
+  const upiUri = useMemo(() => buildUpiDeepLink(amount, 'Shop Shravasti order', beneficiary), [amount, beneficiary]);
   const qrImage = useMemo(() => {
-    if (!open) return store.upiQr;
+    if (!open) return fallbackQr;
     try {
-      return buildUpiQrDataUrl(amount);
+      return buildUpiQrDataUrl(amount, beneficiary);
     } catch {
-      return store.upiQr;
+      return fallbackQr;
     }
-  }, [open, amount]);
+  }, [open, amount, beneficiary, fallbackQr]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -64,7 +68,7 @@ export default function UpiQrModal({ open, amount, onClose, onCopyUpiId }) {
           <div className="upi-qr-modal__qr-frame">
             <img
               src={qrImage}
-              alt={`Scan to pay ${amountText} to ${store.upiId}`}
+              alt={`Scan to pay ${amountText} to ${beneficiary}`}
               className="upi-qr-modal__qr"
             />
           </div>
@@ -77,7 +81,7 @@ export default function UpiQrModal({ open, amount, onClose, onCopyUpiId }) {
               PhonePe, Paytm, BHIM or any UPI app.
             </p>
             <p className="upi-qr-modal__id">
-              UPI ID: <span className="mono">{store.upiId}</span>
+              UPI ID: <span className="mono">{beneficiary}</span>
             </p>
           </div>
         </div>

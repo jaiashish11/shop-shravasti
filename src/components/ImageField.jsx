@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from './Icons';
 import { formatDataSize, imageFileToDataUrl } from '../lib/image';
 
@@ -16,12 +16,17 @@ export default function ImageField({
   hint = 'Upload a clear photo. JPG, PNG or WebP up to 15 MB; it is compressed for the store.',
   maxSize,
   targetBytes,
+  format,
 }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [size, setSize] = useState(0);
   const [isUrl, setIsUrl] = useState(() => Boolean(value) && !String(value).startsWith('data:'));
+
+  useEffect(() => {
+    if (value && !String(value).startsWith('data:')) setIsUrl(true);
+  }, [value]);
 
   const pickFile = async (event) => {
     const file = event.target.files?.[0];
@@ -33,6 +38,7 @@ export default function ImageField({
       const result = await imageFileToDataUrl(file, {
         ...(maxSize ? { maxSize } : {}),
         ...(targetBytes ? { targetBytes } : {}),
+        ...(format ? { format } : {}),
       });
       onChange(result.dataUrl);
       setSize(result.bytes);

@@ -26,8 +26,8 @@ const loadImage = (src) =>
     image.src = src;
   });
 
-const encodeCanvas = (canvas, quality) => {
-  const dataUrl = canvas.toDataURL('image/jpeg', quality);
+const encodeCanvas = (canvas, quality, format = 'image/jpeg') => {
+  const dataUrl = canvas.toDataURL(format, quality);
   // Rough byte size of the base64 payload.
   const base64 = dataUrl.split(',')[1] || '';
   return { dataUrl, bytes: Math.ceil((base64.length * 3) / 4) };
@@ -44,6 +44,7 @@ export async function imageFileToDataUrl(file, options = {}) {
 
   const maxSize = options.maxSize || 1000;
   const targetBytes = options.targetBytes || 140 * 1024;
+  const format = options.format === 'image/png' ? 'image/png' : 'image/jpeg';
 
   const source = await readAsDataUrl(file);
   let image;
@@ -67,24 +68,26 @@ export async function imageFileToDataUrl(file, options = {}) {
   context.drawImage(image, 0, 0, width, height);
 
   let quality = 0.82;
-  let encoded = encodeCanvas(canvas, quality);
-  while (encoded.bytes > targetBytes && quality > 0.42) {
-    quality -= 0.08;
-    encoded = encodeCanvas(canvas, quality);
-  }
+  let encoded = encodeCanvas(canvas, quality, format);
+  if (format === 'image/jpeg') {
+    while (encoded.bytes > targetBytes && quality > 0.42) {
+      quality -= 0.08;
+      encoded = encodeCanvas(canvas, quality, format);
+    }
 
-  // If even a small image is huge (rare), fall back to a tighter dimension.
-  if (encoded.bytes > targetBytes * 2 && maxSize > 700) {
-    const smaller = document.createElement('canvas');
-    const shrink = 700 / Math.max(width, height);
-    smaller.width = Math.max(1, Math.round(width * shrink));
-    smaller.height = Math.max(1, Math.round(height * shrink));
-    const smallContext = smaller.getContext('2d');
-    smallContext.fillStyle = '#ffffff';
-    smallContext.fillRect(0, 0, smaller.width, smaller.height);
-    smallContext.drawImage(canvas, 0, 0, smaller.width, smaller.height);
-    encoded = encodeCanvas(smaller, 0.7);
-    return { ...encoded, width: smaller.width, height: smaller.height };
+    // If even a small image is huge (rare), fall back to a tighter dimension.
+    if (encoded.bytes > targetBytes * 2 && maxSize > 700) {
+      const smaller = document.createElement('canvas');
+      const shrink = 700 / Math.max(width, height);
+      smaller.width = Math.max(1, Math.round(width * shrink));
+      smaller.height = Math.max(1, Math.round(height * shrink));
+      const smallContext = smaller.getContext('2d');
+      smallContext.fillStyle = '#ffffff';
+      smallContext.fillRect(0, 0, smaller.width, smaller.height);
+      smallContext.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+      encoded = encodeCanvas(smaller, 0.7, format);
+      return { ...encoded, width: smaller.width, height: smaller.height };
+    }
   }
 
   return { ...encoded, width, height };

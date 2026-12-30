@@ -4,6 +4,7 @@ import Icon from '../components/Icons';
 import OrderTimeline from '../components/OrderTimeline';
 import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useToast } from '../context/ToastContext';
 import { useOrders } from '../hooks/useOrders';
 import { store } from '../data/store';
@@ -15,6 +16,7 @@ import { printInvoice } from '../lib/invoicePrint';
 export default function OrderSuccess() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { prepaidUpiEnabled, upiId, upiQr } = useStoreSettings();
   const { notify } = useToast();
   const orders = useOrders();
   const order =
@@ -90,30 +92,42 @@ export default function OrderSuccess() {
 
         {/prepaid/i.test(formatPayment(order.payment)) ? (
           <div className="upi-payment-card">
-            <img src={store.upiQr} alt={`UPI QR code for ${store.upiId}`} />
+            {prepaidUpiEnabled && (
+              <img src={upiQr || store.upiQr} alt={`UPI QR code for ${upiId || store.upiId}`} />
+            )}
             <div>
               <strong>Prepaid UPI payment received · {formatMoney(order.paidAmount || order.totals.total)}</strong>
               <p>
-                Paid to <span className="mono">{order.upiId || store.upiId}</span>.
+                Paid to <span className="mono">{order.upiId || upiId || store.upiId}</span>.
                 UTR / transaction ID: <span className="mono">{order.paymentRef || '—'}</span>.
                 This payment is recorded on your GST bill.
               </p>
             </div>
           </div>
-        ) : (
+        ) : prepaidUpiEnabled ? (
           <div className="upi-payment-card">
-            <img src={store.upiQr} alt={`UPI QR code for ${store.upiId}`} />
+            <img src={upiQr || store.upiQr} alt={`UPI QR code for ${upiId || store.upiId}`} />
             <div>
               <strong>Cash / UPI on {isPickup ? 'pickup' : 'delivery'}</strong>
               <p>
                 Scan this QR or send {formatMoney(order.totals.total)} to{' '}
-                <span className="mono">{store.upiId}</span> when you collect or receive
+                <span className="mono">{upiId || store.upiId}</span> when you collect or receive
                 your order, or pay cash. Mention order{' '}
                 <span className="mono">{order.id}</span>.
               </p>
-              <a href={store.upiQr} target="_blank" rel="noreferrer" className="text-link">
+              <a href={upiQr || store.upiQr} target="_blank" rel="noreferrer" className="text-link">
                 Open full QR <Icon name="arrow" size={13} />
               </a>
+            </div>
+          </div>
+        ) : (
+          <div className="upi-payment-card">
+            <div>
+              <strong>Cash on {isPickup ? 'pickup' : 'delivery'} · {formatMoney(order.totals.total)}</strong>
+              <p>
+                Pay cash when you {isPickup ? 'collect' : 'receive'} your order. Mention order{' '}
+                <span className="mono">{order.id}</span>.
+              </p>
             </div>
           </div>
         )}

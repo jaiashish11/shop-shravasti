@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DeliveryServiceToggle from '../../components/DeliveryServiceToggle';
+import PrepaidUpiToggle from '../../components/PrepaidUpiToggle';
+import UpiPaymentSettings from '../../components/UpiPaymentSettings';
 import Icon from '../../components/Icons';
 import StatusChip from '../../components/StatusChip';
 import { useProducts } from '../../context/ProductsContext';
@@ -114,6 +116,8 @@ export default function AdminDashboard() {
       </div>
 
       <DeliveryServiceToggle />
+      <PrepaidUpiToggle />
+      <UpiPaymentSettings />
 
       <div className="stat-grid">
         <article className="stat-card">

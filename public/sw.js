@@ -2,17 +2,17 @@
    Network-first for our own HTML/assets so website updates reach the PWA and
    the Capacitor WebView quickly. Firestore, fonts and other cross-origin
    requests are never cached here. */
-const CACHE = 'shop-shravasti-shell-v4';
+const CACHE = 'shop-shravasti-shell-v5';
 const CORE = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/favicon.svg',
-  '/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/sitelogo.jpg',
+  '/favicon.svg?v=2',
+  '/icon.svg?v=2',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/icon-maskable-512.png?v=2',
+  '/sitelogo.jpg?v=2',
 ];
 
 self.addEventListener('install', (event) => {

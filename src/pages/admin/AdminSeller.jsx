@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DeliveryServiceToggle from '../../components/DeliveryServiceToggle';
+import PrepaidUpiToggle from '../../components/PrepaidUpiToggle';
+import UpiPaymentSettings from '../../components/UpiPaymentSettings';
 import Icon from '../../components/Icons';
 import CategoryIcon from '../../components/CategoryIcon';
 import ImageField from '../../components/ImageField';
@@ -263,6 +265,8 @@ export default function AdminSeller() {
       </div>
 
       <DeliveryServiceToggle />
+      <PrepaidUpiToggle />
+      <UpiPaymentSettings />
 
       {tab === 'list' ? (
         <ListProduct

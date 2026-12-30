@@ -28,7 +28,7 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { products } = useProducts();
-  const { deliveryEnabled } = useStoreSettings();
+  const { deliveryEnabled, prepaidUpiEnabled } = useStoreSettings();
   const { getCategory } = useCategories();
   const { addItem, qtyFor, setQty } = useCart();
   const { notify } = useToast();
@@ -472,8 +472,14 @@ export default function ProductDetail() {
                 <div>
                   <Icon name="shield" size={20} />
                   <span>
-                    <strong>{deliveryEnabled ? 'Cash / UPI on delivery' : 'Pay at store'}</strong>
-                    <small>Or pay by UPI</small>
+                    <strong>
+                      {deliveryEnabled
+                        ? prepaidUpiEnabled
+                          ? 'Cash / UPI on delivery'
+                          : 'Cash on delivery'
+                        : 'Pay at store'}
+                    </strong>
+                    <small>{prepaidUpiEnabled ? 'Or pay by UPI' : 'Cash only'}</small>
                   </span>
                 </div>
                 <div>

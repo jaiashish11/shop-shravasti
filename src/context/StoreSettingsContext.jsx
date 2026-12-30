@@ -2,8 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { getHomeBanners, saveHomeBanners } from '../lib/homeBanners';
 import {
   getStoreSettings,
+  getStoreUpiId,
+  getStoreUpiQr,
   loadStoreSettings,
   saveHomeDeliveryEnabled,
+  savePrepaidUpiEnabled,
+  saveUpiDetails,
   subscribeStoreSettings,
 } from '../lib/storeSettings';
 
@@ -41,15 +45,27 @@ export function StoreSettingsProvider({ children }) {
     return getHomeBanners(getStoreSettings());
   }, []);
 
+  const setPrepaidUpiEnabled = useCallback(async (enabled) => {
+    await savePrepaidUpiEnabled(enabled);
+    return Boolean(enabled);
+  }, []);
+
+  const updateUpiDetails = useCallback(async (details) => saveUpiDetails(details), []);
+
   const value = useMemo(
     () => ({
       settings,
       deliveryEnabled: settings.deliveryEnabled !== false,
       setDeliveryEnabled,
+      prepaidUpiEnabled: settings.prepaidUpiEnabled !== false,
+      setPrepaidUpiEnabled,
+      upiId: getStoreUpiId(),
+      upiQr: getStoreUpiQr(),
+      setUpiDetails: updateUpiDetails,
       homeBanners: getHomeBanners(settings, settings.deliveryEnabled !== false),
       setHomeBanners: updateHomeBanners,
     }),
-    [settings, setDeliveryEnabled, updateHomeBanners],
+    [settings, setDeliveryEnabled, setPrepaidUpiEnabled, updateUpiDetails, updateHomeBanners],
   );
 
   return (

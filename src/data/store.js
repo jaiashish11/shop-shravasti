@@ -12,7 +12,7 @@ export const store = {
   address:
     'Jaiswal Vastralaya, Jaiswal General Store, Katra Bazar, Shravasti 271805, Uttar Pradesh, India',
   mapsUrl: 'https://maps.app.goo.gl/iboV657D4LhjUpEB7',
-  appDownloadUrl: 'https://shop-shravasti.web.app/apk/shop-shravasti.bin',
+  appDownloadUrl: 'https://shop-shravasti.web.app/apk/shop-shravasti.bin?v=2',
   appInstallUrl: 'https://shop-shravasti.web.app',
   deliveryPromise: '15 minutes',
   freeDeliveryAbove: 199,
@@ -29,6 +29,8 @@ export const store = {
 // Checkout payment methods: pay when the order arrives/is collected, or pay upfront by UPI.
 export const PAYMENT_PAY_LATER = 'Cash / UPI on delivery';
 export const PAYMENT_PICKUP_LATER = 'Cash / UPI at store pickup';
+export const PAYMENT_COD_DELIVERY = 'Cash on delivery';
+export const PAYMENT_COD_PICKUP = 'Cash at store pickup';
 export const PAYMENT_PREPAID_UPI = 'Prepaid UPI';
 
 // Pickup counter used when a customer chooses "Pick from Our Store, Near to you".

@@ -9,6 +9,8 @@ import { useProducts } from '../context/ProductsContext';
 import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useToast } from '../context/ToastContext';
 import {
+  PAYMENT_COD_DELIVERY,
+  PAYMENT_COD_PICKUP,
   PAYMENT_PAY_LATER,
   PAYMENT_PICKUP_LATER,
   PAYMENT_PREPAID_UPI,
@@ -49,7 +51,7 @@ export default function Checkout() {
   const { lines, bill, clear } = useCart();
   const { categories } = useCategories();
   const { updateProduct } = useProducts();
-  const { deliveryEnabled } = useStoreSettings();
+  const { deliveryEnabled, prepaidUpiEnabled, upiId, upiQr } = useStoreSettings();
   const { notify } = useToast();
   const navigate = useNavigate();
 
@@ -57,13 +59,22 @@ export default function Checkout() {
   const [fulfillment, setFulfillment] = useState('pickup'); // pickup | delivery
   const isDelivery = deliveryEnabled && fulfillment === 'delivery';
   const payable = isDelivery ? bill.total : bill.subtotal;
+  const beneficiaryUpi = upiId || store.upiId;
+  const qrImage = upiQr || store.upiQr;
+  const codPayment = isDelivery
+    ? prepaidUpiEnabled
+      ? PAYMENT_PAY_LATER
+      : PAYMENT_COD_DELIVERY
+    : prepaidUpiEnabled
+      ? PAYMENT_PICKUP_LATER
+      : PAYMENT_COD_PICKUP;
 
   const copyUpiId = (showToast = true) => {
     if (!navigator.clipboard?.writeText) return;
     navigator.clipboard
-      .writeText(store.upiId)
+      .writeText(beneficiaryUpi)
       .then(() => {
-        if (showToast) notify(`UPI ID copied: ${store.upiId}`);
+        if (showToast) notify(`UPI ID copied: ${beneficiaryUpi}`);
       })
       .catch(() => {});
   };
@@ -74,10 +85,11 @@ export default function Checkout() {
 
   useEffect(() => {
     setPayment((current) => {
-      if (current === PAYMENT_PREPAID_UPI) return current;
-      return isDelivery ? PAYMENT_PAY_LATER : PAYMENT_PICKUP_LATER;
+      if (prepaidUpiEnabled && current === PAYMENT_PREPAID_UPI) return current;
+      return codPayment;
     });
-  }, [isDelivery]);
+    if (!prepaidUpiEnabled) setUpiQrOpen(false);
+  }, [codPayment, prepaidUpiEnabled]);
   const [selectedAddressId, setSelectedAddressId] = useState(savedAddresses[0]?.id || '');
   const [useNewAddress, setUseNewAddress] = useState(savedAddresses.length === 0);
   const [saveAddress, setSaveAddress] = useState(Boolean(user));
@@ -290,7 +302,7 @@ export default function Checkout() {
         payment,
         paymentStatus: payment === PAYMENT_PREPAID_UPI ? 'Paid' : 'Pay on delivery / pickup',
         paymentRef: payment === PAYMENT_PREPAID_UPI ? upiRef.trim().toUpperCase() : '',
-        upiId: payment === PAYMENT_PREPAID_UPI ? store.upiId : '',
+        upiId: payment === PAYMENT_PREPAID_UPI ? beneficiaryUpi : '',
         paidAmount: payment === PAYMENT_PREPAID_UPI ? payable : 0,
         paidAt: payment === PAYMENT_PREPAID_UPI ? new Date().toISOString() : null,
         orderNote: orderNote.trim(),
@@ -801,7 +813,7 @@ export default function Checkout() {
                 <input
                   type="radio"
                   name="payment"
-                  value={isDelivery ? PAYMENT_PAY_LATER : PAYMENT_PICKUP_LATER}
+                  value={codPayment}
                   checked={payment !== PAYMENT_PREPAID_UPI}
                   onChange={(event) => setPayment(event.target.value)}
                 />
@@ -809,56 +821,56 @@ export default function Checkout() {
                   💵
                 </span>
                 <span className="payment-option__body">
-                  <strong>
-                    {isDelivery ? 'Cash / UPI on delivery' : 'Cash / UPI at store pickup'}
-                  </strong>
+                  <strong>{codPayment}</strong>
                   <small>
-                    Pay cash or by UPI when{' '}
-                    {isDelivery ? 'your order arrives' : 'you collect your order'} —
-                    GPay, PhonePe, Paytm.
+                    {prepaidUpiEnabled
+                      ? `Pay cash or by UPI when ${isDelivery ? 'your order arrives' : 'you collect your order'} — GPay, PhonePe, Paytm.`
+                      : `Pay cash when ${isDelivery ? 'your order arrives' : 'you collect your order'}.`}
                   </small>
                 </span>
               </label>
-              <label
-                className={`payment-option payment-option--upi${payment === PAYMENT_PREPAID_UPI ? ' is-selected' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value={PAYMENT_PREPAID_UPI}
-                  checked={payment === PAYMENT_PREPAID_UPI}
-                  onChange={() => {
-                    setPayment(PAYMENT_PREPAID_UPI);
-                    setUpiQrOpen(true);
-                  }}
-                />
-                <span className="payment-option__icon" aria-hidden="true">
-                  📱
-                </span>
-                <span className="payment-option__body">
-                  <strong>Prepaid Payment (UPI)</strong>
-                  <small>
-                    Pay now to <span className="mono">{store.upiId}</span> with the QR —
-                    payment &amp; UTR are recorded on your GST bill.
-                  </small>
-                </span>
-                <button
-                  type="button"
-                  className="payment-option__qr"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setPayment(PAYMENT_PREPAID_UPI);
-                    setUpiQrOpen(true);
-                  }}
-                  title={`Show large UPI QR to pay ${formatMoney(payable)}`}
+              {prepaidUpiEnabled && (
+                <label
+                  className={`payment-option payment-option--upi${payment === PAYMENT_PREPAID_UPI ? ' is-selected' : ''}`}
                 >
-                  <img src={store.upiQr} alt={`UPI QR code for ${store.upiId}`} />
-                  <span>Scan QR</span>
-                </button>
-              </label>
+                  <input
+                    type="radio"
+                    name="payment"
+                    value={PAYMENT_PREPAID_UPI}
+                    checked={payment === PAYMENT_PREPAID_UPI}
+                    onChange={() => {
+                      setPayment(PAYMENT_PREPAID_UPI);
+                      setUpiQrOpen(true);
+                    }}
+                  />
+                  <span className="payment-option__icon" aria-hidden="true">
+                    📱
+                  </span>
+                  <span className="payment-option__body">
+                    <strong>Prepaid Payment (UPI)</strong>
+                    <small>
+                      Pay now to <span className="mono">{beneficiaryUpi}</span> with the QR —
+                      payment &amp; UTR are recorded on your GST bill.
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className="payment-option__qr"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setPayment(PAYMENT_PREPAID_UPI);
+                      setUpiQrOpen(true);
+                    }}
+                    title={`Show large UPI QR to pay ${formatMoney(payable)}`}
+                  >
+                    <img src={qrImage} alt={`UPI QR code for ${beneficiaryUpi}`} />
+                    <span>Scan QR</span>
+                  </button>
+                </label>
+              )}
             </fieldset>
 
-            {payment === PAYMENT_PREPAID_UPI && (
+            {prepaidUpiEnabled && payment === PAYMENT_PREPAID_UPI && (
               <div className="prepaid-upi-panel">
                 <div className="prepaid-upi-panel__top">
                   <button
@@ -869,8 +881,8 @@ export default function Checkout() {
                     aria-label={`Enlarge UPI QR to pay ${formatMoney(payable)}`}
                   >
                     <img
-                      src={store.upiQr}
-                      alt={`UPI QR code for ${store.upiId}`}
+                      src={qrImage}
+                      alt={`UPI QR code for ${beneficiaryUpi}`}
                     />
                   </button>
                   <div>
@@ -892,7 +904,7 @@ export default function Checkout() {
                       </button>
                       <a
                         className="payment-option__copy"
-                        href={buildUpiDeepLink(payable)}
+                        href={buildUpiDeepLink(payable, 'Shop Shravasti order', beneficiaryUpi)}
                       >
                         Pay in UPI app
                       </a>
@@ -1026,7 +1038,7 @@ export default function Checkout() {
       </form>
 
       <UpiQrModal
-        open={upiQrOpen && payment === PAYMENT_PREPAID_UPI}
+        open={upiQrOpen && prepaidUpiEnabled && payment === PAYMENT_PREPAID_UPI}
         amount={payable}
         onClose={() => setUpiQrOpen(false)}
         onCopyUpiId={copyUpiId}

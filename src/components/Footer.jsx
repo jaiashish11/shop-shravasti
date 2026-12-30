@@ -9,7 +9,7 @@ import Icon from './Icons';
 export default function Footer() {
   const { categories } = useCategories();
   const { t, categoryName } = useLanguage();
-  const { deliveryEnabled } = useStoreSettings();
+  const { deliveryEnabled, prepaidUpiEnabled } = useStoreSettings();
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
@@ -142,7 +142,7 @@ export default function Footer() {
       <div className="container footer-bottom">
         <p>{t('footer.made', { year })}</p>
         <p className="footer-bottom__links">
-          <span>UPI</span>
+          {prepaidUpiEnabled && <span>UPI</span>}
           <span>{t('footer.cod')}</span>
           <Link to="/privacy">Privacy</Link>
           <Link to="/data-security">Data security</Link>
