@@ -27,6 +27,7 @@ Allow: /manifest.webmanifest
 Allow: /robots.txt
 Allow: /sitemap.xml
 Allow: /qrshop.jpg
+Allow: /sitelogo.jpg
 Allow: /buddhaimage.jpg
 
 # ===================== DISALLOWED PRIVATE / SYSTEM ROUTES =====================

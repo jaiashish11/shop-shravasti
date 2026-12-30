@@ -12,6 +12,7 @@ const CORE = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
+  '/sitelogo.jpg',
 ];
 
 self.addEventListener('install', (event) => {
