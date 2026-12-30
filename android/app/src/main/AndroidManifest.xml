@@ -44,6 +44,14 @@
         </provider>
     </application>
 
+    <!-- Allow launching any installed UPI app (GPay, PhonePe, Paytm, BHIM) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
     <!-- Required for navigator.geolocation in the Capacitor WebView -->
     <uses-permission android:name="android.permission.INTERNET" />

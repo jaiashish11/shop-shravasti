@@ -4306,6 +4306,128 @@
   .fulfillment-option__icon { width: 36px; height: 36px; }
 }
 
+/* ---------- Prepaid UPI: enlarged exact-amount QR modal ---------- */
+.payment-option__qr {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.prepaid-upi-panel__qr {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.prepaid-upi-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.prepaid-upi-panel__actions .payment-option__copy {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.upi-qr-modal__card {
+  width: min(440px, 100%);
+  text-align: center;
+}
+
+.upi-qr-modal__card .modal__head {
+  text-align: left;
+}
+
+.upi-qr-modal__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cream-100);
+  color: var(--ink-700);
+  cursor: pointer;
+}
+
+.upi-qr-modal__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.upi-qr-modal__qr-frame {
+  padding: 12px;
+  border: 1px solid var(--cream-300);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(59, 12, 20, 0.1);
+}
+
+.upi-qr-modal__qr {
+  display: block;
+  width: min(280px, 68vw);
+  height: min(280px, 68vw);
+  object-fit: contain;
+}
+
+.upi-qr-modal__amount {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.upi-qr-modal__amount strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.4rem;
+  color: var(--wine-700);
+}
+
+.upi-qr-modal__copy {
+  margin: 0;
+}
+
+.upi-qr-modal__id {
+  margin: 6px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-700);
+}
+
+.upi-qr-modal__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upi-qr-modal__actions .btn {
+  justify-content: center;
+  text-decoration: none;
+}
+
+.upi-qr-modal__hint {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .upi-qr-modal__card {
+    padding: 18px;
+  }
+
+  .upi-qr-modal__qr {
+    width: min(240px, 64vw);
+    height: min(240px, 64vw);
+  }
+}
+
 /* ---------- Home floating offer poster (between quickline & Shop By Category) ---------- */
 .hero--compact {
   padding: 10px 0 4px;
