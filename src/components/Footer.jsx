@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useCategories } from '../context/CategoriesContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStoreSettings } from '../context/StoreSettingsContext';
+import { isNativeAndroidApp } from '../lib/nativeApp';
 import { store } from '../data/store';
 import BrandMark from './BrandMark';
 import Icon from './Icons';
@@ -125,16 +126,18 @@ export default function Footer() {
           follow India&rsquo;s DPDP Act, 2023 and IT Rules, 2021.
         </p>
         <p className="footer-legal__links">
-          <button
-            type="button"
-            className="footer-install"
-            onClick={() => window.dispatchEvent(new Event('shop:install-app'))}
-          >
-            <Icon name="upload" size={14} /> Install app
-          </button>
-          <span aria-hidden="true">·</span>
+          {!isNativeAndroidApp() && (
+            <button
+              type="button"
+              className="footer-install"
+              onClick={() => window.dispatchEvent(new Event('shop:install-app'))}
+            >
+              <Icon name="upload" size={14} /> Install app
+            </button>
+          )}
+          <span aria-hidden="true">┬╖</span>
           <Link to="/privacy">Privacy Policy</Link>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true">┬╖</span>
           <Link to="/data-security">User Data Security</Link>
         </p>
       </div>

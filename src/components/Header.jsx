@@ -8,12 +8,64 @@ import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useToast } from '../context/ToastContext';
 import { store } from '../data/store';
 import { initials } from '../lib/format';
+import { getNativeAppInfo } from '../lib/nativeApp';
+import { readJSON, writeJSON } from '../lib/storage';
 import BrandMark from './BrandMark';
 import CategoryIcon from './CategoryIcon';
 import Icon from './Icons';
 import LanguageSwitcher from './LanguageSwitcher';
 
 const AREA_KEY = 'ss_area';
+const APP_VERSION_URL = '/app-version.json';
+const APP_UPDATE_DISMISSED_KEY = 'ss_app_update_dismissed_code';
+
+function useNativeAppUpdate() {
+  const nativeApp = getNativeAppInfo();
+  const nativeVersionCode = nativeApp?.versionCode ?? null;
+  const [update, setUpdate] = useState(null);
+
+  useEffect(() => {
+    if (nativeVersionCode == null) return undefined;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const res = await fetch(`${APP_VERSION_URL}?t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+        });
+        if (!res.ok) return;
+        const latest = await res.json();
+        const latestCode = Number(latest?.versionCode);
+        const dismissed = Number(readJSON(APP_UPDATE_DISMISSED_KEY, 0));
+        if (!cancelled && Number.isFinite(latestCode) && latestCode > nativeVersionCode && dismissed !== latestCode) {
+          setUpdate(latest);
+        } else if (!cancelled && Number.isFinite(latestCode) && latestCode <= nativeVersionCode) {
+          setUpdate(null);
+        }
+      } catch {
+        /* offline / no manifest */
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 15 * 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [nativeVersionCode]);
+
+  const dismiss = () => {
+    if (update?.versionCode) writeJSON(APP_UPDATE_DISMISSED_KEY, Number(update.versionCode));
+    setUpdate(null);
+  };
+
+  return { nativeApp, update, dismiss };
+}
 
 export default function Header() {
   const { user } = useAuth();
@@ -24,6 +76,7 @@ export default function Header() {
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const { nativeApp, update } = useNativeAppUpdate();
   const [query, setQuery] = useState('');
   const [area, setArea] = useState(() => {
     try {
@@ -68,15 +121,30 @@ export default function Header() {
             {t('announce.free', { amount: store.freeDeliveryAbove })}
           </p>
           <div className="announcement__right">
-            <a
-              className="announcement__app"
-              href={store.appDownloadUrl}
-              download="Shop-Shravasti.apk"
-              aria-label={t('announce.downloadApp')}
-            >
-              <Icon name="download" size={13} />
-              <span>{t('announce.getApp')}</span>
-            </a>
+            {nativeApp ? (
+              update ? (
+                <a
+                  className="announcement__app announcement__app--update"
+                  href={(update.downloadUrl || store.appDownloadUrl) + ( (update.downloadUrl||store.appDownloadUrl).includes("?") ? "&" : "?") + "v=" + (update.versionCode || Date.now())}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Update Shop Shravasti app"
+                >
+                  <Icon name="download" size={13} />
+                  <span>Update app</span>
+                </a>
+              ) : null
+            ) : (
+              <a
+                className="announcement__app"
+                href={store.appDownloadUrl}
+                download="Shop-Shravasti.apk"
+                aria-label={t('announce.downloadApp')}
+              >
+                <Icon name="download" size={13} />
+                <span>{t('announce.getApp')}</span>
+              </a>
+            )}
             <p className="announcement__contact">
               <a href={`tel:${store.phoneHref}`}>
                 <Icon name="phone" size={14} /> {store.phone}
@@ -184,7 +252,7 @@ export default function Header() {
       <nav className="category-nav" aria-label="Product categories">
         <div className="container category-nav__inner">
           <NavLink to="/shop" end className="category-nav__link">
-            <span aria-hidden="true">🧺</span> {t('header.allProducts')}
+            <span aria-hidden="true">??</span> {t('header.allProducts')}
           </NavLink>
           {categories.map((category) => (
             <NavLink

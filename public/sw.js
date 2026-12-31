@@ -1,8 +1,8 @@
-/* Shop Shravasti app shell service worker.
+﻿/* Shop Shravasti app shell service worker.
    Network-first for our own HTML/assets so website updates reach the PWA and
    the Capacitor WebView quickly. Firestore, fonts and other cross-origin
    requests are never cached here. */
-const CACHE = 'shop-shravasti-shell-v5';
+const CACHE = 'shop-shravasti-shell-v6';
 const CORE = [
   '/',
   '/index.html',
@@ -12,7 +12,6 @@ const CORE = [
   '/icons/icon-192.png?v=2',
   '/icons/icon-512.png?v=2',
   '/icons/icon-maskable-512.png?v=2',
-  '/sitelogo.jpg?v=2',
 ];
 
 self.addEventListener('install', (event) => {
@@ -68,7 +67,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/sw.js')) return;
-  if (url.pathname.startsWith('/apk/')) return;
+  if (url.pathname === '/sw.js' || url.pathname === '/app-version.json') return;
   event.respondWith(networkFirst(request));
 });

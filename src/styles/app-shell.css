@@ -167,6 +167,10 @@ textarea {
   .app-prompt {
     bottom: calc(78px + env(safe-area-inset-bottom));
   }
+  .app-prompt.app-prompt--update {
+    top: calc(10px + env(safe-area-inset-top));
+    bottom: auto;
+  }
 }
 
 .app-prompt__icon {
@@ -216,6 +220,13 @@ textarea {
   cursor: pointer;
 }
 
+
+.announcement__app--update {
+  background: #f59e0b;
+  color: #1a1a1a;
+  animation: pulse-update 1.6s ease-in-out infinite;
+}
+@keyframes pulse-update { 0%,100%{ box-shadow: 0 0 0 0 rgba(245,158,11,.5);} 50%{ box-shadow: 0 0 0 6px rgba(245,158,11,0);} }
 .footer-install {
   display: inline-flex;
   align-items: center;
