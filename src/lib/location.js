@@ -83,29 +83,36 @@ export function getPreciseLocation() {
       return;
     }
 
-    let retried = false;
-    const fail = (err) => {
-      if (!retried && (err?.code === 3 || err?.code === 2)) {
-        retried = true;
+    // Android WebView can time out on a first high-accuracy GPS request indoors.
+    // Try fresh high accuracy, then network-assisted, then a recent cached fix.
+    const attempts = [
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    ];
+    let attempt = 0;
+
+    const runAttempt = () => {
+      try {
         navigator.geolocation.getCurrentPosition(
           (pos) => resolve(positionToLocation(pos)),
-          (retryErr) => reject({ code: retryErr?.code, nativeError: retryErr }),
-          { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 },
+          (err) => {
+            // Permission denied or unsupported: no point retrying.
+            if (err?.code === 1 || attempt >= attempts.length - 1) {
+              reject({ code: err?.code, nativeError: err });
+              return;
+            }
+            attempt += 1;
+            runAttempt();
+          },
+          attempts[attempt],
         );
-        return;
+      } catch (err) {
+        reject({ code: 'ERROR', nativeError: err });
       }
-      reject({ code: err?.code, nativeError: err });
     };
 
-    try {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => resolve(positionToLocation(pos)),
-        fail,
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
-      );
-    } catch (err) {
-      reject({ code: 'ERROR', nativeError: err });
-    }
+    runAttempt();
   });
 }
 

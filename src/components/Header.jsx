@@ -14,6 +14,8 @@ import BrandMark from './BrandMark';
 import CategoryIcon from './CategoryIcon';
 import Icon from './Icons';
 import LanguageSwitcher from './LanguageSwitcher';
+import VisualSearchModal from './VisualSearchModal';
+import VoiceSearchModal from './VoiceSearchModal';
 
 const AREA_KEY = 'ss_area';
 const APP_VERSION_URL = '/app-version.json';
@@ -84,6 +86,8 @@ export default function Header() {
   const location = useLocation();
   const { nativeApp, update } = useNativeAppUpdate();
   const [query, setQuery] = useState('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [visualOpen, setVisualOpen] = useState(false);
   const [area, setArea] = useState(() => {
     try {
       return localStorage.getItem(AREA_KEY) || store.areas[0];
@@ -103,6 +107,12 @@ export default function Header() {
     navigate(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
   };
 
+  const searchFromVoice = (text) => {
+    const q = String(text || '').trim();
+    setQuery(q);
+    if (q) navigate(`/shop?q=${encodeURIComponent(q)}`);
+  };
+
   const changeArea = (event) => {
     const next = event.target.value;
     setArea(next);
@@ -115,6 +125,7 @@ export default function Header() {
   };
 
   return (
+    <>
     <header className="site-header">
       <div className="announcement">
         <div className="container announcement__inner">
@@ -225,6 +236,24 @@ export default function Header() {
               aria-label="Search products"
               className="search__input"
             />
+            <button
+              type="button"
+              className="search__tool search__tool--voice"
+              onClick={() => setVoiceOpen(true)}
+              aria-label={t('header.searchByVoice')}
+              title={t('header.searchByVoice')}
+            >
+              <Icon name="mic" size={18} />
+            </button>
+            <button
+              type="button"
+              className="search__tool search__tool--camera"
+              onClick={() => setVisualOpen(true)}
+              aria-label={t('header.searchByPhoto')}
+              title={t('header.searchByPhoto')}
+            >
+              <Icon name="camera" size={18} />
+            </button>
             <button type="submit" className="search__submit" aria-label="Search">
               <Icon name="arrow" size={18} />
             </button>
@@ -286,5 +315,12 @@ export default function Header() {
         </div>
       </nav>
     </header>
+    <VoiceSearchModal
+      open={voiceOpen}
+      onClose={() => setVoiceOpen(false)}
+      onResult={searchFromVoice}
+    />
+    <VisualSearchModal open={visualOpen} onClose={() => setVisualOpen(false)} />
+    </>
   );
 }

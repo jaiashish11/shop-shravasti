@@ -1,4 +1,4 @@
-﻿package com.shopshravasti.app;
+package com.shopshravasti.app;
 
 import android.os.Bundle;
 import android.webkit.WebSettings;
@@ -25,6 +25,16 @@ public class MainActivity extends BridgeActivity {
             }
         } catch (Exception ignored) {
             // Never block app startup for a UA annotation.
+        }
+
+        // Native Android speech recognition + settings launcher for the WebView UI.
+        try {
+            getBridge().getWebView().addJavascriptInterface(
+                    new ShopShravastiNative(this, getBridge().getWebView()),
+                    "ShopShravastiNative"
+            );
+        } catch (Exception ignored) {
+            // Voice search falls back to the Web Speech API when unavailable.
         }
     }
 }

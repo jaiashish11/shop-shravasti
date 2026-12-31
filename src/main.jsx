@@ -18,6 +18,7 @@ import './styles/flipkart.css';
 import './styles/app-shell.css';
 import './styles/seo.css';
 import './styles/header-responsive.css';
+import './styles/search-features.css';
 
 startOrdersSync();
 

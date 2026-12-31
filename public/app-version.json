@@ -1,8 +1,8 @@
 ﻿{
-  "versionCode": 2,
-  "versionName": "1.1.0",
+  "versionCode": 3,
+  "versionName": "1.2.0",
   "downloadUrl": "https://raw.githubusercontent.com/jaiashish11/shop-shravasti/main/apk-release/shop-shravasti.apk",
   "webDownloadUrl": "https://shop-shravasti.web.app/apk/shop-shravasti.bin",
   "title": "New app update available",
-  "notes": "New app icon, prepaid UPI controls, and install/update fixes."
+  "notes": "Voice search, camera/photo product search, and improved GPS location capture."
 }

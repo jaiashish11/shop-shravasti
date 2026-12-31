@@ -21,6 +21,7 @@ import {
 } from "../lib/retail";
 import { useSeo } from "../lib/seo";
 import { findSubcategory, productMatchesSubcategory } from "../lib/subcategories";
+import { readVisualResults } from "../lib/visualSearch";
 
 export default function Shop() {
   const { products } = useProducts();
@@ -158,6 +159,12 @@ export default function Shop() {
   const brandFilter = params.get("brand") || "all";
   const rating4 = params.get("rating4") === "1";
   const vegOnly = params.get("veg") === "1";
+  const visualToken = params.get("visual") || "";
+  const visualData = useMemo(() => readVisualResults(visualToken), [visualToken]);
+  const visualOrder = useMemo(
+    () => new Map((visualData?.ids || []).map((id, index) => [id, index])),
+    [visualData],
+  );
 
   const categoryProducts = useMemo(
     () => products.filter((p) => categoryId === "all" || p.category === categoryId),
@@ -223,8 +230,13 @@ export default function Shop() {
     if (travellerOnly) {
       list = list.filter((product) => product.traveller);
     }
+    if (visualOrder.size > 0) {
+      list = list.filter((product) => visualOrder.has(product.id));
+    }
 
-    switch (sort) {
+    if (visualOrder.size > 0 && sort === "popular") {
+      list.sort((a, b) => visualOrder.get(a.id) - visualOrder.get(b.id));
+    } else switch (sort) {
       case "price-low":
         list.sort((a, b) => a.price - b.price);
         break;
@@ -243,10 +255,10 @@ export default function Shop() {
 
     list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
     return list;
-  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, propertyMode, txn, bhk, postedBy, mode, priceBuckets, priceBucket, sizeFilter, brandFilter, rating4, vegOnly, getCategory]);
+  }, [products, categoryId, query, activeSub, sort, offersOnly, travellerOnly, visualOrder, propertyMode, txn, bhk, postedBy, mode, priceBuckets, priceBucket, sizeFilter, brandFilter, rating4, vegOnly, getCategory]);
 
   const clearFilters = () => setParams(new URLSearchParams());
-  const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || sort !== "popular" || txn !== "all" || bhk !== "all" || postedBy !== "all" || priceBucket !== "all" || sizeFilter !== "all" || brandFilter !== "all" || rating4 || vegOnly;
+  const hasFilters = categoryId !== "all" || query || area || activeSub || offersOnly || travellerOnly || visualOrder.size > 0 || sort !== "popular" || txn !== "all" || bhk !== "all" || postedBy !== "all" || priceBucket !== "all" || sizeFilter !== "all" || brandFilter !== "all" || rating4 || vegOnly;
 
   return (
     <>
@@ -260,18 +272,30 @@ export default function Shop() {
           <div className="page-banner__row">
             <div>
               <h1>
-                {activeSub
-                  ? activeSub.name
-                  : area
-                    ? `Shopping in ${area}`
-                    : query
-                      ? t("shop.resultsFor", { query })
-                      : category
-                        ? categoryName(category)
-                        : t("shop.fullShelf")}
+                {visualOrder.size > 0
+                  ? t("visual.similar")
+                  : activeSub
+                    ? activeSub.name
+                    : area
+                      ? `Shopping in ${area}`
+                      : query
+                        ? t("shop.resultsFor", { query })
+                        : category
+                          ? categoryName(category)
+                          : t("shop.fullShelf")}
               </h1>
+              {visualData?.preview && (
+                <div className="visual-shop-preview">
+                  <img src={visualData.preview} alt={t("visual.yourPhoto")} />
+                  <span>
+                    <Icon name="camera" size={14} /> {t("visual.yourPhoto")}
+                  </span>
+                </div>
+              )}
               <p>
-                {activeSub
+                {visualOrder.size > 0
+                  ? t("visual.resultCount", { count: filtered.length })
+                  : activeSub
                   ? propertyMode
                     ? `${activeSub.name} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich. Verified listings with transparent pricing, site visits and registry support from Shop Shravasti.`
                     : `${activeSub.name} from the ${categoryName(category)} collection at Shop Shravasti. ${deliveryEnabled ? 'Available for local delivery and pickup' : 'Available for store pickup'} in Shravasti, Ikauna, Bhinga, Balrampur and Bahraich.`

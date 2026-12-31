@@ -31,6 +31,7 @@ import {
 } from '../lib/location';
 import { sendOrderConfirmation } from '../lib/gmailAutomation';
 import { sendOrderSMS } from '../lib/smsAutomation';
+import { openDeviceSettings } from '../lib/voiceSearch';
 import { isGroceryOrder, pickupLocationFor } from '../lib/storePickup';
 import { buildUpiDeepLink } from '../lib/upi';
 
@@ -140,20 +141,23 @@ export default function Checkout() {
       });
       return loc;
     } catch (err) {
+      const message = formatLocationError(err);
       if (silent) {
-        // Do not leave the customer with no coordinates: silently use an
-        // approximate network location until they choose a better option.
+        // Keep a clearly labelled rough pin until we ask the device for GPS
+        // again at order placement. Never present an IP pin as "exact GPS".
         const approx = await getApproximateLocationByIp().catch(() => null);
         if (approx) {
-          setDeliveryLocation(approx);
+          setDeliveryLocation((current) => (current?.source === 'gps' ? current : approx));
           setLocStatus({
             state: 'idle',
-            message: `Approximate network location saved (${approx.label}). Tap “Use my exact location” for GPS.`,
+            message: `GPS not available yet. Approximate network location (${approx.label}) is saved for now — we will request your device's exact GPS when you place the order.`,
           });
+        } else {
+          setLocStatus({ state: 'idle', message });
         }
         return null;
       }
-      setLocStatus({ state: 'error', message: formatLocationError(err) });
+      setLocStatus({ state: 'error', message });
       return null;
     }
   };
@@ -240,7 +244,7 @@ export default function Checkout() {
     return '';
   };
 
-  const placeOrder = (event) => {
+  const placeOrder = async (event) => {
     event.preventDefault();
     const validationError = validate();
     if (validationError) {
@@ -292,6 +296,27 @@ export default function Checkout() {
       email: (form.email || user?.email || '').trim(),
     };
 
+    // Always ask the actual device for a fresh GPS fix at order placement.
+    // An earlier IP/network or landmark pin is only a fallback if GPS fails.
+    let locationForOrder = isDelivery ? deliveryLocation : null;
+    if (isDelivery) {
+      setLocStatus({ state: 'loading', message: 'Reading your device GPS for this order…' });
+      try {
+        const gps = await getPreciseLocation();
+        locationForOrder = gps;
+        setDeliveryLocation(gps);
+        setLocStatus({
+          state: 'ok',
+          message: `Exact device GPS captured for this order (±${gps.accuracy || 0} m).`,
+        });
+      } catch (err) {
+        setLocStatus({
+          state: 'error',
+          message: `${formatLocationError(err)}${locationForOrder ? ` Your order will use ${locationSourceLabel(locationForOrder).toLowerCase()} instead.` : ''}`,
+        });
+      }
+    }
+
     try {
       const order = createOrder({
         userId: user?.id || null,
@@ -308,7 +333,7 @@ export default function Checkout() {
         orderNote: orderNote.trim(),
         fulfillment: !isDelivery ? 'Pickup' : 'Delivery',
         pickupStore: !isDelivery ? pickupStore : null,
-        deliveryLocation: isDelivery ? deliveryLocation : null,
+        deliveryLocation: locationForOrder,
         isGroceryOrder: groceryOrder,
         tax: bill.tax,
       });
@@ -681,6 +706,15 @@ export default function Checkout() {
                 <p className={`location-capture__status is-${locStatus.state}`} role="status">
                   {locStatus.message}
                 </p>
+              )}
+              {locStatus.state === 'error' && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => openDeviceSettings()}
+                >
+                  <Icon name="settings" size={14} /> Open app location settings
+                </button>
               )}
               {deliveryLocation && (
                 <div className="location-capture__saved">
