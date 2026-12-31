@@ -1,7 +1,8 @@
 ﻿{
   "versionCode": 2,
   "versionName": "1.1.0",
-  "downloadUrl": "https://shop-shravasti.web.app/apk/shop-shravasti.bin",
+  "downloadUrl": "https://raw.githubusercontent.com/jaiashish11/shop-shravasti/main/apk-release/shop-shravasti.apk",
+  "webDownloadUrl": "https://shop-shravasti.web.app/apk/shop-shravasti.bin",
   "title": "New app update available",
   "notes": "New app icon, prepaid UPI controls, and install/update fixes."
 }

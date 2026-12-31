@@ -136,8 +136,13 @@ export default function Header() {
                   </span>
                   <a
                     className="announcement__app announcement__app--update"
-                    href={withVersion(update.downloadUrl || store.appDownloadUrl, update.versionCode)}
-                    download="Shop-Shravasti.apk"
+                    href={withVersion(
+                      update.downloadUrl ||
+                        'https://raw.githubusercontent.com/jaiashish11/shop-shravasti/main/apk-release/shop-shravasti.apk',
+                      update.versionCode,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
                     aria-label="Update Shop Shravasti app"
                   >
                     <Icon name="download" size={13} />
