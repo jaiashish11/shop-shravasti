@@ -19,6 +19,12 @@ const AREA_KEY = 'ss_area';
 const APP_VERSION_URL = '/app-version.json';
 const APP_UPDATE_DISMISSED_KEY = 'ss_app_update_dismissed_code';
 
+function withVersion(url, versionCode) {
+  const base = String(url || store.appDownloadUrl);
+  const separator = base.includes('?') ? '&' : '?';
+  return `${base}${separator}v=${versionCode || Date.now()}`;
+}
+
 function useNativeAppUpdate() {
   const nativeApp = getNativeAppInfo();
   const nativeVersionCode = nativeApp?.versionCode ?? null;
@@ -123,16 +129,21 @@ export default function Header() {
           <div className="announcement__right">
             {nativeApp ? (
               update ? (
-                <a
-                  className="announcement__app announcement__app--update"
-                  href={(update.downloadUrl || store.appDownloadUrl) + ( (update.downloadUrl||store.appDownloadUrl).includes("?") ? "&" : "?") + "v=" + (update.versionCode || Date.now())}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Update Shop Shravasti app"
-                >
-                  <Icon name="download" size={13} />
-                  <span>Update app</span>
-                </a>
+                <span className="announcement__update">
+                  <span className="announcement__update-label">
+                    {update.title || 'New version available'}
+                    {update.versionName ? ` v${update.versionName}` : ''}
+                  </span>
+                  <a
+                    className="announcement__app announcement__app--update"
+                    href={withVersion(update.downloadUrl || store.appDownloadUrl, update.versionCode)}
+                    download="Shop-Shravasti.apk"
+                    aria-label="Update Shop Shravasti app"
+                  >
+                    <Icon name="download" size={13} />
+                    <span>Update app</span>
+                  </a>
+                </span>
               ) : null
             ) : (
               <a
