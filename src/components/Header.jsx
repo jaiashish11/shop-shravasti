@@ -263,7 +263,7 @@ export default function Header() {
       <nav className="category-nav" aria-label="Product categories">
         <div className="container category-nav__inner">
           <NavLink to="/shop" end className="category-nav__link">
-            <span aria-hidden="true">??</span> {t('header.allProducts')}
+            <span aria-hidden="true">🧺</span> {t('header.allProducts')}
           </NavLink>
           {categories.map((category) => (
             <NavLink

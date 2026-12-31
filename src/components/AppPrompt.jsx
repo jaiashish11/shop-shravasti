@@ -123,7 +123,7 @@ export default function AppPrompt() {
           {updating
             ? 'Reload to get the latest look and fixes.'
             : showHelp
-              ? 'In Chrome, open the menu and choose "Install app" or "Add to Home screen".'
+              ? 'In Chrome, open the ⋮ menu and choose “Install app” or “Add to Home screen”.'
               : 'Install the app for quick access, offline browsing and the same live catalogue.'}
         </p>
       </div>
