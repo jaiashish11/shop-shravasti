@@ -34,45 +34,47 @@ export default function ProductDetail() {
   const { notify } = useToast();
 
   const product = products.find((item) => item.id === id);
-  const desc = deliveryEnabled ? product?.desc || '' : removeDeliveryCopy(product?.desc);
-  const categoryForSeo = getCategory(product?.category);
+  const isHidden = Boolean(product?.hidden);
+  const seoProduct = isHidden ? null : product;
+  const desc = deliveryEnabled ? seoProduct?.desc || '' : removeDeliveryCopy(seoProduct?.desc);
+  const categoryForSeo = getCategory(seoProduct?.category);
 
   useSeo({
-    title: product
+    title: seoProduct
       ? `${product.name} - ${product.category === 'realestate'
           ? (product.transactionType === 'Rent' ? 'For Rent' : 'For Sale')
           : 'Buy'} in Shravasti, Ikauna & Nearby`
       : 'Product not found',
-    description: product
+    description: seoProduct
       ? `${product.name} (${product.unit}) at ₹${product.price} on Shop Shravasti.${desc ? ` ${desc}` : ''} ${deliveryEnabled ? 'Order online from Katra Bazar, Shravasti with local delivery.' : 'Pick up from our store in Katra Bazar, Shravasti.'}`
       : undefined,
     path: `/product/${id}`,
-    image: product?.image
-      ? product.image.startsWith('http')
-        ? product.image
-        : `${SITE}${product.image}`
+    image: seoProduct?.image
+      ? seoProduct.image.startsWith('http')
+        ? seoProduct.image
+        : `${SITE}${seoProduct.image}`
       : undefined,
-    noIndex: !product,
+    noIndex: !seoProduct,
   });
 
   useJsonLd(
-    product
+    seoProduct
       ? {
           '@context': 'https://schema.org',
           '@type': 'Product',
-          name: product.name,
-          description: desc || `${product.name} from Shop Shravasti, Shravasti`,
-          image: product.image
-            ? product.image.startsWith('http')
-              ? product.image
-              : `${SITE}${product.image}`
+          name: seoProduct.name,
+          description: desc || `${seoProduct.name} from Shop Shravasti, Shravasti`,
+          image: seoProduct.image
+            ? seoProduct.image.startsWith('http')
+              ? seoProduct.image
+              : `${SITE}${seoProduct.image}`
             : `${SITE}/icons/icon-512.png`,
           brand: { '@type': 'Brand', name: product.brand || 'Shop Shravasti' },
           offers: {
             '@type': 'Offer',
             url: `${SITE}/product/${encodeURIComponent(product.id)}`,
             priceCurrency: 'INR',
-            price: product.price,
+            price: seoProduct.price,
             availability:
               product.stock > 0
                 ? 'https://schema.org/InStock'
@@ -95,17 +97,17 @@ export default function ProductDetail() {
   const related = useMemo(() => {
     if (!product) return [];
     return products
-      .filter((item) => item.category === product.category && item.id !== product.id)
+      .filter((item) => !item.hidden && item.category === product.category && item.id !== product.id)
       .slice(0, 4);
   }, [products, product]);
 
-  if (!product) {
+  if (!product || isHidden) {
     return (
       <div className="container section">
         <EmptyState
           icon="search"
           title="We couldn't find that product"
-          text="It may have been removed from the shelf. Explore the full store instead."
+          text="It may be unavailable or hidden from the store. Explore the full store instead."
           actionLabel="Browse all products"
           actionTo="/shop"
         />

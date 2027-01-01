@@ -22,7 +22,7 @@ function compressCanvasToDataUrl(canvas) {
 }
 
 export default function VisualSearchModal({ open, onClose }) {
-  const { products } = useProducts();
+  const { visibleProducts: products } = useProducts();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const videoRef = useRef(null);

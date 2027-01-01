@@ -32,6 +32,8 @@ export default function AdminProducts() {
     if (category !== 'all') list = list.filter((p) => p.category === category);
     if (stockFilter === 'out') list = list.filter((p) => p.stock <= 0);
     if (stockFilter === 'low') list = list.filter((p) => p.stock > 0 && p.stock <= 5);
+    if (stockFilter === 'hidden') list = list.filter((p) => p.hidden);
+    if (stockFilter === 'visible') list = list.filter((p) => !p.hidden);
     const needle = query.trim().toLowerCase();
     if (needle) {
       list = list.filter(
@@ -46,14 +48,15 @@ export default function AdminProducts() {
 
   const lowCount = products.filter((p) => p.stock > 0 && p.stock <= 5).length;
   const outCount = products.filter((p) => p.stock <= 0).length;
+  const hiddenCount = products.filter((p) => p.hidden).length;
 
   const handleDelete = (product) => {
     const builtIn = builtInIds.has(product.id);
     if (
       !window.confirm(
         builtIn
-          ? `Remove the built-in product “${product.name}” from the catalogue? It will stay deleted after a refresh. Use “Reset seed” to restore all built-ins.`
-          : `Remove “${product.name}” from the catalogue?`,
+          ? `Remove the built-in product "${product.name}" from the catalogue? It will stay deleted after a refresh. Use "Reset seed" to restore all built-ins.`
+          : `Remove "${product.name}" from the catalogue?`,
       )
     ) {
       return;
@@ -79,7 +82,7 @@ export default function AdminProducts() {
       <div className="admin-page__top">
         <div>
           <p className="muted">
-            {products.length} products · {outCount} out of stock · {lowCount} low stock
+            {products.length} products · {hiddenCount} hidden · {outCount} out of stock · {lowCount} low stock
           </p>
         </div>
         <div className="admin-page__actions">
@@ -108,6 +111,7 @@ export default function AdminProducts() {
                   reviews: 0,
                   desc: '',
                   sizes: '',
+                  hidden: false,
                   popular: false,
                   traveller: false,
                   new: true,
@@ -145,9 +149,11 @@ export default function AdminProducts() {
               </select>
             </label>
             <label className="sort-select sort-select--admin">
-              <span>Stock</span>
+              <span>Status</span>
               <select value={stockFilter} onChange={(event) => setStockFilter(event.target.value)}>
-                <option value="all">All stock</option>
+                <option value="all">All products</option>
+                <option value="visible">Visible only</option>
+                <option value="hidden">Hidden only</option>
                 <option value="low">Low stock (≤5)</option>
                 <option value="out">Out of stock</option>
               </select>
@@ -195,6 +201,7 @@ export default function AdminProducts() {
                               {builtInIds.has(product.id) && (
                                 <span className="tag">Built-in</span>
                               )}{' '}
+                              {product.hidden && <span className="tag tag--amber">Hidden</span>}{' '}
                               {product.unit} · <span className="mono">{product.id}</span>
                             </small>
                           </div>
@@ -243,6 +250,15 @@ export default function AdminProducts() {
                       </td>
                       <td>
                         <div className="table-actions">
+                          <button
+                            type="button"
+                            className={`btn btn--sm ${product.hidden ? 'btn--primary' : 'btn--ghost'}`}
+                            onClick={() => toggleHidden(product)}
+                            aria-label={`${product.hidden ? 'Unhide' : 'Hide'} ${product.name}`}
+                            title={product.hidden ? 'Show this product in the store' : 'Hide this product from the store'}
+                          >
+                            {product.hidden ? 'Unhide' : 'Hide'}
+                          </button>
                           <button
                             type="button"
                             className="icon-button"

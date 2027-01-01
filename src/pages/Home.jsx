@@ -38,7 +38,7 @@ const testimonials = [
 ];
 
 export default function Home() {
-  const { products } = useProducts();
+  const { visibleProducts: products } = useProducts();
   const { categories } = useCategories();
   const { t, categoryName, categoryBlurb } = useLanguage();
   const { deliveryEnabled } = useStoreSettings();

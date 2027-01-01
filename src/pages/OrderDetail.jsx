@@ -62,7 +62,7 @@ export default function OrderDetail() {
     let added = 0;
     order.items.forEach((item) => {
       const product = products.find((p) => p.id === item.id);
-      if (product && product.stock > 0) {
+      if (product && !product.hidden && product.stock > 0) {
         addItem(product, item.size || '', item.qty);
         added += 1;
       }

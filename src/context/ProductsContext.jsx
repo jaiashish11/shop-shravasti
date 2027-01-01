@@ -345,16 +345,19 @@ export function ProductsProvider({ children }) {
     [products],
   );
 
+  const visibleProducts = useMemo(() => products.filter((product) => !product.hidden), [products]);
+
   const value = useMemo(
     () => ({
       products,
+      visibleProducts,
       getProduct,
       updateProduct,
       addProduct,
       removeProduct,
       resetCatalogue,
     }),
-    [products, getProduct, updateProduct, addProduct, removeProduct, resetCatalogue],
+    [products, visibleProducts, getProduct, updateProduct, addProduct, removeProduct, resetCatalogue],
   );
 
   return <ProductsContext.Provider value={value}>{children}</ProductsContext.Provider>;

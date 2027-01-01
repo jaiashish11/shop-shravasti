@@ -13,7 +13,7 @@ import { formatMoney } from '../lib/format';
 export default function Cart() {
   const { user } = useAuth();
   const { lines, count, bill, setQty, removeItem } = useCart();
-  const { products } = useProducts();
+  const { visibleProducts: products } = useProducts();
   const { deliveryEnabled } = useStoreSettings();
 
   const suggestions = products.filter((product) => product.popular && product.stock > 0).slice(0, 4);

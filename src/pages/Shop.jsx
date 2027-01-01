@@ -24,7 +24,7 @@ import { findSubcategory, productMatchesSubcategory } from "../lib/subcategories
 import { readVisualResults } from "../lib/visualSearch";
 
 export default function Shop() {
-  const { products } = useProducts();
+  const { visibleProducts: products } = useProducts();
   const { deliveryEnabled } = useStoreSettings();
   const { categories, getCategory } = useCategories();
   const { t, categoryName, categoryBlurb } = useLanguage();
