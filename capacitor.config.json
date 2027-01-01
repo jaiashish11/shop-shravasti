@@ -1,4 +1,4 @@
-{
+﻿{
   "appId": "com.shopshravasti.app",
   "appName": "Shop Shravasti",
   "webDir": "dist",
@@ -13,3 +13,4 @@
     "initialFocus": false
   }
 }
+
